@@ -1,0 +1,147 @@
+import { useTranslation } from 'react-i18next';
+import { statusRolle, type EligibilityResult } from '@eligibilitycheck/shared';
+import { formatiereEuroRund } from '../utils/geld.js';
+import { StatusPille } from './StatusPille.js';
+
+/**
+ * Eine Ergebniskarte je Hilfesystem (SPEC.md 6.5.3, 6.5.4).
+ *
+ * Die Karte liest IMMER ZUERST `betragsart` und erst danach einen Betrag. Ohne
+ * diese Regel rendert die UI beim WBS "0 Euro" — fachlich falsch und fuer den
+ * Nutzer die genaue Umkehrung der Aussage (SPEC.md 6.5.4).
+ */
+export function ErgebnisKarte({
+  ergebnis,
+  nichtAusgewaehlt = false,
+}: {
+  ergebnis: EligibilityResult;
+  nichtAusgewaehlt?: boolean;
+}) {
+  const { t } = useTranslation();
+  const rolle = statusRolle(ergebnis.eligible, ergebnis.nachrangigGrund);
+
+  return (
+    <article className="ergebnis gap-4" data-rolle={rolle}>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl">{t(`systeme.${ergebnis.system}`)}</h3>
+        <StatusPille
+          status={ergebnis.eligible}
+          {...(ergebnis.nachrangigGrund ? { grund: ergebnis.nachrangigGrund } : {})}
+        />
+      </header>
+
+      {nichtAusgewaehlt && (
+        <p className="text-md text-[var(--color-ink-soft)]">{t('report.nichtAusgewaehlt')}</p>
+      )}
+
+      <Betrag ergebnis={ergebnis} />
+
+      {ergebnis.begruendung.erfuellteKriterien.length > 0 && (
+        <ul className="list-disc pl-5">
+          {ergebnis.begruendung.erfuellteKriterien.map((kriterium) => (
+            <li key={kriterium}>{kriterium}</li>
+          ))}
+        </ul>
+      )}
+
+      {ergebnis.begruendung.nichtErfuellteKriterien.length > 0 && (
+        <ul className="list-disc pl-5 text-[var(--color-ink-soft)]">
+          {ergebnis.begruendung.nichtErfuellteKriterien.map((kriterium) => (
+            <li key={kriterium}>{kriterium}</li>
+          ))}
+        </ul>
+      )}
+
+      {/*
+        SPEC.md 6.5.3 — `nicht_pruefbar` wird nie als Versaeumnis des Nutzers
+        formuliert, und die Eintraege erscheinen in Klartext, nicht als
+        technische Bezeichner.
+      */}
+      {ergebnis.eligible === 'nicht_pruefbar' && ergebnis.datenluecken && (
+        <div className="hinweis hinweis-erklaerung">
+          <div>
+            <p className="font-semibold">{t('report.fehltUns')}</p>
+            <ul className="list-disc pl-5">
+              {ergebnis.datenluecken.map((luecke) => (
+                <li key={luecke}>{luecke}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <NaechsteSchritte ergebnis={ergebnis} />
+
+      {/* SPEC.md 6.5.5 — Pflichtbestandteil JEDER Ergebnisanzeige, nicht nur der Seite */}
+      <p className="ergebnis-fussnote">{t('report.disclaimer')}</p>
+    </article>
+  );
+}
+
+function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
+  const { t } = useTranslation();
+
+  // Zuerst die Betragsart (SPEC.md 6.5.4), erst danach ein Betrag.
+  if (ergebnis.betragsart === 'keineGeldleistung') return null;
+
+  // Ein Betrag neben "nicht pruefbar" ist ein Widerspruch, den der Nutzer
+  // zugunsten des Betrags aufloest (SPEC.md 6.5.3).
+  if (ergebnis.eligible === 'nicht_pruefbar') return null;
+
+  if (ergebnis.betragSpanne) {
+    return (
+      <p className="betrag text-3xl">
+        {formatiereEuroRund(ergebnis.betragSpanne.vonCent)} –{' '}
+        {formatiereEuroRund(ergebnis.betragSpanne.bisCent)}{' '}
+        <span className="text-base font-normal">{t('report.monatlich')}</span>
+      </p>
+    );
+  }
+
+  if (ergebnis.geschaetzterBetragCent === undefined) return null;
+
+  return (
+    <p className="betrag text-3xl">
+      {formatiereEuroRund(ergebnis.geschaetzterBetragCent)}{' '}
+      <span className="text-base font-normal">{t('report.monatlich')}</span>
+      {ergebnis.betragAufteilung && (
+        <span className="block text-base font-normal">
+          {formatiereEuroRund(ergebnis.betragAufteilung.zuschussCent)} Zuschuss,{' '}
+          {formatiereEuroRund(ergebnis.betragAufteilung.darlehenCent)} zinsloses Darlehen
+        </span>
+      )}
+    </p>
+  );
+}
+
+/**
+ * SPEC.md 6.5.3 — jeder Status hat einen festen Handlungsempfehlungs-Slot. Bei
+ * `nachrangig` gibt es KEINEN eigenen Antragsweg: Dort stuende sonst eine
+ * Antragsanleitung fuer genau die Leistung, die gerade ausgeschlossen wurde.
+ */
+function NaechsteSchritte({ ergebnis }: { ergebnis: EligibilityResult }) {
+  const { t } = useTranslation();
+  if (ergebnis.eligible === 'nachrangig' || ergebnis.eligible === 'nein') return null;
+  if (ergebnis.eligible === 'nicht_pruefbar') return null;
+
+  return (
+    <div className="naechster-schritt">
+      <span className="titel">{t('report.naechsterSchritt')}</span>
+      <p>{ergebnis.naechsteSchritte.beschreibung}</p>
+      {ergebnis.naechsteSchritte.benoetigteUnterlagen.length > 0 && (
+        <>
+          <span className="titel">{t('report.unterlagen')}</span>
+          <ul className="list-disc pl-5">
+            {ergebnis.naechsteSchritte.benoetigteUnterlagen.map((unterlage) => (
+              <li key={unterlage}>{unterlage}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p>
+        <span className="titel">{t('report.zustaendig')}</span>{' '}
+        {ergebnis.naechsteSchritte.zustaendigeStelle}
+      </p>
+    </div>
+  );
+}

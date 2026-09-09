@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import type { EligibilityResult } from '@eligibilitycheck/shared';
+import { ErgebnisKarte } from './ErgebnisKarte.js';
+import { i18n } from '../shared/i18n.js';
+
+function ergebnis(ueberschreibung: Partial<EligibilityResult> = {}): EligibilityResult {
+  return {
+    system: 'wohngeld',
+    eligible: 'ja',
+    betragsart: 'zuschuss',
+    genauigkeit: 'detailliert',
+    geschaetzterBetragCent: 7000,
+    datenlage: 'vollstaendig',
+    begruendung: { erfuellteKriterien: [], nichtErfuellteKriterien: [] },
+    naechsteSchritte: {
+      beschreibung: 'Bei der Wohngeldstelle beantragen.',
+      benoetigteUnterlagen: ['Mietvertrag'],
+      zustaendigeStelle: 'Wohngeldstelle',
+    },
+    rechtsstandVersion: '2026-01',
+    ...ueberschreibung,
+  };
+}
+
+function zeige(e: EligibilityResult) {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <ErgebnisKarte ergebnis={e} />
+    </I18nextProvider>,
+  );
+}
+
+describe('ErgebnisKarte', () => {
+  it('zeigt Betrag, Status-Label und Handlungsempfehlung bei "ja"', () => {
+    zeige(ergebnis());
+    expect(screen.getByText('70 €')).toBeInTheDocument();
+    expect(screen.getByText('Anspruch wahrscheinlich')).toBeInTheDocument();
+    expect(screen.getByText('Bei der Wohngeldstelle beantragen.')).toBeInTheDocument();
+  });
+
+  it('traegt bei "nicht_pruefbar" keinen Betrag (SPEC.md 6.5.3)', () => {
+    // Ein Betrag neben "nicht pruefbar" ist ein Widerspruch, den der Nutzer
+    // zugunsten des Betrags aufloest
+    const { container } = zeige(
+      ergebnis({
+        eligible: 'nicht_pruefbar',
+        datenlage: 'unvollstaendig',
+        datenluecken: ['Mietstufe fuer diesen Wohnort nicht hinterlegt'],
+      }),
+    );
+    expect(container.querySelector('.betrag')).toBeNull();
+    expect(screen.getByText('Koennen wir hier nicht beurteilen')).toBeInTheDocument();
+    expect(screen.getByText('Mietstufe fuer diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
+  });
+
+  it('zeigt bei betragsart "keineGeldleistung" keinen Betrag (SPEC.md 6.5.4)', () => {
+    // Sonst rendert die UI beim WBS "0 Euro" — die Umkehrung der Aussage
+    const { container } = zeige(
+      ergebnis({ system: 'wbs', betragsart: 'keineGeldleistung', geschaetzterBetragCent: 0 }),
+    );
+    expect(container.querySelector('.betrag')).toBeNull();
+    expect(screen.queryByText('0 €')).toBeNull();
+  });
+
+  it('zeigt bei "nachrangig" keinen eigenen Antragsweg (SPEC.md 6.5.3)', () => {
+    zeige(ergebnis({ eligible: 'nachrangig', nachrangigGrund: 'ausschluss' }));
+    expect(screen.queryByText('Bei der Wohngeldstelle beantragen.')).toBeNull();
+  });
+
+  it('gibt "nachrangig" wegen Vermeidung die Rolle "ja" (design-system.md 2.4)', () => {
+    // Fuer den Nutzer eine gute Nachricht — darf nicht wie eine Ablehnung aussehen
+    const { container } = zeige(
+      ergebnis({ eligible: 'nachrangig', nachrangigGrund: 'vermeidung' }),
+    );
+    expect(container.querySelector('.ergebnis')?.getAttribute('data-rolle')).toBe('ja');
+  });
+
+  it('gibt "nachrangig" wegen Ausschluss die Rolle "neutral"', () => {
+    const { container } = zeige(
+      ergebnis({ eligible: 'nachrangig', nachrangigGrund: 'ausschluss' }),
+    );
+    expect(container.querySelector('.ergebnis')?.getAttribute('data-rolle')).toBe('neutral');
+  });
+
+  it('fuehrt jeden Status mit Icon UND Textlabel (design-system.md 2.5)', () => {
+    // Farbe traegt nie allein
+    for (const status of ['ja', 'vielleicht', 'nein', 'nicht_pruefbar'] as const) {
+      const { container, unmount } = zeige(ergebnis({ eligible: status }));
+      const pille = container.querySelector('.status-pille');
+      expect(pille?.querySelector('svg')).not.toBeNull();
+      expect(pille?.textContent?.trim().length).toBeGreaterThan(0);
+      unmount();
+    }
+  });
+
+  it('traegt den Disclaimer auf jeder Karte (SPEC.md 6.5.5)', () => {
+    zeige(ergebnis());
+    expect(screen.getByText(/keine Rechtsberatung/i)).toBeInTheDocument();
+  });
+});

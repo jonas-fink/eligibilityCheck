@@ -1,0 +1,16 @@
+data/*.json
+data/*.csv
+package-lock.json
+dist/
+dist-types/
+
+# Fachdokumente sind handgepflegte Prosa. Prettier formatiert Markdown-Tabellen
+# und Zeilenumbrueche um und erzeugt damit Diffs, die nichts aussagen.
+docs/
+SPEC.md
+PROJEKT.md
+SESSIONS.md
+README.md
+data/README.md
+data/LIZENZ.md
+Claude outputs/

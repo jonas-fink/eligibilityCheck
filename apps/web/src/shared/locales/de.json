@@ -1,0 +1,111 @@
+{
+  "app": {
+    "titel": "EligibilityCheck",
+    "untertitel": "Lohnt sich ein Antrag?",
+    "zumInhalt": "Zum Inhalt springen"
+  },
+  "start": {
+    "ueberschrift": "Steht dir Geld zu, das du nicht beantragst?",
+    "einleitung": "Beantworte ein paar Fragen zu deinem Haushalt. Wir rechnen aus, welche Leistungen sich fuer dich lohnen koennten — anonym und ohne Konto.",
+    "datenschutz": "Ohne Anmeldung speichern wir nichts. Deine Angaben bleiben in diesem Browser-Tab und sind weg, sobald du ihn schliesst.",
+    "starten": "Pruefung starten"
+  },
+  "wizard": {
+    "schritt": "Schritt {{aktuell}} von {{gesamt}}",
+    "zurueck": "Zurueck",
+    "weiter": "Weiter",
+    "berechnen": "Ergebnis anzeigen",
+    "hinweisSpeicher": "Deine Angaben bleiben nur in diesem Tab. Schliesst du ihn, sind sie weg.",
+    "schritte": {
+      "haushalt": "Wer wohnt bei dir?",
+      "einkommen": "Was kommt monatlich herein?",
+      "wohnen": "Wie wohnst du?",
+      "auswahl": "Was interessiert dich?"
+    },
+    "felder": {
+      "geburtsdatum": "Geburtsdatum",
+      "erwerbsstatus": "Was trifft am ehesten zu?",
+      "bruttoMonatlich": "Bruttoeinkommen im Monat",
+      "nettoMonatlich": "Nettoeinkommen im Monat",
+      "vermoegen": "Ersparnisse insgesamt",
+      "plz": "Postleitzahl",
+      "wohnort": "Wohnort",
+      "bundesland": "Bundesland",
+      "wohnverhaeltnis": "Zur Miete oder im Eigentum?",
+      "kaltmiete": "Kaltmiete im Monat",
+      "nebenkosten": "Nebenkosten im Monat",
+      "heizkosten": "Heizkosten im Monat",
+      "wohnflaeche": "Wohnflaeche in Quadratmetern",
+      "euro": "Euro",
+      "qm": "m²",
+      "gemeinde": "In welcher Gemeinde wohnst du?"
+    },
+    "wohnverhaeltnis": {
+      "miete": "Zur Miete",
+      "eigentum": "Im Eigentum"
+    },
+    "erwerbsstatus": {
+      "angestellt": "Angestellt",
+      "selbststaendig": "Selbststaendig",
+      "arbeitslos": "Arbeitslos",
+      "schulisch": "In der Schule",
+      "ausbildung": "In Ausbildung",
+      "studium": "Im Studium",
+      "rente": "In Rente",
+      "elternzeit": "In Elternzeit",
+      "hausarbeitOderPflege": "Haushalt oder Pflege",
+      "sonstiges": "Etwas anderes"
+    },
+    "auswahlHinweis": "Manche dieser Leistungen haengen zusammen — wir pruefen sie gemeinsam, damit das Ergebnis stimmt.",
+    "mindestensEine": "Bitte waehle mindestens eine Leistung aus.",
+    "gemeindeHinweis": "Zu dieser Postleitzahl gehoeren mehrere Gemeinden mit unterschiedlichen Mietstufen. Die Mietstufe bestimmt beim Wohngeld die Hoechstgrenze — deshalb fragen wir hier nach."
+  },
+  "systeme": {
+    "grundsicherung": "Grundsicherung im Alter und bei Erwerbsminderung",
+    "buergergeld": "Neue Grundsicherung",
+    "wohngeld": "Wohngeld",
+    "kinderzuschlag": "Kinderzuschlag",
+    "bafoeg": "BAfoeG",
+    "elterngeld": "Elterngeld",
+    "unterhaltsvorschuss": "Unterhaltsvorschuss",
+    "wbs": "Wohnberechtigungsschein"
+  },
+  "status": {
+    "ja": "Anspruch wahrscheinlich",
+    "vielleicht": "Pruefung lohnt sich",
+    "nein": "Voraussetzungen nicht erfuellt",
+    "nachrangig": "Eine andere Leistung greift",
+    "nicht_pruefbar": "Koennen wir hier nicht beurteilen"
+  },
+  "report": {
+    "ueberschrift": "Dein Ergebnis",
+    "gerechnetFuer": "Gerechnet mit deinen Angaben als Monatswerte.",
+    "rechtsstand": "Rechtsstand {{version}}",
+    "veraltet": "Diese Berechnung beruht auf dem Rechtsstand {{version}}. Seither koennen sich Regelsaetze und Freibetraege geaendert haben — bitte pruefe die Werte beim Amt.",
+    "auchGeprueft": "Auch geprueft",
+    "nichtAusgewaehlt": "Das hattest du nicht ausgewaehlt — koennte trotzdem passen.",
+    "monatlich": "im Monat",
+    "naechsterSchritt": "Was jetzt zu tun ist",
+    "unterlagen": "Das brauchst du dafuer",
+    "zustaendig": "Zustaendig ist",
+    "fehltUns": "Das fehlt uns",
+    "disclaimer": "Dies ist eine unverbindliche Schaetzung und keine Rechtsberatung. Verbindlich entscheidet allein die zustaendige Stelle.",
+    "nochmal": "Angaben aendern",
+    "laedt": "Wir rechnen …",
+    "fehler": "Die Pruefung hat nicht geklappt. Bitte versuche es noch einmal."
+  },
+  "datenquellen": {
+    "ueberschrift": "Woher unsere Daten kommen",
+    "einleitung": "Diese Seite nennt fuer jeden verwendeten Datensatz Herausgeber, Stand, Rechtsgrundlage und Lizenz.",
+    "spalte": {
+      "datensatz": "Datensatz",
+      "herausgeber": "Herausgeber",
+      "stand": "Stand",
+      "lizenz": "Lizenz"
+    }
+  },
+  "fusszeile": {
+    "datenquellen": "Datenquellen",
+    "hinweis": "Keine Rechtsberatung. Ohne Anmeldung wird nichts gespeichert."
+  }
+}

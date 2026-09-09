@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-types/
+dist-types-node/
+build/
+coverage/
+
+# Niemals committen — siehe docs/konventionen.md 9
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+.DS_Store
+*.log
+.vite/
+.turbo/
+
+data
+docs
+
+PROJEKT.md
+SESSIONS.md
+SPEC.md

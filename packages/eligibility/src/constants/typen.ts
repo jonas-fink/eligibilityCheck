@@ -38,7 +38,105 @@ export interface Konstanten {
    */
   readonly rentenPauschbetragJahrCent: number;
 
+  /**
+   * § 20 Abs. 1a SGB II i.V.m. § 8 RBEG — Regelbedarfsstufen 1 bis 6. Seit 2011
+   * zwischen SGB II und SGB XII vereinheitlicht, deshalb hier und nicht unter
+   * `buergergeld`: Das Grundsicherungs-Modul braucht dieselben Werte.
+   */
+  readonly regelbedarf: RegelbedarfKonstanten;
+
+  /**
+   * § 7a SGB II i.V.m. § 235 Abs. 2 SGB VI — Regelaltersgrenze nach Geburtsjahr.
+   * Ebenfalls systemuebergreifend (SGB II und SGB XII grenzen sich darueber ab).
+   */
+  readonly regelaltersgrenze: RegelaltersgrenzeKonstanten;
+
   readonly wohngeld: WohngeldKonstanten;
+  readonly buergergeld: BuergergeldKonstanten;
+}
+
+export interface RegelbedarfKonstanten {
+  /** Alleinstehende und Alleinerziehende */
+  readonly stufe1Cent: number;
+  /** je Partnerin oder Partner in der Bedarfsgemeinschaft */
+  readonly stufe2Cent: number;
+  /** Erwachsene unter 25 im Haushalt der Eltern (§ 20 Abs. 2 Satz 2 Nr. 2 SGB II) */
+  readonly stufe3Cent: number;
+  /** Jugendliche vom 15. Lebensjahr bis zur Volljaehrigkeit */
+  readonly stufe4Cent: number;
+  /** Kinder vom 7. bis zum 14. Lebensjahr */
+  readonly stufe5Cent: number;
+  /** Kinder bis zur Vollendung des 6. Lebensjahres */
+  readonly stufe6Cent: number;
+  /**
+   * § 23 Nr. 1 SGB II, § 20 Abs. 2 SGB II — Alter in vollen Jahren, ab dem die
+   * naechste Stufe gilt ("unter" = noch die juengere Stufe).
+   */
+  readonly altersgrenzenJahre: {
+    readonly stufe6Unter: number;
+    readonly stufe5Unter: number;
+    readonly stufe4Unter: number;
+    readonly stufe3Unter: number;
+  };
+}
+
+export interface RegelaltersgrenzeKonstanten {
+  /** aufsteigend: Jahrgaenge bis einschliesslich `bisGeburtsjahr` erreichen die Grenze nach `monate` Lebensmonaten */
+  readonly staffel: readonly { readonly bisGeburtsjahr: number; readonly monate: number }[];
+  /** fuer alle spaeteren Jahrgaenge */
+  readonly regelMonate: number;
+}
+
+/** docs/module-specs/buergergeld.md 4 — Neue Grundsicherung (SGB II) */
+export interface BuergergeldKonstanten {
+  /** SPEC.md 6.5.2 — grobes Modul, Spanne statt Punktwert */
+  readonly unschaerfe: Unschaerfe;
+
+  /** § 7 Abs. 1 Nr. 1 SGB II — Mindestalter erwerbsfaehiger Leistungsberechtigter */
+  readonly mindestalterJahre: number;
+  /** § 2 BGB — massgeblich fuer "minderjaehriges Kind" in § 11b Abs. 3 und § 21 Abs. 3 SGB II */
+  readonly volljaehrigAbJahre: number;
+
+  /** § 11b Abs. 2 und 3 SGB II — Erwerbstaetigenfreibetrag, bemessen am Brutto */
+  readonly erwerbstaetigenfreibetrag: {
+    readonly grundfreibetragCent: number;
+    /** aufsteigend; jede Stufe gilt fuer den Bruttoanteil von `vonCent` bis `bisCent` */
+    readonly stufen: readonly {
+      readonly vonCent: number;
+      readonly bisCent: number;
+      readonly satz: number;
+    }[];
+    /** § 11b Abs. 3 Satz 3 — ersetzt `bisCent` der letzten Stufe bei minderjaehrigem Kind */
+    readonly obergrenzeMitMinderjaehrigemKindCent: number;
+  };
+
+  /**
+   * § 12 SGB II — altersabhaengiger Vermoegensfreibetrag je Person, aufsteigend
+   * nach `abAlterJahre`. Nicht ausgeschoepfte Freibetraege kommen den uebrigen
+   * Mitgliedern zugute (buergergeld.md 4.2), deshalb wird summiert.
+   */
+  readonly vermoegensfreibetraege: readonly {
+    readonly abAlterJahre: number;
+    readonly betragCent: number;
+  }[];
+
+  /** § 21 SGB II — Mehrbedarfe, als Anteil des Regelbedarfs */
+  readonly mehrbedarf: {
+    /** § 21 Abs. 2 — nach der 12. Schwangerschaftswoche */
+    readonly werdendeMutterSatz: number;
+    /** § 21 Abs. 3 */
+    readonly alleinerziehend: {
+      readonly satzPauschal: number;
+      readonly satzJeKind: number;
+      readonly hoechstsatz: number;
+      /** Nr. 1: ein Kind unter diesem Alter ... */
+      readonly kleinkindUnterJahre: number;
+      /** ... oder zwei bis drei Kinder unter diesem Alter */
+      readonly kindUnterJahre: number;
+      readonly pauschalAbKindern: number;
+      readonly pauschalBisKindern: number;
+    };
+  };
 }
 
 /**

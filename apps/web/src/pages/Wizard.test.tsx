@@ -159,7 +159,7 @@ describe('Wizard bis zum Report', () => {
 
     // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(7);
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(6);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {

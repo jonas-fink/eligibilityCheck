@@ -2,7 +2,7 @@ import { set202601 } from './2026-01.js';
 import { set202701 } from './2027-01.js';
 import type { Konstanten } from './typen.js';
 
-export type { Konstanten, Unschaerfe } from './typen.js';
+export type { BuergergeldKonstanten, Konstanten, Unschaerfe } from './typen.js';
 
 /**
  * Aufloesung zur Laufzeit (docs/architektur.md 8.1).

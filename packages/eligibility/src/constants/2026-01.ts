@@ -36,7 +36,7 @@ export const set202601: Konstanten = {
    * SPEC.md 6.2.5 — der Betrag ist eine systemweite Konstante, der Bezug eine
    * Tatsachenfrage pro Kind. Quelle: § 66 EStG, Stand 2026.
    */
-  kindergeldMonatlichCent: 25500, // 255 Euro
+  kindergeldMonatlichCent: 25900, // 259 Euro (§ 66 Abs. 1 EStG ab 01.01.2026; vorher irrtuemlich 255 = Stand 2025)
 
   /**
    * § 9a Satz 1 Nr. 1 Buchst. a EStG, 1.230 Euro seit 2023. Nachgetragen: Der
@@ -163,5 +163,117 @@ export const set202601: Konstanten = {
 
     /** § 13 WoGV — Bewirtschaftungskosten beim Lastenzuschuss (wohngeld.md 4.7) */
     bewirtschaftungJeQmJahrCent: 3600,
+  },
+
+  // ---------------------------------------------------------------------------
+  // Regelbedarfe und Regelaltersgrenze — gemeinsam fuer SGB II und SGB XII
+  // ---------------------------------------------------------------------------
+
+  /**
+   * § 20 Abs. 1a SGB II i.V.m. § 2 RBSFV 2026 vom 17.10.2025 (BGBl. 2025 I Nr. 243).
+   * Unveraendert gegenueber 2025 (Besitzschutz nach § 28a Abs. 5 SGB XII, "Nullrunde").
+   */
+  regelbedarf: {
+    stufe1Cent: 56300,
+    stufe2Cent: 50600,
+    stufe3Cent: 45100,
+    stufe4Cent: 47100,
+    stufe5Cent: 39000,
+    stufe6Cent: 35700,
+    /**
+     * § 23 Nr. 1 SGB II: Stufe 6 bis zur Vollendung des 6. Lebensjahres (0–5 Jahre),
+     * Stufe 5 bis zur Vollendung des 14. (6–13), Stufe 4 bis zur Volljaehrigkeit
+     * (14–17; § 20 Abs. 2 Satz 2 Nr. 1); § 20 Abs. 2 Satz 2 Nr. 2: Stufe 3 fuer
+     * volljaehrige Kinder unter 25 in der Bedarfsgemeinschaft der Eltern.
+     */
+    altersgrenzenJahre: {
+      stufe6Unter: 6,
+      stufe5Unter: 14,
+      stufe4Unter: 18,
+      stufe3Unter: 25,
+    },
+  },
+
+  /** § 7a SGB II, § 235 Abs. 2 SGB VI — grundsicherung.md 5 (Tabelle nach Geburtsjahr) */
+  regelaltersgrenze: {
+    // Geprueft gegen die Tabelle in § 7a Satz 2 SGB II: bis Jahrgang 1946 65 Jahre,
+    // dann je Jahrgang +1 Monat bis 66 (1958), danach +2 Monate bis 67 (ab 1964)
+    staffel: [
+      { bisGeburtsjahr: 1946, monate: 780 }, // 65 Jahre
+      { bisGeburtsjahr: 1947, monate: 781 },
+      { bisGeburtsjahr: 1948, monate: 782 },
+      { bisGeburtsjahr: 1949, monate: 783 },
+      { bisGeburtsjahr: 1950, monate: 784 },
+      { bisGeburtsjahr: 1951, monate: 785 },
+      { bisGeburtsjahr: 1952, monate: 786 },
+      { bisGeburtsjahr: 1953, monate: 787 },
+      { bisGeburtsjahr: 1954, monate: 788 },
+      { bisGeburtsjahr: 1955, monate: 789 },
+      { bisGeburtsjahr: 1956, monate: 790 },
+      { bisGeburtsjahr: 1957, monate: 791 },
+      { bisGeburtsjahr: 1958, monate: 792 }, // 66 Jahre
+      { bisGeburtsjahr: 1959, monate: 794 },
+      { bisGeburtsjahr: 1960, monate: 796 },
+      { bisGeburtsjahr: 1961, monate: 798 },
+      { bisGeburtsjahr: 1962, monate: 800 },
+      { bisGeburtsjahr: 1963, monate: 802 },
+    ],
+    regelMonate: 804, // 67 Jahre ab Jahrgang 1964 (§ 7a Satz 1 SGB II)
+  },
+
+  // ---------------------------------------------------------------------------
+  // Neue Grundsicherung (SGB II) — docs/module-specs/buergergeld.md 4
+  // ---------------------------------------------------------------------------
+  buergergeld: {
+    /** SPEC.md 6.5.2, Tabelle: relativ 0,15, mindestens 30 Euro */
+    unschaerfe: {
+      relativ: 0.15, // Produktentscheidung SPEC.md 6.5.2, kein Rechtswert
+      absolutMinCent: 3000, // Produktentscheidung SPEC.md 6.5.2
+    },
+    mindestalterJahre: 15, // § 7 Abs. 1 Satz 1 Nr. 1 SGB II: "das 15. Lebensjahr vollendet"
+    volljaehrigAbJahre: 18, // § 2 BGB
+
+    /** § 11b Abs. 2 und 3 SGB II, sozialrat.org 2026 — hoechstens 348 bzw. 378 Euro */
+    erwerbstaetigenfreibetrag: {
+      grundfreibetragCent: 10000,
+      stufen: [
+        { vonCent: 10000, bisCent: 52000, satz: 0.2 },
+        { vonCent: 52000, bisCent: 100000, satz: 0.3 },
+        { vonCent: 100000, bisCent: 120000, satz: 0.1 },
+      ],
+      obergrenzeMitMinderjaehrigemKindCent: 150000,
+    },
+
+    /**
+     * § 12 Abs. 2 SGB II n.F. (13. SGB-II-AendG, in Kraft 01.07.2026; keine Karenzzeit
+     * mehr): 5.000 Euro bis zur Vollendung des 30. Lebensjahres, 10.000 "ab dem 31.",
+     * 12.500 "ab dem 41.", 20.000 "ab dem 51. Lebensjahr" — also ab dem 30., 40. und
+     * 50. Geburtstag, jeweils ab Beginn des Geburtstagsmonats (Abs. 2 Satz 2).
+     *
+     * Gilt hier fuer das ganze Set: Die App prueft neue Antraege, deren
+     * Bewilligungszeitraum nach dem 01.07.2026 beginnt. Fuer frueher begonnene
+     * Bewilligungszeitraeume gilt nach § 65a Abs. 1 das alte Recht mit Karenzzeit
+     * (40.000 + 15.000 Euro) weiter — das bildet das Modul nicht ab.
+     */
+    vermoegensfreibetraege: [
+      { abAlterJahre: 0, betragCent: 500000 },
+      { abAlterJahre: 30, betragCent: 1000000 },
+      { abAlterJahre: 40, betragCent: 1250000 },
+      { abAlterJahre: 50, betragCent: 2000000 },
+    ],
+
+    /** § 21 Abs. 2 und 3 SGB II, durch die Reform zum 01.07.2026 nicht geaendert */
+    mehrbedarf: {
+      werdendeMutterSatz: 0.17,
+      alleinerziehend: {
+        satzPauschal: 0.36,
+        satzJeKind: 0.12,
+        hoechstsatz: 0.6,
+        kleinkindUnterJahre: 7,
+        kindUnterJahre: 16,
+        pauschalAbKindern: 2,
+        pauschalBisKindern: 3,
+      },
+    },
   },
 };

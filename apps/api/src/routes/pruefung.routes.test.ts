@@ -70,6 +70,9 @@ const RECHNENDER_HAUSHALT = {
           sonstigeCent: '0',
         },
       },
+      // ueber dem Vermoegensfreibetrag der Neuen Grundsicherung, damit Wohngeld
+      // allein rechnet und nicht nach § 7 WoGG verdraengt wird
+      vermoegenCent: '15000',
     },
   ],
   wohnsituation: {
@@ -109,8 +112,10 @@ describe('POST /api/v1/pruefung', () => {
     const antwort = await request(erstelleApp(env)).post('/api/v1/pruefung').send(ANFRAGE);
 
     expect(antwort.status).toBe(200);
-    expect(antwort.body.ergebnisse).toHaveLength(1);
+    // Die ganze Systemgruppe wird gerechnet (SPEC.md 5.1): Wohngeld und Neue Grundsicherung
+    expect(antwort.body.ergebnisse).toHaveLength(2);
     const wohngeld = antwort.body.ergebnisse[0];
+    expect(wohngeld.system).toBe('wohngeld');
     expect(wohngeld.eligible).toBe('nicht_pruefbar');
     expect(wohngeld.geschaetzterBetragCent).toBeUndefined();
     expect(wohngeld.datenluecken).toContain('Mietstufe für diesen Wohnort nicht hinterlegt');

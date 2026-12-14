@@ -39,6 +39,10 @@ describe('Konstanten-Sets', () => {
       bagatellgrenzeCent: 0,
     });
     expect(neu.schwellenwertVielleicht).toEqual(alt.schwellenwertVielleicht);
+    // Neue Grundsicherung: in 2027 eingefroren (Haushaltsbegleitgesetz 2027, Vorbehalt)
+    expect(neu.regelbedarf).toEqual(alt.regelbedarf);
+    expect(neu.regelaltersgrenze).toEqual(alt.regelaltersgrenze);
+    expect(neu.buergergeld).toEqual(alt.buergergeld);
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
     expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
   });

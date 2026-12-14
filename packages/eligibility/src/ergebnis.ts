@@ -3,7 +3,29 @@ import type {
   EligibilityStatus,
   ModuleCalculation,
 } from '@eligibilitycheck/shared';
+import type { Unschaerfe } from './constants/index.js';
 import type { Modulausgabe, Regelmodul } from './modul.js';
+
+/** SPEC.md 6.5.2, Regel 1 — Spannen in 10-Euro-Schritten, damit sie als Schaetzung lesbar sind */
+const SPANNEN_RASTER_CENT = 1000;
+
+/**
+ * SPEC.md 6.5.2 — Spanne um den Punktbetrag eines groben Moduls:
+ * delta = max(absolutMin, betrag × relativ); Untergrenze ab-, Obergrenze aufgerundet.
+ */
+export function berechneSpanne(
+  betragCent: number,
+  u: Unschaerfe,
+): { vonCent: number; bisCent: number } {
+  const delta = Math.max(u.absolutMinCent, betragCent * u.relativ);
+  return {
+    vonCent: Math.max(
+      0,
+      Math.floor((betragCent - delta) / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
+    ),
+    bisCent: Math.ceil((betragCent + delta) / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
+  };
+}
 
 /**
  * Die Abbildung `ModuleCalculation` -> `EligibilityResult` (SPEC.md 6.3.1, 6.5).
@@ -46,9 +68,22 @@ export function toResult(
   modul: Regelmodul,
   ausgabe: Modulausgabe,
   rechtsstandVersion: string,
+  /** SPEC.md 6.5.2 — gesetzt bei Modulen mit genauigkeit 'grob' */
+  unschaerfe?: Unschaerfe,
 ): EligibilityResult {
   const { berechnung, begruendung } = ausgabe;
-  const eligible = statusAusBerechnung(berechnung);
+  let eligible = statusAusBerechnung(berechnung);
+
+  // SPEC.md 6.5.2 — grobe Module geben keinen Punktbetrag aus, sondern eine Spanne.
+  // Eine gesetzliche Obergrenze fuer die Kappung (Regel 2) gibt es bei den bisher
+  // groben Modulen nicht.
+  const spanne =
+    unschaerfe && berechnung.betragCent > 0
+      ? berechneSpanne(berechnung.betragCent, unschaerfe)
+      : undefined;
+  // Regel 3: Erreicht `von` die Null, ist der Status 'vielleicht', nicht 'ja' —
+  // die Spanne schliesst "kein Anspruch" ein.
+  if (eligible === 'ja' && spanne?.vonCent === 0) eligible = 'vielleicht';
 
   const ergebnis: EligibilityResult = {
     system: modul.system,
@@ -92,15 +127,11 @@ export function toResult(
   const OHNE_BETRAG: readonly EligibilityStatus[] = ['nicht_pruefbar', 'nein', 'nachrangig'];
   const traegtBetrag = !OHNE_BETRAG.includes(eligible) && modul.betragsart !== 'keineGeldleistung';
   if (traegtBetrag) {
-    ergebnis.geschaetzterBetragCent = berechnung.betragCent;
+    // Ein grobes Modul nennt nie einen Punktbetrag — auch keine "0 Euro" im Grenzbereich
+    if (spanne) ergebnis.betragSpanne = spanne;
+    else if (!unschaerfe) ergebnis.geschaetzterBetragCent = berechnung.betragCent;
     if (berechnung.betragAufteilung) ergebnis.betragAufteilung = berechnung.betragAufteilung;
   }
-
-  // ponytail: `betragSpanne` fuer Module mit genauigkeit 'grob' (SPEC.md 6.5.2)
-  // fehlt hier noch — es gibt bis Modul 3 kein grobes Modul und damit keine
-  // `Unschaerfe` im Konstanten-Set. Kommt mit dem ersten groben Modul dazu,
-  // zusammen mit der Regel "erreicht `von` die Null, ist der Status
-  // 'vielleicht', nicht 'ja'".
 
   return ergebnis;
 }

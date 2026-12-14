@@ -24,7 +24,10 @@ export const SystemKeySchema = z.enum(SYSTEM_KEYS);
  * Auswahl einen leeren Report zu liefern. Ein Test in packages/eligibility haelt
  * die Liste deckungsgleich mit den Modulen des Orchestrators.
  */
-export const BERECHNETE_SYSTEME = ['wohngeld'] as const satisfies readonly SystemKey[];
+export const BERECHNETE_SYSTEME = [
+  'buergergeld',
+  'wohngeld',
+] as const satisfies readonly SystemKey[];
 export type SystemKey = z.infer<typeof SystemKeySchema>;
 
 /**

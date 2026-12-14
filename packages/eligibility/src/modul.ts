@@ -7,7 +7,7 @@ import type {
   ModuleCalculation,
   SystemKey,
 } from '@eligibilitycheck/shared';
-import type { Konstanten } from './constants/index.js';
+import type { Konstanten, Unschaerfe } from './constants/index.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 
 /**
@@ -49,6 +49,8 @@ export interface Regelmodul {
   readonly betragsart: Betragsart;
   readonly genauigkeit: Genauigkeit;
   readonly naechsteSchritte: EligibilityResult['naechsteSchritte'];
+  /** SPEC.md 6.5.2 — nur Module mit genauigkeit 'grob'; liegt im versionierten Konstanten-Set */
+  readonly unschaerfe?: (konstanten: Konstanten) => Unschaerfe;
 
   /** rein: gleiche Eingabe, gleiches Ergebnis, keine Seiteneffekte */
   berechne(eingabe: Berechnungseingabe): Modulausgabe;

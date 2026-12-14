@@ -65,6 +65,32 @@ export function Report() {
    */
   useEffect(() => leereSession, []);
 
+  /*
+   * docs/design-system.md 8 — die Druckansicht enthaelt ALLE Ergebniskarten.
+   * Ein zugeklapptes <details> druckt der Browser nicht mit; deshalb wird
+   * "Auch geprueft" fuer die Dauer des Druckens aufgeklappt — auch bei Strg+P,
+   * nicht nur ueber die Schaltflaeche.
+   */
+  const auchGeprueftBlock = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    let vorher = false;
+    const auf = () => {
+      const block = auchGeprueftBlock.current;
+      if (!block) return;
+      vorher = block.open;
+      block.open = true;
+    };
+    const zu = () => {
+      if (auchGeprueftBlock.current) auchGeprueftBlock.current.open = vorher;
+    };
+    window.addEventListener('beforeprint', auf);
+    window.addEventListener('afterprint', zu);
+    return () => {
+      window.removeEventListener('beforeprint', auf);
+      window.removeEventListener('afterprint', zu);
+    };
+  }, []);
+
   if (zustand.art === 'laedt') {
     return (
       <p role="status" aria-live="polite">
@@ -95,6 +121,12 @@ export function Report() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl">{t('report.ueberschrift')}</h1>
+      {/* Auf Papier fehlt der Kontext des Browsers — wann und womit erstellt */}
+      <p className="nur-druck text-md">
+        {t('report.erstelltAm', {
+          datum: new Date(`${heute()}T12:00:00`).toLocaleDateString('de-DE'),
+        })}
+      </p>
       <p className="text-md text-[var(--color-ink-soft)]">
         {t('report.gerechnetFuer')} {t('report.rechtsstand', { version: rechtsstandVersion })}
       </p>
@@ -117,7 +149,7 @@ export function Report() {
       </div>
 
       {auchGeprueft.length > 0 && (
-        <details className="karte">
+        <details ref={auchGeprueftBlock} className="karte">
           {/* Die Kopfzeile traegt die Zusammenfassung, damit niemand klicken
               muss, um zu wissen, ob sich das Aufklappen lohnt (SPEC.md 5.1) */}
           <summary className="bedienbar cursor-pointer font-semibold">
@@ -132,9 +164,15 @@ export function Report() {
         </details>
       )}
 
-      <Link to="/pruefung" className="btn btn-neutral self-start">
-        {t('report.nochmal')}
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        {/* Kein Server-PDF: der Browser druckt oder speichert als PDF (design-system.md 8) */}
+        <button type="button" className="btn btn-sekundaer" onClick={() => window.print()}>
+          {t('report.drucken')}
+        </button>
+        <Link to="/pruefung" className="btn btn-neutral">
+          {t('report.nochmal')}
+        </Link>
+      </div>
     </div>
   );
 }

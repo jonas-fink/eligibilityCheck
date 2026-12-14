@@ -120,7 +120,9 @@
     "disclaimer": "Dies ist eine unverbindliche Schätzung und keine Rechtsberatung. Verbindlich entscheidet allein die zuständige Stelle.",
     "nochmal": "Angaben ändern",
     "laedt": "Wir rechnen …",
-    "fehler": "Die Prüfung hat nicht geklappt. Bitte versuche es noch einmal."
+    "fehler": "Die Prüfung hat nicht geklappt. Bitte versuche es noch einmal.",
+    "drucken": "Drucken oder als PDF speichern",
+    "erstelltAm": "Erstellt am {{datum}} mit EligibilityCheck"
   },
   "datenquellen": {
     "ueberschrift": "Woher unsere Daten kommen",

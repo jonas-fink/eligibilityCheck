@@ -14,11 +14,11 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#inhalt" className="nur-vorlesen focus:not-sr-only">
+      <a href="#inhalt" className="nur-vorlesen nur-bildschirm focus:not-sr-only">
         {t('app.zumInhalt')}
       </a>
 
-      <header className="border-b border-[var(--color-line)] px-5 py-4">
+      <header className="nur-bildschirm border-b border-[var(--color-line)] px-5 py-4">
         <Link to="/" className="font-display text-lg font-semibold">
           {t('app.titel')}
         </Link>
@@ -28,7 +28,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-[var(--color-line)] px-5 py-6 text-md text-[var(--color-ink-soft)]">
+      <footer className="nur-bildschirm border-t border-[var(--color-line)] px-5 py-6 text-md text-[var(--color-ink-soft)]">
         <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2">
           <Link to="/datenquellen" className="underline">
             {t('fusszeile.datenquellen')}

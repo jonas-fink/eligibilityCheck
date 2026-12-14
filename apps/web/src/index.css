@@ -418,3 +418,84 @@
     background-color: var(--color-brand);
   }
 }
+
+/* ===========================================================================
+   Druckansicht des Reports — docs/design-system.md 8
+   Entschieden: @media print statt Server-PDF. Schwarz auf Weiss, ohne
+   Navigation und Schaltflaechen, Karten nicht ueber Seiten zerrissen. Der
+   Status bleibt ohne Farbe lesbar, weil jede Pille Icon UND Text traegt (2.5).
+   =========================================================================== */
+
+@utility nur-druck {
+  display: none;
+
+  @media print {
+    display: block;
+  }
+}
+
+@media print {
+  @page {
+    margin: 15mm;
+  }
+
+  /* 18px Grundschrift ist fuer Displays gedacht; auf Papier rund 10pt.
+     Alle Groessen sind rem — das skaliert die ganze Skala mit. */
+  html {
+    font-size: 12px;
+    background: #fff;
+    color: #000;
+  }
+  body {
+    background: #fff;
+  }
+
+  /* Seitenrahmen und alles Bedienbare weg. Bewusst ueber eine Klasse statt
+     ueber `header`/`footer`: Die Ergebniskarten haben selbst ein <header> mit
+     Name und Status — das muss mit auf das Papier. */
+  .nur-bildschirm,
+  .btn {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  /* Flaechen werden zu Linien: Tintensparend und auf Graustufen-Druckern lesbar */
+  .karte,
+  .ergebnis,
+  .naechster-schritt,
+  .hinweis {
+    background: #fff !important;
+    border-color: #777 !important;
+  }
+  .ergebnis {
+    break-inside: avoid;
+    border-left: 4px solid #000 !important;
+  }
+  .naechster-schritt {
+    border: 1px solid #777;
+  }
+  .status-pille {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #000;
+  }
+
+  /* Graue Hilfstexte auf Papier etwas dunkler */
+  .ergebnis-fussnote,
+  .naechster-schritt > .titel,
+  [class*='color-ink-soft'] {
+    color: #333 !important;
+  }
+
+  /* "Auch geprueft" wird vor dem Drucken aufgeklappt (Report.tsx);
+     der Aufklapp-Pfeil hat auf Papier keine Bedeutung */
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+}

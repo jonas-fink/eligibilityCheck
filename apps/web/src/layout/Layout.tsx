@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { DesignSchalter } from '../components/DesignSchalter.js';
@@ -9,8 +10,11 @@ import { DesignSchalter } from '../components/DesignSchalter.js';
  * Die Fusszeile verlinkt `/datenquellen` auf jeder Seite: Das ist Pflicht, nicht
  * Kuer — die Postleitzahl- und Gemeindedaten stehen unter der ODbL 1.0, die eine
  * Namensnennung verlangt, wo die Daten oeffentlich genutzt werden (SPEC.md 5.2).
+ *
+ * `children` statt `<Outlet />` nur fuer die Fehlerseite: Das errorElement des
+ * Routers ersetzt den Inhalt, und auch dann soll die Seite ihren Rahmen behalten.
  */
-export function Layout() {
+export function Layout({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
 
   return (
@@ -27,7 +31,8 @@ export function Layout() {
       </header>
 
       <main id="inhalt" className="mx-auto w-full max-w-2xl grow px-5 py-8">
-        <Outlet />
+        {/* Die Fehlerseite des Routers bekommt den Rahmen per children */}
+        {children ?? <Outlet />}
       </main>
 
       <footer className="nur-bildschirm border-t border-[var(--color-line)] px-5 py-6 text-md text-[var(--color-ink-soft)]">

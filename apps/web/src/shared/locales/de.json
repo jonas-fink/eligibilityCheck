@@ -138,5 +138,18 @@
   "fusszeile": {
     "datenquellen": "Datenquellen",
     "hinweis": "Keine Rechtsberatung. Ohne Anmeldung wird nichts gespeichert."
+  },
+  "fehlerseite": {
+    "zurStartseite": "Zur Startseite",
+    "nichtGefunden": {
+      "ueberschrift": "Diese Seite gibt es nicht.",
+      "text": "Vielleicht ist der Link veraltet oder hat einen Tippfehler. Von der Startseite aus findest du alles wieder.",
+      "zurPruefung": "Zur Prüfung"
+    },
+    "absturz": {
+      "ueberschrift": "Hier ist etwas schiefgelaufen.",
+      "text": "Der Fehler liegt bei uns, nicht an deinen Angaben. Lade die Seite neu — klappt es dann immer noch nicht, starte die Prüfung von vorn.",
+      "neuLaden": "Seite neu laden"
+    }
   }
 }

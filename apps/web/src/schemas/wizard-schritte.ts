@@ -111,7 +111,9 @@ export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehl
     const teile = pfad.split('.');
     const letztes = teile.at(-1) ?? '';
     const feld =
-      letztes === 'erwerbstaetigkeitCent' ? 'bruttoMonatlich' : letztes.replace(/(Cent|Qm)$/, '');
+      letztes === 'erwerbstaetigkeitCent' || letztes === 'renteCent'
+        ? 'bruttoMonatlich'
+        : letztes.replace(/(Cent|Qm)$/, '');
     const schluessel = teile[0] === 'mitglieder' && teile[1] ? `${teile[1]}.${feld}` : feld;
     // Pfade ohne Formularfeld (etwa Rollenfehler auf `mitglieder`) verhindert die UI selbst
     if (schrittVonSchluessel(schluessel) >= 0) fehler[schluessel] ??= meldung;
@@ -194,6 +196,7 @@ export function baueHaushalt(eingaben: WizardEingaben, stichtag: string): Hausha
 }
 
 function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number] {
+  const istRente = person.erwerbsstatusPrimaer === 'rente';
   return {
     id: person.id,
     geburtsdatum: person.geburtsdatum,
@@ -218,10 +221,12 @@ function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number
       bruttoMonatlichCent: person.bruttoMonatlich,
       nettoMonatlichCent: person.nettoMonatlich,
       arten: {
-        // Modul 1 erhebt keine Aufschluesselung; das Brutto liegt auf der
-        // Erwerbstaetigkeit, damit die Summenregel aus SPEC.md 8.1 aufgeht.
-        erwerbstaetigkeitCent: person.bruttoMonatlich,
-        renteCent: '0',
+        // Der Wizard erhebt ein Brutto je Person. Bei "In Rente" ist es die Rente
+        // — sie traegt einen eigenen Werbungskosten-Pauschbetrag (§ 9a Nr. 3 EStG),
+        // deshalb auf `renteCent`. Sonst liegt es auf der Erwerbstaetigkeit.
+        // Beides zusammen ergibt das Brutto (Summenregel SPEC.md 8.1).
+        erwerbstaetigkeitCent: istRente ? '0' : person.bruttoMonatlich,
+        renteCent: istRente ? person.bruttoMonatlich : '0',
         kapitalertraegeCent: '0',
         sonstigeCent: '0',
       },

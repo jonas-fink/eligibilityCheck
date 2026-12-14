@@ -89,6 +89,42 @@ describe('Orchestrator', () => {
     expect(wohngeld.datenlage).toBe('vollstaendig');
   });
 
+  it('zieht bei Rente den Renten-Pauschbetrag ab (§ 9a Nr. 3 EStG)', () => {
+    const rentner = HaushaltEingabeSchema.parse({
+      ...eingabeHaushalt,
+      mitglieder: eingabeHaushalt.mitglieder.map((m) => ({
+        ...m,
+        erwerbsstatusPrimaer: 'rente',
+        isEmployed: false,
+        isRetired: true,
+        einkommen: {
+          bruttoMonatlichCent: '1200',
+          nettoMonatlichCent: '1080',
+          arten: {
+            erwerbstaetigkeitCent: '0',
+            renteCent: '1200',
+            kapitalertraegeCent: '0',
+            sonstigeCent: '0',
+          },
+        },
+        vermoegenCent: '0',
+      })),
+    });
+    const wohngeld = pruefe({
+      haushalt: rentner,
+      interessierendeSysteme: ['wohngeld'],
+      systemSpecificAnswers: { wohngeld: { gemeindeschluessel: '01002000' } },
+      referenzdaten: fakeReferenzdaten,
+      rechtsstandVersion: '2026-01',
+    })[0]!;
+    /*
+     * Von Hand: 14.400 - 102 = 14.298 Euro, § 16 bei Rente nur KV/PV (10 %):
+     * Y = 1.072,35 Euro. M = 640,60 (Mietstufe IV). Anlage 3: 254,45 -> 254 Euro.
+     * Ohne Pauschbetrag waeren es 251 Euro.
+     */
+    expect(wohngeld.geschaetzterBetragCent).toBe(25400);
+  });
+
   describe('Vermoegensgrenze § 21 Abs. 2 WoGG n.F. (ab 2027)', () => {
     const mitVermoegen = (euro: number) =>
       HaushaltEingabeSchema.parse({

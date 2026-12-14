@@ -78,20 +78,24 @@ function staffelCent(
  *
  * Wer nichtselbstaendig arbeitet, steht im Erwerbsstatus: angestellt, in
  * Ausbildung oder mit `isEmployed` (Werkstudent, Rentner mit Minijob).
+ * Renten tragen ihren eigenen Pauschbetrag (§ 9a Nr. 3 EStG) auf `arten.renteCent`.
  *
- * ponytail: keine eigenen Pauschbetraege fuer Renten (102 Euro, § 9a Nr. 3) und
- * keine Betriebsausgaben bei Selbststaendigen — der Wizard erhebt Renten noch
- * nicht getrennt. Nachziehen, sobald `arten.renteCent` befuellt wird.
+ * ponytail: keine Betriebsausgaben bei Selbststaendigen — der Wizard erhebt sie
+ * nicht; das Einkommen Selbststaendiger ist damit eher zu hoch angesetzt.
  */
 export function jahreseinkommenCent(
   mitglied: Haushaltsmitglied,
-  arbeitnehmerPauschbetragJahrCent: number,
+  pauschbetraege: { arbeitnehmerJahrCent: number; renteJahrCent: number },
 ): number {
   const jahresbruttoCent = mitglied.einkommen.bruttoMonatlichCent * 12;
   const nichtselbststaendig = mitglied.isEmployed || mitglied.erwerbsstatusPrimaer === 'ausbildung';
-  if (!nichtselbststaendig) return jahresbruttoCent;
   const arbeitslohnCent = mitglied.einkommen.arten.erwerbstaetigkeitCent * 12;
-  return jahresbruttoCent - Math.min(arbeitnehmerPauschbetragJahrCent, arbeitslohnCent);
+  const renteCent = mitglied.einkommen.arten.renteCent * 12;
+  return (
+    jahresbruttoCent -
+    (nichtselbststaendig ? Math.min(pauschbetraege.arbeitnehmerJahrCent, arbeitslohnCent) : 0) -
+    Math.min(pauschbetraege.renteJahrCent, renteCent)
+  );
 }
 
 export interface EinkommenJeMitglied {
@@ -275,10 +279,10 @@ export const wohngeldModul: Regelmodul = {
     // §§ 13 bis 18 WoGG
     const yJahrCent = bereinigtesEinkommenJahrCent(
       haushalt.mitglieder.map((mitglied) => ({
-        jahreseinkommenCent: jahreseinkommenCent(
-          mitglied,
-          konstanten.arbeitnehmerPauschbetragJahrCent,
-        ),
+        jahreseinkommenCent: jahreseinkommenCent(mitglied, {
+          arbeitnehmerJahrCent: konstanten.arbeitnehmerPauschbetragJahrCent,
+          renteJahrCent: konstanten.rentenPauschbetragJahrCent,
+        }),
         ...zahlungsarten(mitglied.erwerbsstatusPrimaer, mitglied.id, antworten),
       })),
       freibetraegeJahrCent(haushalt, antworten, k),

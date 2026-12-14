@@ -89,6 +89,9 @@ export const set202701: Konstanten = {
    */
   arbeitnehmerPauschbetragJahrCent: 123000,
 
+  /** § 9a Satz 1 Nr. 1 Buchst. b und Nr. 3 EStG, 102 Euro — unveraendert seit Jahren. */
+  rentenPauschbetragJahrCent: 10200,
+
   // ---------------------------------------------------------------------------
   // Wohngeld — docs/module-specs/wohngeld.md 4
   // ---------------------------------------------------------------------------

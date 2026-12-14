@@ -31,6 +31,13 @@ export interface Konstanten {
    */
   readonly arbeitnehmerPauschbetragJahrCent: number;
 
+  /**
+   * § 9a Satz 1 Nr. 3 EStG — Werbungskosten-Pauschbetrag bei Renten (wiederkehrende
+   * Bezuege nach § 22 Nr. 1); fuer Versorgungsbezuege gilt nach Nr. 1 Buchst. b
+   * derselbe Betrag. Jahresbetrag.
+   */
+  readonly rentenPauschbetragJahrCent: number;
+
   readonly wohngeld: WohngeldKonstanten;
 }
 

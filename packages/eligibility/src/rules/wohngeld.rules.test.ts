@@ -294,18 +294,25 @@ describe('Vermoegensgrenze nach § 21 Abs. 2 WoGG n.F.', () => {
 });
 
 describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a EStG)', () => {
-  const pauschbetrag = k.arbeitnehmerPauschbetragJahrCent; // 1.230 Euro
+  const pauschbetrag = {
+    arbeitnehmerJahrCent: k.arbeitnehmerPauschbetragJahrCent, // 1.230 Euro
+    renteJahrCent: k.rentenPauschbetragJahrCent, // 102 Euro
+  };
   const mitglied = (
     erwerbsstatusPrimaer: Haushaltsmitglied['erwerbsstatusPrimaer'],
     monatlichEuro: number,
     isEmployed = erwerbsstatusPrimaer === 'angestellt',
+    renteMonatlichEuro = erwerbsstatusPrimaer === 'rente' ? monatlichEuro : 0,
   ) =>
     ({
       erwerbsstatusPrimaer,
       isEmployed,
       einkommen: {
         bruttoMonatlichCent: monatlichEuro * 100,
-        arten: { erwerbstaetigkeitCent: monatlichEuro * 100 },
+        arten: {
+          erwerbstaetigkeitCent: (monatlichEuro - renteMonatlichEuro) * 100,
+          renteCent: renteMonatlichEuro * 100,
+        },
       },
     }) as Haushaltsmitglied;
 
@@ -318,9 +325,22 @@ describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a E
     expect(euro(jahreseinkommenCent(mitglied('studium', 520, true), pauschbetrag))).toBe(5_010);
   });
 
-  it('nicht bei Selbststaendigen und nicht bei Rente', () => {
+  it('nicht bei Selbststaendigen', () => {
     expect(euro(jahreseinkommenCent(mitglied('selbststaendig', 1400), pauschbetrag))).toBe(16_800);
-    expect(euro(jahreseinkommenCent(mitglied('rente', 1400), pauschbetrag))).toBe(16_800);
+  });
+
+  it('bei Rente 102 Euro (§ 9a Nr. 3 EStG), nicht den Arbeitnehmer-Pauschbetrag', () => {
+    expect(euro(jahreseinkommenCent(mitglied('rente', 1200), pauschbetrag))).toBe(14_298);
+  });
+
+  it('Rentner mit Minijob: beide Pauschbetraege, jeder auf seine Einnahme', () => {
+    // 1.000 Euro Rente + 400 Euro Lohn im Monat
+    const m = mitglied('rente', 1400, true, 1000);
+    expect(euro(jahreseinkommenCent(m, pauschbetrag))).toBe(16_800 - 1_230 - 102);
+  });
+
+  it('eine kleine Rente wird nicht negativ', () => {
+    expect(jahreseinkommenCent(mitglied('rente', 5), pauschbetrag)).toBe(0);
   });
 
   it('macht kleine Einkuenfte nicht negativ (§ 9a Satz 2 EStG)', () => {

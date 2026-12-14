@@ -58,6 +58,17 @@ export interface AnlageDreiZeile {
 
 export interface WohngeldKonstanten {
   /** § 21 Nr. 1 WoGG — darunter besteht kein Anspruch */
+  /**
+   * § 21 Abs. 2 WoGG n.F. (ab 2027) — erhebliches Vermoegen liegt "in der Regel"
+   * vor, wenn die Summe ueber erstem Mitglied plus je weiterem liegt, gedeckelt.
+   * Fehlt das Feld, kennt der Rechtsstand keine feste Grenze: Bis 2026 war
+   * § 21 Nr. 3 ein unbestimmter Rechtsbegriff, und das Modul prueft dann nicht.
+   */
+  readonly vermoegensgrenze?: {
+    readonly erstesMitgliedCent: number;
+    readonly jeWeiteresCent: number;
+    readonly hoechstensCent: number;
+  };
   readonly bagatellgrenzeCent: number;
 
   /**

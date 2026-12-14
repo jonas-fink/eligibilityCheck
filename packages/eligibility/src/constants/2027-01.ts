@@ -13,7 +13,8 @@ import type { Konstanten } from './typen.js';
  * gaebe es fuer 2027 ebenfalls keine neue Fortschreibungsverordnung.
  *
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
- * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent. Ein Test sichert, dass
+ * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
+ * wohngeld.vermoegensgrenze. Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
  *
  * Jede Konstante traegt Quelle und Gueltigkeit hier im Set, nicht im Rechenweg
@@ -40,7 +41,7 @@ export const set202701: Konstanten = {
       pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026
       was:
         'Wohngeld-Vereinfachungsgesetz (BT-Drs. 21/9694) verkuendet? Ja: Bagatellgrenze 15 Euro bestaetigt. ' +
-        'Nein: wohngeld.bagatellgrenzeCent auf 1000 zuruecksetzen.',
+        'Nein: wohngeld.bagatellgrenzeCent auf 1000 zuruecksetzen und wohngeld.vermoegensgrenze entfernen.',
     },
     {
       pruefenAb: '2026-12-19',
@@ -82,6 +83,17 @@ export const set202701: Konstanten = {
      * einem schlichten "nein" — `imGrenzbereich` (wohngeld.md 3).
      */
     bagatellgrenzeCent: 1500,
+
+    /**
+     * § 21 Abs. 2 WoGG n.F. (BT-Drs. 21/9694, Art. 1 Nr. 12): "60 000 Euro fuer
+     * das erste zu beruecksichtigende Haushaltsmitglied zuzueglich 30 000 Euro
+     * fuer jedes weitere …, hoechstens jedoch 120 000 Euro".
+     */
+    vermoegensgrenze: {
+      erstesMitgliedCent: 6_000_000,
+      jeWeiteresCent: 3_000_000,
+      hoechstensCent: 12_000_000,
+    },
 
     /**
      * Anlage 1 WoGG — Hoechstbetraege fuer Miete und Belastung (wohngeld.md 4.1).

@@ -88,6 +88,60 @@ describe('Orchestrator', () => {
     expect(wohngeld.datenlage).toBe('vollstaendig');
   });
 
+  describe('Vermoegensgrenze § 21 Abs. 2 WoGG n.F. (ab 2027)', () => {
+    const mitVermoegen = (euro: number) =>
+      HaushaltEingabeSchema.parse({
+        ...eingabeHaushalt,
+        mitglieder: eingabeHaushalt.mitglieder.map((m) => ({
+          ...m,
+          einkommen: {
+            bruttoMonatlichCent: '1400',
+            nettoMonatlichCent: '1100',
+            arten: {
+              erwerbstaetigkeitCent: '1400',
+              renteCent: '0',
+              kapitalertraegeCent: '0',
+              sonstigeCent: '0',
+            },
+          },
+          vermoegenCent: String(euro),
+        })),
+      });
+    const wohngeldBei = (euro: number, rechtsstandVersion: string) =>
+      pruefe({
+        haushalt: mitVermoegen(euro),
+        interessierendeSysteme: ['wohngeld'],
+        systemSpecificAnswers: { wohngeld: { gemeindeschluessel: '01002000' } },
+        referenzdaten: fakeReferenzdaten,
+        rechtsstandVersion,
+      })[0]!;
+
+    it('schliesst ab 2027 ueber 60.000 Euro bei einer Person aus — mit Begruendung', () => {
+      const wohngeld = wohngeldBei(60_001, '2027-01');
+      expect(wohngeld.eligible).toBe('nein');
+      expect(wohngeld.geschaetzterBetragCent).toBeUndefined();
+      expect(wohngeld.begruendung.nichtErfuellteKriterien.join(' ')).toMatch(/60\.000 Euro/);
+    });
+
+    it('genau auf der Grenze ist noch kein erhebliches Vermoegen ("uebersteigt")', () => {
+      expect(wohngeldBei(60_000, '2027-01').eligible).toBe('ja');
+    });
+
+    it('greift auch, wo die Mietstufe fehlt', () => {
+      const ergebnis = pruefe({
+        haushalt: mitVermoegen(200_000),
+        interessierendeSysteme: ['wohngeld'],
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        rechtsstandVersion: '2027-01',
+      })[0]!;
+      expect(ergebnis.eligible).toBe('nein');
+    });
+
+    it('aendert 2026 nichts — dort gibt es keine feste Grenze', () => {
+      expect(wohngeldBei(200_000, '2026-01').eligible).toBe('ja');
+    });
+  });
+
   it('raet nicht, wenn der Gemeindeschluessel unbekannt ist', () => {
     // wohngeld.md 4.4, Schritt 4: kein Mittelwert, keine Nachbargemeinde
     const ergebnisse = pruefe({

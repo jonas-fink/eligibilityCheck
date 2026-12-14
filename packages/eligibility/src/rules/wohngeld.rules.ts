@@ -171,6 +171,25 @@ export function berechneNachAnlage3(
 }
 
 // ---------------------------------------------------------------------------
+// § 21 Abs. 2 WoGG n.F. — erhebliches Vermoegen
+// ---------------------------------------------------------------------------
+
+/**
+ * Die Vermoegensgrenze fuer den Haushalt: erstes Mitglied plus je weiteres,
+ * hoechstens der Deckel. "Uebersteigt" heisst: genau auf der Grenze ist noch kein
+ * erhebliches Vermoegen.
+ */
+export function vermoegensgrenzeCent(
+  anzahlMitglieder: number,
+  grenze: NonNullable<WohngeldKonstanten['vermoegensgrenze']>,
+): number {
+  return Math.min(
+    grenze.erstesMitgliedCent + grenze.jeWeiteresCent * Math.max(0, anzahlMitglieder - 1),
+    grenze.hoechstensCent,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Das Rule-Modul
 // ---------------------------------------------------------------------------
 
@@ -198,6 +217,13 @@ export const wohngeldModul: Regelmodul = {
     const { haushalt, konstanten } = eingabe;
     const k = konstanten.wohngeld;
     const antworten = eingabe.systemSpecificAnswers['wohngeld'];
+
+    // § 21 Abs. 2 WoGG n.F. — vor der Mietstufe: Liegt das Vermoegen ueber der
+    // Grenze, ist die Antwort "nein", auch wo die Mietstufe fehlt.
+    if (k.vermoegensgrenze) {
+      const grenzeCent = vermoegensgrenzeCent(haushalt.anzahlPersonen, k.vermoegensgrenze);
+      if (haushalt.vermoegenGesamtCent > grenzeCent) return keinAnspruchWegenVermoegen(grenzeCent);
+    }
 
     // wohngeld.md 3 — Datenluecke zuerst. Ohne Mietstufe ist keine Aussage
     // moeglich; der Report zeigt 'nicht_pruefbar', nicht 'nein' (SPEC.md 6.5.1).
@@ -500,6 +526,30 @@ function begruendeErgebnis(
 
 function euroText(cent: number): string {
   return `${(cent / 100).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Euro`;
+}
+
+/**
+ * "In der Regel" — die Behoerde kann im Einzelfall abweichen. Deshalb sagt der
+ * Text, woran es liegt, statt nur "kein Anspruch".
+ */
+function keinAnspruchWegenVermoegen(grenzeCent: number): Modulausgabe {
+  return {
+    berechnung: {
+      system: 'wohngeld',
+      berechnungsart: 'bedarfsdeckung',
+      voraussetzungenErfuellt: false,
+      betragCent: 0,
+      imGrenzbereich: false,
+      // Keine Luecke: Die Aussage steht, sie haengt nicht an fehlenden Daten
+      datenluecken: [],
+    } satisfies ModuleCalculation,
+    begruendung: {
+      erfuellteKriterien: [],
+      nichtErfuellteKriterien: [
+        `Die Ersparnisse im Haushalt liegen über ${euroText(grenzeCent)}. Ab dieser Grenze gibt es in der Regel kein Wohngeld (§ 21 WoGG).`,
+      ],
+    },
+  };
 }
 
 function keineAussage(luecke: string): Modulausgabe {

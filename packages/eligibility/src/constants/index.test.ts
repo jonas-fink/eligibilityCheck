@@ -31,7 +31,10 @@ describe('Konstanten-Sets', () => {
     // weitere Abweichung waere ein Uebertragungsfehler beim Kopieren des Sets.
     const alt = ladeKonstanten('2026-01');
     const neu = ladeKonstanten('2027-01');
-    expect({ ...neu.wohngeld, bagatellgrenzeCent: 0 }).toEqual({
+    const { vermoegensgrenze, ...neuOhneGrenze } = neu.wohngeld;
+    expect(vermoegensgrenze).toBeDefined(); // § 21 Abs. 2 WoGG n.F.
+    expect(alt.wohngeld.vermoegensgrenze).toBeUndefined();
+    expect({ ...neuOhneGrenze, bagatellgrenzeCent: 0 }).toEqual({
       ...alt.wohngeld,
       bagatellgrenzeCent: 0,
     });

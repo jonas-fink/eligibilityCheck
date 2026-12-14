@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ladeKonstanten } from '../constants/index.js';
 import {
+  vermoegensgrenzeCent,
   berechneHoechstbetragCent,
   berechneNachAnlage3,
   bereinigtesEinkommenJahrCent,
@@ -277,5 +278,15 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
       k.wohngeld,
     );
     expect(summe).toBe(1800000);
+  });
+});
+
+describe('Vermoegensgrenze nach § 21 Abs. 2 WoGG n.F.', () => {
+  const grenze = ladeKonstanten('2027-01').wohngeld.vermoegensgrenze!;
+
+  it('60.000 Euro fuer das erste, 30.000 je weiteres Mitglied, hoechstens 120.000', () => {
+    expect([1, 2, 3, 4, 8].map((n) => euro(vermoegensgrenzeCent(n, grenze)))).toEqual([
+      60_000, 90_000, 120_000, 120_000, 120_000,
+    ]);
   });
 });

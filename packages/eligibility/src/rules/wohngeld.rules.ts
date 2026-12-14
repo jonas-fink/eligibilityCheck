@@ -440,8 +440,10 @@ function freibetraegeJahrCent(
     if (hatKindUnterAchtzehnMitKindergeld) summe += f.alleinerziehendCent;
   }
 
-  // Kindeseinkommen: je Kind unter 25 in Hoehe seiner eigenen Erwerbseinkuenfte,
-  // hoechstens 1.200 Euro im Jahr
+  // § 17 Nr. 4 WoGG — je Kind unter 25 "in Hoehe der eigenen EINNAHMEN aus
+  // Erwerbstaetigkeit", hoechstens 1.200 Euro im Jahr. Einnahmen sind brutto,
+  // also VOR dem Arbeitnehmer-Pauschbetrag — anders als das Jahreseinkommen
+  // nach § 14, das von den Einkuenften ausgeht. Kein Versehen, nicht angleichen.
   for (const mitglied of haushalt.mitglieder) {
     if (!mitglied.istKind) continue;
     if (alterAmStichtag(mitglied.geburtsdatum, haushalt.pruefungsStichtag) >= 25) continue;

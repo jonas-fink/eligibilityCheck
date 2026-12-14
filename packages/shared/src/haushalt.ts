@@ -98,7 +98,7 @@ export const EinkommenEingabeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['arten'],
-        message: 'Die Einkunftsarten muessen sich zum Bruttoeinkommen summieren',
+        message: 'Die Einkunftsarten müssen sich zum Bruttoeinkommen summieren',
       });
     }
     // SPEC.md 8.1 — netto <= brutto
@@ -106,7 +106,7 @@ export const EinkommenEingabeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['nettoMonatlichCent'],
-        message: 'Nettoeinkommen kann nicht ueber dem Bruttoeinkommen liegen',
+        message: 'Nettoeinkommen kann nicht über dem Bruttoeinkommen liegen',
       });
     }
   });
@@ -212,7 +212,7 @@ export const WohnsituationEingabeSchema = z.object({
   kaltmieteCent: EuroAlsCentSchema.pipe(CentSchema),
   nebenkostenCent: EuroAlsCentSchema.pipe(CentSchema),
   heizkostenCent: EuroAlsCentSchema.pipe(CentSchema),
-  wohnflaecheQm: z.number().positive('Wohnflaeche muss groesser als 0 sein'),
+  wohnflaecheQm: z.number().positive('Wohnfläche muss größer als 0 sein'),
 });
 export type Wohnsituation = z.infer<typeof WohnsituationEingabeSchema>;
 
@@ -246,7 +246,7 @@ export const HaushaltEingabeSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['mitglieder'],
-        message: 'Es kann hoechstens eine Partnerin oder einen Partner geben',
+        message: 'Es kann höchstens eine Partnerin oder einen Partner geben',
       });
     }
     // SPEC.md 8.1 — Geburtsdatum nicht in der Zukunft, nicht vor 1900.
@@ -256,7 +256,7 @@ export const HaushaltEingabeSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['mitglieder', index, 'geburtsdatum'],
-          message: 'Geburtsdatum liegt nach dem Stichtag der Pruefung',
+          message: 'Geburtsdatum liegt nach dem Stichtag der Prüfung',
         });
       }
       if (mitglied.geburtsdatum < '1900-01-01') {

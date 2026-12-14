@@ -47,12 +47,12 @@ describe('ErgebnisKarte', () => {
       ergebnis({
         eligible: 'nicht_pruefbar',
         datenlage: 'unvollstaendig',
-        datenluecken: ['Mietstufe fuer diesen Wohnort nicht hinterlegt'],
+        datenluecken: ['Mietstufe für diesen Wohnort nicht hinterlegt'],
       }),
     );
     expect(container.querySelector('.betrag')).toBeNull();
-    expect(screen.getByText('Koennen wir hier nicht beurteilen')).toBeInTheDocument();
-    expect(screen.getByText('Mietstufe fuer diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
+    expect(screen.getByText('Können wir hier nicht beurteilen')).toBeInTheDocument();
+    expect(screen.getByText('Mietstufe für diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
   });
 
   it('zeigt bei betragsart "keineGeldleistung" keinen Betrag (SPEC.md 6.5.4)', () => {

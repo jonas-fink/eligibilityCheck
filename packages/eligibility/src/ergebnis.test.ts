@@ -49,7 +49,7 @@ describe('Status aus der Berechnung (SPEC.md 6.5.1)', () => {
         berechnung({
           voraussetzungenErfuellt: false,
           betragCent: 0,
-          datenluecken: ['Mietstufe fuer diesen Wohnort nicht hinterlegt'],
+          datenluecken: ['Mietstufe für diesen Wohnort nicht hinterlegt'],
         }),
       ),
     ).toBe('nicht_pruefbar');
@@ -102,7 +102,7 @@ describe('toResult', () => {
         berechnung({
           voraussetzungenErfuellt: false,
           betragCent: 12345,
-          datenluecken: ['Mietstufe fuer diesen Wohnort nicht hinterlegt'],
+          datenluecken: ['Mietstufe für diesen Wohnort nicht hinterlegt'],
         }),
       ),
       '2026-01',
@@ -110,7 +110,7 @@ describe('toResult', () => {
     expect(ergebnis.eligible).toBe('nicht_pruefbar');
     expect(ergebnis.geschaetzterBetragCent).toBeUndefined();
     expect(ergebnis.datenlage).toBe('unvollstaendig');
-    expect(ergebnis.datenluecken).toEqual(['Mietstufe fuer diesen Wohnort nicht hinterlegt']);
+    expect(ergebnis.datenluecken).toEqual(['Mietstufe für diesen Wohnort nicht hinterlegt']);
   });
 
   it('traegt bei betragsart "keineGeldleistung" niemals einen Betrag (SPEC.md 6.5.4)', () => {

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { SYSTEM_KEYS, type SystemKey } from '@eligibilitycheck/shared';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
@@ -9,9 +10,17 @@ import { useWizard } from '../hooks/use-wizard.js';
 import {
   BUNDESLAND_OPTIONEN,
   SCHRITTE,
+  bundeslandAusName,
+  fehlerImSchritt,
+  feldFehler,
+  heute,
+  schrittMitFehler,
   schrittVollstaendig,
+  fehlerSchluessel,
+  type FeldFehler,
   type Schritt,
 } from '../schemas/wizard-schritte.js';
+import type { PersonEingaben, PersonFeld, WohnFeld } from '../context/wizard-context.js';
 
 /**
  * Der gefuehrte Wizard (SPEC.md 5). Schritt fuer Schritt statt eines grossen
@@ -24,8 +33,88 @@ import {
 export function Wizard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { schritt, eingaben, interessierendeSysteme, setzeFeld, schalteSystem, weiter, zurueck } =
-    useWizard();
+  const {
+    schritt,
+    eingaben,
+    interessierendeSysteme,
+    setzeFeld: setzeWert,
+    setzePerson: setzePersonWert,
+    fuegePersonHinzu,
+    entfernePerson,
+    schalteSystem,
+    weiter,
+    zurueck,
+    springe,
+  } = useWizard();
+  const [fehler, setFehler] = useState<FeldFehler>({});
+  const ueberschrift = useRef<HTMLHeadingElement>(null);
+  const formular = useRef<HTMLFormElement>(null);
+  const { gemeinden, rueckfrageNoetig } = useGemeinden(eingaben.plz);
+
+  /** Wer ein Feld ändert, sieht dessen alten Fehler nicht mehr. */
+  function vergissFehler(schluessel: string) {
+    if (fehler[schluessel]) setFehler(({ [schluessel]: _, ...rest }) => rest);
+  }
+  function setzeFeld(feld: WohnFeld, wert: string) {
+    setzeWert(feld, wert);
+    vergissFehler(feld);
+  }
+  function setzePerson(index: number, feld: PersonFeld, wert: string | boolean) {
+    const person = eingaben.personen[index];
+    if (!person) return;
+    setzePersonWert(person.id, feld, wert);
+    vergissFehler(fehlerSchluessel(index, feld));
+  }
+
+  /*
+   * Kommt eine Person dazu, geht der Fokus in ihre Karte; geht eine, zurück auf
+   * die Überschrift — sonst stünde der Fokus auf einem entfernten Element.
+   * Fehler hängen am Index der Person und werden beim Umbau verworfen.
+   */
+  const anzahlPersonen = eingaben.personen.length;
+  const vorherigeAnzahl = useRef(anzahlPersonen);
+  useEffect(() => {
+    if (anzahlPersonen > vorherigeAnzahl.current) {
+      const karten = formular.current?.querySelectorAll('[data-person]');
+      karten?.[karten.length - 1]?.querySelector<HTMLElement>('input, select')?.focus();
+    } else if (anzahlPersonen < vorherigeAnzahl.current) {
+      ueberschrift.current?.focus();
+    }
+    if (anzahlPersonen !== vorherigeAnzahl.current) setFehler({});
+    vorherigeAnzahl.current = anzahlPersonen;
+  }, [anzahlPersonen]);
+
+  /*
+   * Ein Schrittwechsel tauscht den ganzen Inhalt aus. Ohne Fokus auf der neuen
+   * Überschrift bemerkt ein Screenreader davon nichts (WCAG 2.4.3).
+   */
+  useEffect(() => ueberschrift.current?.focus(), [schritt]);
+
+  // Steht ein Fehler, geht der Fokus aufs erste betroffene Feld
+  useEffect(() => {
+    formular.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [fehler]);
+
+  /*
+   * Postleitzahl -> Wohnort und Bundesland. Die Referenzdaten liegen ohnehin
+   * vor; vorausgefüllt wird nur, was leer ist und eindeutig zugeordnet werden kann.
+   */
+  useEffect(() => {
+    const namen = new Set(gemeinden.map((g) => g.name));
+    const laender = new Set(gemeinden.map((g) => bundeslandAusName(g.land)));
+    const [name] = namen;
+    const [land] = laender;
+    if (namen.size === 1 && name && !eingaben.wohnort) setzeWert('wohnort', name);
+    if (laender.size === 1 && land && !eingaben.bundesland) setzeWert('bundesland', land);
+  }, [gemeinden]);
+
+  /*
+   * ponytail: Zod-Standardmeldungen sind englisch ("Invalid input: …") — die
+   * werden durch einen allgemeinen Satz ersetzt. Eigene Meldungen im Schema
+   * (deutsch) gehen unverändert durch. Sauberer wäre eine deutsche Zod-Locale.
+   */
+  const meldung = (text?: string) =>
+    text && (text.startsWith('Invalid') ? t('wizard.ungueltig') : text);
 
   const aktuell = SCHRITTE[Math.min(schritt, SCHRITTE.length - 1)] as Schritt;
   const vollstaendig = schrittVollstaendig(aktuell, eingaben, interessierendeSysteme);
@@ -33,12 +122,23 @@ export function Wizard() {
 
   return (
     <form
+      ref={formular}
+      noValidate
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         if (!vollstaendig) return;
-        if (letzter) void navigate('/ergebnis');
-        else weiter();
+        const alle = feldFehler(eingaben, heute());
+        const hier = fehlerImSchritt(aktuell, alle);
+        if (Object.keys(hier).length > 0) return setFehler(hier);
+        if (!letzter) return weiter();
+        // Steht noch ein Fehler in einem früheren Schritt, dorthin statt zum Server
+        const zurueckZu = schrittMitFehler(alle);
+        if (zurueckZu >= 0) {
+          setFehler(fehlerImSchritt(SCHRITTE[zurueckZu] as Schritt, alle));
+          return springe(zurueckZu);
+        }
+        void navigate('/ergebnis');
       }}
     >
       <div>
@@ -52,54 +152,95 @@ export function Wizard() {
         </p>
       </div>
 
-      <h1 className="text-2xl">{t(`wizard.schritte.${aktuell}`)}</h1>
+      <h1 ref={ueberschrift} tabIndex={-1} className="text-2xl outline-none">
+        {t(`wizard.schritte.${aktuell}`)}
+      </h1>
 
       {aktuell === 'haushalt' && (
         <>
-          <Feld
-            label={t('wizard.felder.geburtsdatum')}
-            wert={eingaben.geburtsdatum}
-            onChange={(wert) => setzeFeld('geburtsdatum', wert)}
-            typ="date"
-            autoComplete="bday"
-          />
-          <Auswahl
-            label={t('wizard.felder.erwerbsstatus')}
-            wert={eingaben.erwerbsstatusPrimaer}
-            onChange={(wert) => setzeFeld('erwerbsstatusPrimaer', wert)}
-            optionen={ERWERBSSTATUS.map((status) => ({
-              wert: status,
-              text: t(`wizard.erwerbsstatus.${status}`),
-            }))}
-          />
+          {eingaben.personen.map((person, index) => (
+            <PersonKarte
+              key={person.id}
+              person={person}
+              titel={personTitel(t, eingaben.personen, index)}
+              {...(person.rolle === 'ich' ? {} : { entfernen: () => entfernePerson(person.id) })}
+            >
+              <Feld
+                label={t('wizard.felder.geburtsdatum')}
+                wert={person.geburtsdatum}
+                onChange={(wert) => setzePerson(index, 'geburtsdatum', wert)}
+                fehler={meldung(fehler[fehlerSchluessel(index, 'geburtsdatum')])}
+                typ="date"
+                {...(person.rolle === 'ich' ? { autoComplete: 'bday' } : {})}
+              />
+              <Auswahl
+                label={t('wizard.felder.erwerbsstatus')}
+                wert={person.erwerbsstatusPrimaer}
+                onChange={(wert) => setzePerson(index, 'erwerbsstatusPrimaer', wert)}
+                fehler={meldung(fehler[fehlerSchluessel(index, 'erwerbsstatusPrimaer')])}
+                optionen={ERWERBSSTATUS.map((status) => ({
+                  wert: status,
+                  text: t(`wizard.erwerbsstatus.${status}`),
+                }))}
+              />
+              {person.rolle === 'kind' && (
+                <label className="bedienbar flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={person.kindergeld}
+                    onChange={(event) => setzePerson(index, 'kindergeld', event.target.checked)}
+                    className="size-6 shrink-0 accent-[var(--color-brand)]"
+                  />
+                  {t('wizard.person.kindergeld')}
+                </label>
+              )}
+            </PersonKarte>
+          ))}
+
+          <div className="flex flex-wrap gap-3">
+            {!eingaben.personen.some((p) => p.rolle === 'partner') && (
+              <button
+                type="button"
+                className="btn btn-sekundaer"
+                onClick={() => fuegePersonHinzu('partner')}
+              >
+                {t('wizard.person.partnerHinzufuegen')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sekundaer"
+              onClick={() => fuegePersonHinzu('kind')}
+            >
+              {t('wizard.person.kindHinzufuegen')}
+            </button>
+          </div>
         </>
       )}
 
-      {aktuell === 'einkommen' && (
-        <>
-          <Feld
-            label={t('wizard.felder.bruttoMonatlich')}
-            wert={eingaben.bruttoMonatlich}
-            onChange={(wert) => setzeFeld('bruttoMonatlich', wert)}
-            einheit={t('wizard.felder.euro')}
-            inputMode="decimal"
-          />
-          <Feld
-            label={t('wizard.felder.nettoMonatlich')}
-            wert={eingaben.nettoMonatlich}
-            onChange={(wert) => setzeFeld('nettoMonatlich', wert)}
-            einheit={t('wizard.felder.euro')}
-            inputMode="decimal"
-          />
-          <Feld
-            label={t('wizard.felder.vermoegen')}
-            wert={eingaben.vermoegen}
-            onChange={(wert) => setzeFeld('vermoegen', wert)}
-            einheit={t('wizard.felder.euro')}
-            inputMode="decimal"
-          />
-        </>
-      )}
+      {aktuell === 'einkommen' &&
+        eingaben.personen.map((person, index) => (
+          <PersonKarte
+            key={person.id}
+            person={person}
+            titel={personTitel(t, eingaben.personen, index)}
+          >
+            {person.rolle === 'kind' && (
+              <p className="feld-hinweis">{t('wizard.person.kindEinkommenHinweis')}</p>
+            )}
+            {(['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const).map((feld) => (
+              <Feld
+                key={feld}
+                label={t(`wizard.felder.${feld}`)}
+                wert={person[feld]}
+                onChange={(wert) => setzePerson(index, feld, wert)}
+                fehler={meldung(fehler[fehlerSchluessel(index, feld)])}
+                einheit={t('wizard.felder.euro')}
+                inputMode="decimal"
+              />
+            ))}
+          </PersonKarte>
+        ))}
 
       {aktuell === 'wohnen' && (
         <>
@@ -107,6 +248,7 @@ export function Wizard() {
             label={t('wizard.felder.plz')}
             wert={eingaben.plz}
             onChange={(wert) => setzeFeld('plz', wert)}
+            fehler={meldung(fehler.plz)}
             inputMode="numeric"
             autoComplete="postal-code"
           />
@@ -114,10 +256,11 @@ export function Wizard() {
             label={t('wizard.felder.wohnort')}
             wert={eingaben.wohnort}
             onChange={(wert) => setzeFeld('wohnort', wert)}
+            fehler={meldung(fehler.wohnort)}
             autoComplete="address-level2"
           />
           <GemeindeRueckfrage
-            plz={eingaben.plz}
+            gemeinden={rueckfrageNoetig ? gemeinden : []}
             gewaehlt={eingaben.gemeindeschluessel}
             waehle={(ags) => setzeFeld('gemeindeschluessel', ags)}
           />
@@ -125,12 +268,14 @@ export function Wizard() {
             label={t('wizard.felder.bundesland')}
             wert={eingaben.bundesland}
             onChange={(wert) => setzeFeld('bundesland', wert)}
+            fehler={meldung(fehler.bundesland)}
             optionen={BUNDESLAND_OPTIONEN}
           />
           <Auswahl
             label={t('wizard.felder.wohnverhaeltnis')}
             wert={eingaben.wohnverhaeltnis}
             onChange={(wert) => setzeFeld('wohnverhaeltnis', wert)}
+            fehler={meldung(fehler.wohnverhaeltnis)}
             optionen={[
               { wert: 'miete', text: t('wizard.wohnverhaeltnis.miete') },
               { wert: 'eigentum', text: t('wizard.wohnverhaeltnis.eigentum') },
@@ -140,6 +285,7 @@ export function Wizard() {
             label={t('wizard.felder.kaltmiete')}
             wert={eingaben.kaltmiete}
             onChange={(wert) => setzeFeld('kaltmiete', wert)}
+            fehler={meldung(fehler.kaltmiete)}
             einheit={t('wizard.felder.euro')}
             inputMode="decimal"
           />
@@ -147,6 +293,7 @@ export function Wizard() {
             label={t('wizard.felder.nebenkosten')}
             wert={eingaben.nebenkosten}
             onChange={(wert) => setzeFeld('nebenkosten', wert)}
+            fehler={meldung(fehler.nebenkosten)}
             einheit={t('wizard.felder.euro')}
             inputMode="decimal"
           />
@@ -154,6 +301,7 @@ export function Wizard() {
             label={t('wizard.felder.heizkosten')}
             wert={eingaben.heizkosten}
             onChange={(wert) => setzeFeld('heizkosten', wert)}
+            fehler={meldung(fehler.heizkosten)}
             einheit={t('wizard.felder.euro')}
             inputMode="decimal"
           />
@@ -161,6 +309,7 @@ export function Wizard() {
             label={t('wizard.felder.wohnflaeche')}
             wert={eingaben.wohnflaeche}
             onChange={(wert) => setzeFeld('wohnflaeche', wert)}
+            fehler={meldung(fehler.wohnflaeche)}
             einheit={t('wizard.felder.qm')}
             inputMode="decimal"
           />
@@ -184,6 +333,42 @@ export function Wizard() {
         </button>
       </div>
     </form>
+  );
+}
+
+/** "Du", "Deine Partnerin oder dein Partner", "Kind 2" */
+function personTitel(t: TFunction, personen: readonly PersonEingaben[], index: number): string {
+  const person = personen[index] as PersonEingaben;
+  const nr = personen.slice(0, index + 1).filter((p) => p.rolle === 'kind').length;
+  return t(`wizard.person.${person.rolle}`, { nr });
+}
+
+/**
+ * Eine Person als Gruppe. Das `fieldset` mit `legend` sagt dem Screenreader bei
+ * jedem Feld, zu wem es gehört — die Labels selbst bleiben bei allen Personen gleich.
+ */
+function PersonKarte({
+  person,
+  titel,
+  entfernen,
+  children,
+}: {
+  person: PersonEingaben;
+  titel: string;
+  entfernen?: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset data-person={person.rolle} className="karte flex flex-col gap-4">
+      <legend className="float-left w-full font-display text-lg font-semibold">{titel}</legend>
+      {children}
+      {entfernen && (
+        <button type="button" className="btn btn-neutral self-start" onClick={entfernen}>
+          {t('wizard.person.entfernen', { wer: titel })}
+        </button>
+      )}
+    </fieldset>
   );
 }
 
@@ -213,7 +398,7 @@ function SystemAuswahl({
               setBeruehrt(true);
               umschalten(system);
             }}
-            className="size-6"
+            className="size-6 shrink-0 accent-[var(--color-brand)]"
           />
           {t(`systeme.${system}`)}
         </label>
@@ -237,18 +422,17 @@ function SystemAuswahl({
  * unmittelbar in den Auszahlbetrag ein.
  */
 function GemeindeRueckfrage({
-  plz,
+  gemeinden,
   gewaehlt,
   waehle,
 }: {
-  plz: string;
+  gemeinden: ReturnType<typeof useGemeinden>['gemeinden'];
   gewaehlt: string;
   waehle: (ags: string) => void;
 }) {
   const { t } = useTranslation();
-  const { gemeinden, rueckfrageNoetig } = useGemeinden(plz);
 
-  if (!rueckfrageNoetig) return null;
+  if (gemeinden.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3">

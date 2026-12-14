@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -21,7 +21,7 @@ const ANTWORT: PruefungResponse = {
       betragsart: 'zuschuss',
       genauigkeit: 'detailliert',
       datenlage: 'unvollstaendig',
-      datenluecken: ['Mietstufe fuer diesen Wohnort nicht hinterlegt'],
+      datenluecken: ['Mietstufe für diesen Wohnort nicht hinterlegt'],
       begruendung: { erfuellteKriterien: [], nichtErfuellteKriterien: [] },
       naechsteSchritte: { beschreibung: 'x', benoetigteUnterlagen: [], zustaendigeStelle: 'y' },
       rechtsstandVersion: '2026-01',
@@ -89,7 +89,9 @@ describe('Wizard bis zum Report', () => {
     // Der Regelfall: eine Postleitzahl, eine Mietstufe, keine Rueckfrage
     ladeGemeinden.mockResolvedValue({
       plz: '24113',
-      gemeinden: [{ ags: '01002000', name: 'Kiel', kreis: '', land: 'SH', mietstufe: 5 }],
+      gemeinden: [
+        { ags: '01002000', name: 'Kiel', kreis: '', land: 'Schleswig-Holstein', mietstufe: 5 },
+      ],
       mietstufeEindeutig: true,
     });
   });
@@ -117,7 +119,7 @@ describe('Wizard bis zum Report', () => {
     await nutzer.type(screen.getByLabelText('Kaltmiete im Monat'), '600');
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '80');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '70');
-    await nutzer.type(screen.getByLabelText('Wohnflaeche in Quadratmetern'), '48');
+    await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '48');
     await nutzer.click(weiter());
 
     // Schritt 4 — Auswahl. Ohne Auswahl bleibt der Abschluss gesperrt.
@@ -127,8 +129,46 @@ describe('Wizard bis zum Report', () => {
 
     // Report
     await waitFor(() => expect(screen.getByText('Dein Ergebnis')).toBeInTheDocument());
-    expect(screen.getByText('Koennen wir hier nicht beurteilen')).toBeInTheDocument();
-    expect(screen.getByText('Mietstufe fuer diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
+    expect(screen.getByText('Können wir hier nicht beurteilen')).toBeInTheDocument();
+    expect(screen.getByText('Mietstufe für diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
+  });
+
+  it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
+    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), 'abc');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Bleibt im Schritt, das Feld ist markiert und hat den Fokus
+    const netto = screen.getByLabelText('Nettoeinkommen im Monat');
+    expect(netto).toHaveAttribute('aria-invalid', 'true');
+    expect(netto).toHaveFocus();
+    expect(screen.getByText(/Betrag in Euro erwartet/)).toBeInTheDocument();
+
+    // Korrigiert -> Fehler weg, weiter geht's
+    await nutzer.clear(netto);
+    await nutzer.type(netto, '1100');
+    expect(netto).not.toHaveAttribute('aria-invalid');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('heading', { name: 'Wie wohnst du?' })).toHaveFocus();
+  });
+
+  it('füllt Wohnort und Bundesland aus der Postleitzahl vor', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
+    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '1100');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
+
+    await waitFor(() => expect(screen.getByLabelText('Wohnort')).toHaveValue('Kiel'));
+    expect(screen.getByLabelText('Bundesland')).toHaveValue('SH');
   });
 
   it('schickt Betraege in Euro und der Server wandelt sie genau einmal (Regression)', async () => {
@@ -146,7 +186,7 @@ describe('Wizard bis zum Report', () => {
     await nutzer.type(screen.getByLabelText('Kaltmiete im Monat'), '600');
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '80');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '70');
-    await nutzer.type(screen.getByLabelText('Wohnflaeche in Quadratmetern'), '48');
+    await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '48');
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
     await nutzer.click(screen.getByLabelText('Wohngeld'));
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
@@ -204,7 +244,9 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
   it('schweigt, wenn die Postleitzahl eindeutig ist', async () => {
     ladeGemeinden.mockResolvedValue({
       plz: '24113',
-      gemeinden: [{ ags: '05315000', name: 'Koeln', kreis: '', land: 'NW', mietstufe: 6 }],
+      gemeinden: [
+        { ags: '05315000', name: 'Koeln', kreis: '', land: 'Nordrhein-Westfalen', mietstufe: 6 },
+      ],
       mietstufeEindeutig: true,
     });
     const nutzer = userEvent.setup();
@@ -219,12 +261,12 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
     ladeGemeinden.mockResolvedValue({
       plz: '24113',
       gemeinden: [
-        { ags: '01002000', name: 'Kiel', kreis: 'Kiel', land: 'SH', mietstufe: 5 },
+        { ags: '01002000', name: 'Kiel', kreis: 'Kiel', land: 'Schleswig-Holstein', mietstufe: 5 },
         {
           ags: '01058107',
           name: 'Molfsee',
           kreis: 'Rendsburg-Eckernfoerde',
-          land: 'SH',
+          land: 'Schleswig-Holstein',
           mietstufe: 2,
         },
       ],
@@ -254,5 +296,107 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
     await waitFor(() => expect(ladeGemeinden).toHaveBeenCalled());
     expect(screen.queryByLabelText('In welcher Gemeinde wohnst du?')).toBeNull();
     expect(screen.getByLabelText('Wohnort')).toBeEnabled();
+  });
+});
+
+describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    fuehrePruefungDurch.mockReset();
+    fuehrePruefungDurch.mockResolvedValue(ANTWORT);
+    ladeGemeinden.mockReset();
+    ladeGemeinden.mockResolvedValue({
+      plz: '24113',
+      gemeinden: [
+        { ags: '01002000', name: 'Kiel', kreis: '', land: 'Schleswig-Holstein', mietstufe: 5 },
+      ],
+      mietstufeEindeutig: true,
+    });
+  });
+
+  const karte = (name: string) => within(screen.getByRole('group', { name }));
+
+  it('schickt Partner und Kind mit ihren Rollen, das Kind mit Kindergeld', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+
+    await nutzer.type(karte('Du').getByLabelText('Geburtsdatum'), '1990-05-14');
+    await nutzer.click(screen.getByRole('button', { name: 'Partner·in hinzufügen' }));
+    // Nur eine Partnerin oder ein Partner (SPEC.md 8.1)
+    expect(screen.queryByRole('button', { name: 'Partner·in hinzufügen' })).toBeNull();
+    // Der Fokus springt in die neue Karte
+    expect(karte('Deine Partnerin oder dein Partner').getByLabelText('Geburtsdatum')).toHaveFocus();
+    await nutzer.type(
+      karte('Deine Partnerin oder dein Partner').getByLabelText('Geburtsdatum'),
+      '1991-02-01',
+    );
+    await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
+    await nutzer.type(karte('Kind 1').getByLabelText('Geburtsdatum'), '2020-03-03');
+    expect(karte('Kind 1').getByLabelText(/Kindergeld/)).toBeChecked();
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Kinder starten mit 0 Euro — ohne Eingabe vollständig
+    await nutzer.type(karte('Du').getByLabelText('Bruttoeinkommen im Monat'), '1400');
+    await nutzer.type(karte('Du').getByLabelText('Nettoeinkommen im Monat'), '1100');
+    const partner = karte('Deine Partnerin oder dein Partner');
+    await nutzer.type(partner.getByLabelText('Bruttoeinkommen im Monat'), '500');
+    await nutzer.type(partner.getByLabelText('Nettoeinkommen im Monat'), '600');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Der Fehler steht beim Partner, nicht bei dir
+    expect(partner.getByLabelText('Nettoeinkommen im Monat')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(karte('Du').getByLabelText('Nettoeinkommen im Monat')).not.toHaveAttribute(
+      'aria-invalid',
+    );
+    await nutzer.clear(partner.getByLabelText('Nettoeinkommen im Monat'));
+    await nutzer.type(partner.getByLabelText('Nettoeinkommen im Monat'), '450');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
+    await waitFor(() => expect(screen.getByLabelText('Bundesland')).toHaveValue('SH'));
+    await nutzer.type(screen.getByLabelText('Kaltmiete im Monat'), '700');
+    await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '100');
+    await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '80');
+    await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '70');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.click(screen.getByLabelText('Wohngeld'));
+    await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
+
+    await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
+    const { haushalt } = fuehrePruefungDurch.mock.calls[0]![0];
+    const geparst = HaushaltEingabeSchema.parse(haushalt);
+    expect(
+      geparst.mitglieder.map((m) => [
+        m.istHauptantragsteller,
+        m.istPartnerDesHauptantragstellers,
+        m.istKind,
+      ]),
+    ).toEqual([
+      [true, false, false],
+      [false, true, false],
+      [false, false, true],
+    ]);
+    expect(geparst.mitglieder[1]?.einkommen.nettoMonatlichCent).toBe(45000);
+    expect(geparst.mitglieder[2]?.kindergeldWirdBezogen).toBe(true);
+    expect(geparst.mitglieder[0]?.kindergeldWirdBezogen).toBeUndefined();
+  });
+
+  it('entfernt eine Person, aber nie dich selbst', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+
+    expect(screen.queryByRole('button', { name: /entfernen/ })).toBeNull();
+    await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
+    await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
+    expect(screen.getByRole('group', { name: 'Kind 2' })).toBeInTheDocument();
+
+    await nutzer.click(screen.getByRole('button', { name: 'Kind 1 entfernen' }));
+    // Die Nummerierung rückt nach
+    expect(screen.queryByRole('group', { name: 'Kind 2' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Kind 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wer wohnt bei dir?' })).toHaveFocus();
   });
 });

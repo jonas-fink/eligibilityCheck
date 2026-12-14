@@ -13,14 +13,14 @@ import { useTranslation } from 'react-i18next';
 const DATENSAETZE = [
   {
     datensatz: 'Mietenstufen der Gemeinden',
-    herausgeber: 'Bundesministerium fuer Wohnen, Stadtentwicklung und Bauwesen (BMWSB)',
-    stand: 'gueltig ab 01.01.2023, Anlage zur Wohngeldverordnung (WoGV)',
+    herausgeber: 'Bundesministerium für Wohnen, Stadtentwicklung und Bauwesen (BMWSB)',
+    stand: 'gültig ab 01.01.2023, Anlage zur Wohngeldverordnung (WoGV)',
     lizenz: 'amtliches Werk',
   },
   {
-    datensatz: 'Postleitzahlen, Gemeinden und Gemeindeschluessel',
+    datensatz: 'Postleitzahlen, Gemeinden und Gemeindeschlüssel',
     herausgeber: 'OpenPLZ API (openpotato)',
-    stand: 'vierteljaehrlich fortgeschrieben',
+    stand: 'vierteljährlich fortgeschrieben',
     lizenz: 'ODbL 1.0 — Namensnennung und Share-alike',
   },
   {

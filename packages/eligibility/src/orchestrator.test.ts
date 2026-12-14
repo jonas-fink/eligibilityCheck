@@ -63,7 +63,7 @@ describe('Orchestrator', () => {
     const wohngeld = ergebnisse[0]!;
     expect(wohngeld.system).toBe('wohngeld');
     expect(wohngeld.eligible).toBe('nicht_pruefbar');
-    expect(wohngeld.datenluecken).toContain('Mietstufe fuer diesen Wohnort nicht hinterlegt');
+    expect(wohngeld.datenluecken).toContain('Mietstufe für diesen Wohnort nicht hinterlegt');
     expect(wohngeld.geschaetzterBetragCent).toBeUndefined();
     expect(wohngeld.rechtsstandVersion).toBe('2026-01');
   });

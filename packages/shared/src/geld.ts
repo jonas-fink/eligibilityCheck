@@ -62,7 +62,7 @@ export const EuroAlsCentSchema = z.union([z.string(), z.number()]).transform((we
     // wandern in Logs und Fehler-Reports (docs/architektur.md 5.3).
     ctx.addIssue({
       code: 'custom',
-      message: 'Betrag in Euro erwartet, hoechstens zwei Nachkommastellen',
+      message: 'Betrag in Euro erwartet, höchstens zwei Nachkommastellen',
     });
     return z.NEVER;
   }

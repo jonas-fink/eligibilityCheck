@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { HaushaltEingabeSchema, type HaushaltEingabe } from '@eligibilitycheck/shared';
+import {
+  BERECHNETE_SYSTEME,
+  HaushaltEingabeSchema,
+  SYSTEM_KEYS,
+  type HaushaltEingabe,
+} from '@eligibilitycheck/shared';
 import { pruefe } from './orchestrator.js';
 import { LEERER_REFERENZDATEN_PORT, type ReferenzdatenPort } from './ports/referenzdaten.js';
 
@@ -51,6 +56,19 @@ const fakeReferenzdaten: ReferenzdatenPort = {
 };
 
 describe('Orchestrator', () => {
+  it('rechnet genau die Systeme, die der Wizard als verfuegbar anbietet', () => {
+    // Faellt dieser Test, fehlt ein neues Modul in BERECHNETE_SYSTEME (oder umgekehrt)
+    const gerechnet = SYSTEM_KEYS.filter((system) =>
+      pruefe({
+        haushalt: eingabeHaushalt,
+        interessierendeSysteme: [system],
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        rechtsstandVersion: '2026-01',
+      }).some((e) => e.system === system),
+    );
+    expect(gerechnet).toEqual([...BERECHNETE_SYSTEME]);
+  });
+
   it('liefert ohne Referenzdaten ein ehrliches "nicht_pruefbar" statt einer geratenen Zahl', () => {
     const ergebnisse = pruefe({
       haushalt: eingabeHaushalt,

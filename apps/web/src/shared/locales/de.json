@@ -75,7 +75,8 @@
       "bruttoMonatlichHinweis": "Einnahmen minus Betriebsausgaben — zum Beispiel der Gewinn aus deiner letzten Steuererklärung oder Einnahmenüberschussrechnung, geteilt durch 12.",
       "nettoMonatlich": "Davon übrig nach Steuern und Versicherungen",
       "nettoMonatlichHinweis": "Was dir vom Gewinn im Monat bleibt, nachdem Steuern, Kranken- und Rentenversicherung bezahlt sind."
-    }
+    },
+    "kommtBald": "Kommt bald"
   },
   "systeme": {
     "grundsicherung": "Grundsicherung im Alter und bei Erwerbsminderung",
@@ -86,6 +87,16 @@
     "elterngeld": "Elterngeld",
     "unterhaltsvorschuss": "Unterhaltsvorschuss",
     "wbs": "Wohnberechtigungsschein"
+  },
+  "systemBeschreibung": {
+    "grundsicherung": "Wenn du im Rentenalter oder dauerhaft voll erwerbsgemindert bist und Rente und Einkommen nicht zum Leben reichen.",
+    "buergergeld": "Wenn du arbeiten kannst, dein Einkommen aber nicht für deinen Lebensunterhalt reicht.",
+    "wohngeld": "Ein Zuschuss zur Miete oder zu den Kosten für dein Eigenheim, wenn dein Einkommen knapp ist.",
+    "kinderzuschlag": "Zusätzlich zum Kindergeld, wenn dein Einkommen für dich reicht, aber nicht für die ganze Familie.",
+    "bafoeg": "Förderung für Schule oder Studium, wenn das Geld für die Ausbildung nicht reicht.",
+    "elterngeld": "Ersetzt einen Teil deines Einkommens, während du dein Kind nach der Geburt betreust.",
+    "unterhaltsvorschuss": "Wenn der andere Elternteil für dein Kind keinen oder zu wenig Unterhalt zahlt.",
+    "wbs": "Damit kannst du eine geförderte Wohnung mit günstigerer Miete beziehen."
   },
   "status": {
     "ja": "Anspruch wahrscheinlich",

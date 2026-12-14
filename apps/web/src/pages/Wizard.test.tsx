@@ -133,6 +133,35 @@ describe('Wizard bis zum Report', () => {
     expect(screen.getByText('Mietstufe für diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
   });
 
+  it('bietet nur rechnende Leistungen an, die uebrigen als "kommt bald"', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
+    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '1100');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
+    await waitFor(() => expect(screen.getByLabelText('Bundesland')).toHaveValue('SH'));
+    for (const [feld, wert] of [
+      ['Kaltmiete im Monat', '600'],
+      ['Nebenkosten im Monat', '80'],
+      ['Heizkosten im Monat', '70'],
+      ['Wohnfläche in Quadratmetern', '48'],
+    ] as const)
+      await nutzer.type(screen.getByLabelText(feld), wert);
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Name ist nur der Titel, die Beschreibung haengt als Beschreibung daran
+    const wohngeld = screen.getByRole('checkbox', { name: 'Wohngeld' });
+    expect(wohngeld).toBeEnabled();
+    expect(wohngeld).toHaveAccessibleDescription(/Zuschuss zur Miete/);
+
+    // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
+    expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(7);
+  });
+
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
     const nutzer = userEvent.setup();
     zeige();

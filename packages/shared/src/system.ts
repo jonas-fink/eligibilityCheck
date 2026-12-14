@@ -17,6 +17,14 @@ export const SYSTEM_KEYS = [
 ] as const;
 
 export const SystemKeySchema = z.enum(SYSTEM_KEYS);
+
+/**
+ * Die Systeme, fuer die es ein rechnendes Modul gibt. Der Wizard bietet nur diese
+ * zur Auswahl an — die uebrigen erscheinen als "kommt bald", statt nach der
+ * Auswahl einen leeren Report zu liefern. Ein Test in packages/eligibility haelt
+ * die Liste deckungsgleich mit den Modulen des Orchestrators.
+ */
+export const BERECHNETE_SYSTEME = ['wohngeld'] as const satisfies readonly SystemKey[];
 export type SystemKey = z.infer<typeof SystemKeySchema>;
 
 /**

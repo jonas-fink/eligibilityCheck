@@ -111,7 +111,7 @@ describe('POST /api/v1/pruefung', () => {
     const wohngeld = antwort.body.ergebnisse[0];
     expect(wohngeld.eligible).toBe('nicht_pruefbar');
     expect(wohngeld.geschaetzterBetragCent).toBeUndefined();
-    expect(wohngeld.datenluecken).toContain('Mietstufe fuer diesen Wohnort nicht hinterlegt');
+    expect(wohngeld.datenluecken).toContain('Mietstufe für diesen Wohnort nicht hinterlegt');
   });
 
   it('rechnet mit der vom Nutzer gewaehlten Gemeinde, wenn die PLZ mehrdeutig ist', async () => {

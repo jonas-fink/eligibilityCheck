@@ -23,7 +23,7 @@ export function Feld({
   wert: string;
   onChange: (wert: string) => void;
   hinweis?: string;
-  fehler?: string;
+  fehler?: string | undefined;
   einheit?: ReactNode;
   typ?: 'text' | 'date';
   inputMode?: 'numeric' | 'decimal' | 'text';

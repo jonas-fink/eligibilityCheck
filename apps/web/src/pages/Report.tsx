@@ -6,7 +6,7 @@ import { fuehrePruefungDurch } from '../api/pruefung.js';
 import { leereSession } from '../context/wizard-context.js';
 import { ErgebnisKarte } from '../components/ErgebnisKarte.js';
 import { useWizard } from '../hooks/use-wizard.js';
-import { baueHaushalt, baueSystemAnswers } from '../schemas/wizard-schritte.js';
+import { baueHaushalt, baueSystemAnswers, heute } from '../schemas/wizard-schritte.js';
 
 type Zustand = { art: 'laedt' } | { art: 'fertig'; antwort: PruefungResponse } | { art: 'fehler' };
 
@@ -137,12 +137,4 @@ export function Report() {
       </Link>
     </div>
   );
-}
-
-/**
- * Der Stichtag der Pruefung. Die einzige Stelle im Frontend, die die Uhr fragt —
- * die Fachlogik bekommt ihn hereingereicht (docs/konventionen.md 5).
- */
-function heute(): string {
-  return new Date().toISOString().slice(0, 10);
 }

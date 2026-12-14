@@ -20,12 +20,30 @@ const SPEICHER_SCHLUESSEL = 'eligibilitycheck.wizard';
  * und nach Cent gewandelt wird erst an der Systemgrenze (konventionen.md 4) —
  * sonst muesste jeder Tastendruck ein gueltiger Betrag sein.
  */
-export interface WizardEingaben {
+/** Rolle im Haushalt — die drei Rollen-Flags aus SPEC.md 6.2, als eine Auswahl. */
+export type Rolle = 'ich' | 'partner' | 'kind';
+
+/**
+ * Eine Person im Haushalt. Einkommen und Vermögen sind personenbezogen
+ * (SPEC.md 6.2.3) und werden deshalb je Person erhoben, nicht als Summe.
+ */
+export interface PersonEingaben {
+  id: string;
+  rolle: Rolle;
   geburtsdatum: string;
   erwerbsstatusPrimaer: string;
   bruttoMonatlich: string;
   nettoMonatlich: string;
   vermoegen: string;
+  /** nur bei Kindern (SPEC.md 6.2.5) */
+  kindergeld: boolean;
+}
+
+export type PersonFeld = Exclude<keyof PersonEingaben, 'id' | 'rolle'>;
+
+export interface WizardEingaben {
+  /** immer mit genau einer Person der Rolle 'ich' an erster Stelle */
+  personen: PersonEingaben[];
   plz: string;
   wohnort: string;
   /** amtlicher Gemeindeschluessel — nur noetig, wenn die PLZ mehrdeutig ist */
@@ -44,12 +62,26 @@ export interface WizardState {
   interessierendeSysteme: SystemKey[];
 }
 
+/**
+ * Kinder starten mit 0 Euro Einkommen und Kindergeld — der Regelfall. Wer davon
+ * abweicht, ändert es; alle anderen tippen für ein Kind nur das Geburtsdatum.
+ */
+export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
+  const kind = rolle === 'kind';
+  return {
+    id,
+    rolle,
+    geburtsdatum: '',
+    erwerbsstatusPrimaer: kind ? 'schulisch' : 'angestellt',
+    bruttoMonatlich: kind ? '0' : '',
+    nettoMonatlich: kind ? '0' : '',
+    vermoegen: '0',
+    kindergeld: kind,
+  };
+}
+
 const LEERE_EINGABEN: WizardEingaben = {
-  geburtsdatum: '',
-  erwerbsstatusPrimaer: 'angestellt',
-  bruttoMonatlich: '',
-  nettoMonatlich: '',
-  vermoegen: '0',
+  personen: [neuePerson('ich', 'p1')],
   plz: '',
   wohnort: '',
   gemeindeschluessel: '',
@@ -64,16 +96,35 @@ const LEERE_EINGABEN: WizardEingaben = {
 const ANFANG: WizardState = { schritt: 0, eingaben: LEERE_EINGABEN, interessierendeSysteme: [] };
 
 type Aktion =
-  | { art: 'feldGeaendert'; feld: keyof WizardEingaben; wert: string }
+  | { art: 'feldGeaendert'; feld: WohnFeld; wert: string }
+  | { art: 'personGeaendert'; id: string; feld: PersonFeld; wert: string | boolean }
+  | { art: 'personHinzugefuegt'; rolle: Rolle; id: string }
+  | { art: 'personEntfernt'; id: string }
   | { art: 'systemUmgeschaltet'; system: SystemKey }
   | { art: 'weiter' }
   | { art: 'zurueck' }
+  | { art: 'gesprungen'; schritt: number }
   | { art: 'geleert' };
 
 function reduziere(state: WizardState, aktion: Aktion): WizardState {
   switch (aktion.art) {
     case 'feldGeaendert':
       return { ...state, eingaben: { ...state.eingaben, [aktion.feld]: aktion.wert } };
+    case 'personGeaendert':
+      return mitPersonen(state, (personen) =>
+        personen.map((p) => (p.id === aktion.id ? { ...p, [aktion.feld]: aktion.wert } : p)),
+      );
+    case 'personHinzugefuegt':
+      // SPEC.md 8.1 — höchstens eine Partnerin oder ein Partner
+      if (aktion.rolle === 'ich') return state;
+      if (aktion.rolle === 'partner' && state.eingaben.personen.some((p) => p.rolle === 'partner'))
+        return state;
+      return mitPersonen(state, (personen) => [...personen, neuePerson(aktion.rolle, aktion.id)]);
+    case 'personEntfernt':
+      // Die antragstellende Person bleibt immer
+      return mitPersonen(state, (personen) =>
+        personen.filter((p) => p.id !== aktion.id || p.rolle === 'ich'),
+      );
     case 'systemUmgeschaltet': {
       const gewaehlt = state.interessierendeSysteme.includes(aktion.system);
       return {
@@ -87,16 +138,31 @@ function reduziere(state: WizardState, aktion: Aktion): WizardState {
       return { ...state, schritt: state.schritt + 1 };
     case 'zurueck':
       return { ...state, schritt: Math.max(0, state.schritt - 1) };
+    case 'gesprungen':
+      return { ...state, schritt: aktion.schritt };
     case 'geleert':
       return ANFANG;
   }
 }
 
+function mitPersonen(
+  state: WizardState,
+  aendere: (personen: PersonEingaben[]) => PersonEingaben[],
+): WizardState {
+  return { ...state, eingaben: { ...state.eingaben, personen: aendere(state.eingaben.personen) } };
+}
+
+export type WohnFeld = Exclude<keyof WizardEingaben, 'personen'>;
+
 export interface WizardKontext extends WizardState {
-  setzeFeld(feld: keyof WizardEingaben, wert: string): void;
+  setzeFeld(feld: WohnFeld, wert: string): void;
+  setzePerson(id: string, feld: PersonFeld, wert: string | boolean): void;
+  fuegePersonHinzu(rolle: 'partner' | 'kind'): void;
+  entfernePerson(id: string): void;
   schalteSystem(system: SystemKey): void;
   weiter(): void;
   zurueck(): void;
+  springe(schritt: number): void;
   leere(): void;
 }
 
@@ -105,14 +171,22 @@ export const WizardContext = createContext<WizardKontext | undefined>(undefined)
 export function WizardProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reduziere, undefined, ladeAusSession);
 
-  const setzeFeld = useCallback((feld: keyof WizardEingaben, wert: string) => {
+  const setzeFeld = useCallback((feld: WohnFeld, wert: string) => {
     dispatch({ art: 'feldGeaendert', feld, wert });
   }, []);
+  const setzePerson = useCallback((id: string, feld: PersonFeld, wert: string | boolean) => {
+    dispatch({ art: 'personGeaendert', id, feld, wert });
+  }, []);
+  const fuegePersonHinzu = useCallback((rolle: 'partner' | 'kind') => {
+    dispatch({ art: 'personHinzugefuegt', rolle, id: crypto.randomUUID() });
+  }, []);
+  const entfernePerson = useCallback((id: string) => dispatch({ art: 'personEntfernt', id }), []);
   const schalteSystem = useCallback((system: SystemKey) => {
     dispatch({ art: 'systemUmgeschaltet', system });
   }, []);
   const weiter = useCallback(() => dispatch({ art: 'weiter' }), []);
   const zurueck = useCallback(() => dispatch({ art: 'zurueck' }), []);
+  const springe = useCallback((schritt: number) => dispatch({ art: 'gesprungen', schritt }), []);
   const leere = useCallback(() => {
     leereSession();
     dispatch({ art: 'geleert' });
@@ -122,8 +196,30 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   useEffect(() => schreibeInSession(state), [state]);
 
   const wert = useMemo(
-    () => ({ ...state, setzeFeld, schalteSystem, weiter, zurueck, leere }),
-    [state, setzeFeld, schalteSystem, weiter, zurueck, leere],
+    () => ({
+      ...state,
+      setzeFeld,
+      setzePerson,
+      fuegePersonHinzu,
+      entfernePerson,
+      schalteSystem,
+      weiter,
+      zurueck,
+      springe,
+      leere,
+    }),
+    [
+      state,
+      setzeFeld,
+      setzePerson,
+      fuegePersonHinzu,
+      entfernePerson,
+      schalteSystem,
+      weiter,
+      zurueck,
+      springe,
+      leere,
+    ],
   );
 
   return <WizardContext.Provider value={wert}>{children}</WizardContext.Provider>;
@@ -135,6 +231,8 @@ function ladeAusSession(): WizardState {
     const roh = sessionStorage.getItem(SPEICHER_SCHLUESSEL);
     if (!roh) return ANFANG;
     const gelesen = JSON.parse(roh) as Partial<WizardState>;
+    // Ältere Einträge ohne `personen` (vor den Haushaltsmitgliedern) passen nicht mehr — neu anfangen
+    if (!gelesen.eingaben?.personen?.length) return ANFANG;
     return {
       schritt: gelesen.schritt ?? 0,
       eingaben: { ...LEERE_EINGABEN, ...gelesen.eingaben },

@@ -6,16 +6,17 @@
   },
   "start": {
     "ueberschrift": "Steht dir Geld zu, das du nicht beantragst?",
-    "einleitung": "Beantworte ein paar Fragen zu deinem Haushalt. Wir rechnen aus, welche Leistungen sich fuer dich lohnen koennten — anonym und ohne Konto.",
-    "datenschutz": "Ohne Anmeldung speichern wir nichts. Deine Angaben bleiben in diesem Browser-Tab und sind weg, sobald du ihn schliesst.",
-    "starten": "Pruefung starten"
+    "einleitung": "Beantworte ein paar Fragen zu deinem Haushalt. Wir rechnen aus, welche Leistungen sich für dich lohnen könnten — anonym und ohne Konto.",
+    "datenschutz": "Ohne Anmeldung speichern wir nichts. Deine Angaben bleiben in diesem Browser-Tab und sind weg, sobald du ihn schließt.",
+    "starten": "Prüfung starten"
   },
   "wizard": {
     "schritt": "Schritt {{aktuell}} von {{gesamt}}",
-    "zurueck": "Zurueck",
+    "zurueck": "Zurück",
     "weiter": "Weiter",
     "berechnen": "Ergebnis anzeigen",
-    "hinweisSpeicher": "Deine Angaben bleiben nur in diesem Tab. Schliesst du ihn, sind sie weg.",
+    "hinweisSpeicher": "Deine Angaben bleiben nur in diesem Tab. Schließt du ihn, sind sie weg.",
+    "ungueltig": "Bitte prüfe diese Angabe.",
     "schritte": {
       "haushalt": "Wer wohnt bei dir?",
       "einkommen": "Was kommt monatlich herein?",
@@ -35,7 +36,7 @@
       "kaltmiete": "Kaltmiete im Monat",
       "nebenkosten": "Nebenkosten im Monat",
       "heizkosten": "Heizkosten im Monat",
-      "wohnflaeche": "Wohnflaeche in Quadratmetern",
+      "wohnflaeche": "Wohnfläche in Quadratmetern",
       "euro": "Euro",
       "qm": "m²",
       "gemeinde": "In welcher Gemeinde wohnst du?"
@@ -46,7 +47,7 @@
     },
     "erwerbsstatus": {
       "angestellt": "Angestellt",
-      "selbststaendig": "Selbststaendig",
+      "selbststaendig": "Selbstständig",
       "arbeitslos": "Arbeitslos",
       "schulisch": "In der Schule",
       "ausbildung": "In Ausbildung",
@@ -56,47 +57,57 @@
       "hausarbeitOderPflege": "Haushalt oder Pflege",
       "sonstiges": "Etwas anderes"
     },
-    "auswahlHinweis": "Manche dieser Leistungen haengen zusammen — wir pruefen sie gemeinsam, damit das Ergebnis stimmt.",
-    "mindestensEine": "Bitte waehle mindestens eine Leistung aus.",
-    "gemeindeHinweis": "Zu dieser Postleitzahl gehoeren mehrere Gemeinden mit unterschiedlichen Mietstufen. Die Mietstufe bestimmt beim Wohngeld die Hoechstgrenze — deshalb fragen wir hier nach."
+    "auswahlHinweis": "Manche dieser Leistungen hängen zusammen — wir prüfen sie gemeinsam, damit das Ergebnis stimmt.",
+    "mindestensEine": "Bitte wähle mindestens eine Leistung aus.",
+    "gemeindeHinweis": "Zu dieser Postleitzahl gehören mehrere Gemeinden mit unterschiedlichen Mietstufen. Die Mietstufe bestimmt beim Wohngeld die Höchstgrenze — deshalb fragen wir hier nach.",
+    "person": {
+      "ich": "Du",
+      "partner": "Deine Partnerin oder dein Partner",
+      "kind": "Kind {{nr}}",
+      "partnerHinzufuegen": "Partner·in hinzufügen",
+      "kindHinzufuegen": "Kind hinzufügen",
+      "entfernen": "{{wer}} entfernen",
+      "kindergeld": "Für dieses Kind wird Kindergeld gezahlt",
+      "kindEinkommenHinweis": "Nur eigenes Einkommen des Kindes, etwa aus einer Ausbildung oder einem Minijob. Kindergeld gehört nicht hierher."
+    }
   },
   "systeme": {
     "grundsicherung": "Grundsicherung im Alter und bei Erwerbsminderung",
     "buergergeld": "Neue Grundsicherung",
     "wohngeld": "Wohngeld",
     "kinderzuschlag": "Kinderzuschlag",
-    "bafoeg": "BAfoeG",
+    "bafoeg": "BAföG",
     "elterngeld": "Elterngeld",
     "unterhaltsvorschuss": "Unterhaltsvorschuss",
     "wbs": "Wohnberechtigungsschein"
   },
   "status": {
     "ja": "Anspruch wahrscheinlich",
-    "vielleicht": "Pruefung lohnt sich",
-    "nein": "Voraussetzungen nicht erfuellt",
+    "vielleicht": "Prüfung lohnt sich",
+    "nein": "Voraussetzungen nicht erfüllt",
     "nachrangig": "Eine andere Leistung greift",
-    "nicht_pruefbar": "Koennen wir hier nicht beurteilen"
+    "nicht_pruefbar": "Können wir hier nicht beurteilen"
   },
   "report": {
     "ueberschrift": "Dein Ergebnis",
     "gerechnetFuer": "Gerechnet mit deinen Angaben als Monatswerte.",
     "rechtsstand": "Rechtsstand {{version}}",
-    "veraltet": "Diese Berechnung beruht auf dem Rechtsstand {{version}}. Seither koennen sich Regelsaetze und Freibetraege geaendert haben — bitte pruefe die Werte beim Amt.",
-    "auchGeprueft": "Auch geprueft",
-    "nichtAusgewaehlt": "Das hattest du nicht ausgewaehlt — koennte trotzdem passen.",
+    "veraltet": "Diese Berechnung beruht auf dem Rechtsstand {{version}}. Seither können sich Regelsätze und Freibeträge geändert haben — bitte prüfe die Werte beim Amt.",
+    "auchGeprueft": "Auch geprüft",
+    "nichtAusgewaehlt": "Das hattest du nicht ausgewählt — könnte trotzdem passen.",
     "monatlich": "im Monat",
     "naechsterSchritt": "Was jetzt zu tun ist",
-    "unterlagen": "Das brauchst du dafuer",
-    "zustaendig": "Zustaendig ist",
+    "unterlagen": "Das brauchst du dafür",
+    "zustaendig": "Zuständig ist",
     "fehltUns": "Das fehlt uns",
-    "disclaimer": "Dies ist eine unverbindliche Schaetzung und keine Rechtsberatung. Verbindlich entscheidet allein die zustaendige Stelle.",
-    "nochmal": "Angaben aendern",
+    "disclaimer": "Dies ist eine unverbindliche Schätzung und keine Rechtsberatung. Verbindlich entscheidet allein die zuständige Stelle.",
+    "nochmal": "Angaben ändern",
     "laedt": "Wir rechnen …",
-    "fehler": "Die Pruefung hat nicht geklappt. Bitte versuche es noch einmal."
+    "fehler": "Die Prüfung hat nicht geklappt. Bitte versuche es noch einmal."
   },
   "datenquellen": {
     "ueberschrift": "Woher unsere Daten kommen",
-    "einleitung": "Diese Seite nennt fuer jeden verwendeten Datensatz Herausgeber, Stand, Rechtsgrundlage und Lizenz.",
+    "einleitung": "Diese Seite nennt für jeden verwendeten Datensatz Herausgeber, Stand, Rechtsgrundlage und Lizenz.",
     "spalte": {
       "datensatz": "Datensatz",
       "herausgeber": "Herausgeber",

@@ -31,7 +31,7 @@ export function fehlerBehandlung(
       type: PROBLEM_TYPEN.unbekannterRechtsstand,
       title: 'Rechtsstand nicht verfuegbar',
       status: 422,
-      detail: 'Fuer den angefragten Zeitraum liegt kein Konstanten-Set vor.',
+      detail: 'Für den angefragten Zeitraum liegt kein Konstanten-Set vor.',
     });
     return;
   }
@@ -46,7 +46,7 @@ export function fehlerBehandlung(
     type: PROBLEM_TYPEN.intern,
     title: 'Etwas ist schiefgelaufen',
     status: 500,
-    detail: 'Bitte versuche es spaeter erneut.',
+    detail: 'Bitte versuche es später erneut.',
     kennung: req.korrelationsId,
   });
 }

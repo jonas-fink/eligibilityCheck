@@ -6,24 +6,39 @@ import {
   type ErwerbsstatusPrimaer,
   type HaushaltWire,
 } from '@eligibilitycheck/shared';
-import type { WizardEingaben } from '../context/wizard-context.js';
+import type {
+  PersonEingaben,
+  PersonFeld,
+  WizardEingaben,
+  WohnFeld,
+} from '../context/wizard-context.js';
 
 /**
  * Der Wizard in vier Schritten (SPEC.md 5). Welche Felder in welchem Schritt
  * liegen, steht hier — nicht in den Komponenten, damit Fortschrittsanzeige und
  * Validierung dieselbe Quelle haben.
  *
- * MODUL 1 erhebt einen Ein-Personen-Haushalt. Weitere Haushaltsmitglieder,
- * Einkunftsarten und die systemspezifischen Zusatzfragen aus SPEC.md 5.1
- * Schritt 3 kommen mit den rechnenden Modulen dazu.
+ * Haushaltsmitglieder: die antragstellende Person, höchstens ein Partner,
+ * beliebig viele Kinder (SPEC.md 6.2, 8.1). Einkunftsarten und die
+ * systemspezifischen Zusatzfragen aus SPEC.md 5.1 Schritt 3 kommen mit den
+ * rechnenden Modulen dazu.
  */
 export const SCHRITTE = ['haushalt', 'einkommen', 'wohnen', 'auswahl'] as const;
 export type Schritt = (typeof SCHRITTE)[number];
 
-/** Welche Eingabefelder ein Schritt braucht — Grundlage der Weiter-Sperre. */
-const PFLICHTFELDER: Record<Schritt, readonly (keyof WizardEingaben)[]> = {
+/**
+ * Welche Eingabefelder ein Schritt braucht — Grundlage der Weiter-Sperre.
+ * Personenfelder gelten für jede Person im Haushalt.
+ */
+const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   haushalt: ['geburtsdatum', 'erwerbsstatusPrimaer'],
   einkommen: ['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'],
+  wohnen: [],
+  auswahl: [],
+};
+const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
+  haushalt: [],
+  einkommen: [],
   wohnen: ['plz', 'wohnort', 'bundesland', 'kaltmiete', 'nebenkosten', 'heizkosten', 'wohnflaeche'],
   auswahl: [],
 };
@@ -34,13 +49,106 @@ export function schrittVollstaendig(
   systeme: readonly string[],
 ): boolean {
   if (schritt === 'auswahl') return systeme.length > 0;
-  return PFLICHTFELDER[schritt].every((feld) => eingaben[feld].trim().length > 0);
+  const gefuellt = (wert: string | boolean) => typeof wert !== 'string' || wert.trim().length > 0;
+  return (
+    WOHNFELDER[schritt].every((feld) => gefuellt(eingaben[feld])) &&
+    eingaben.personen.every((person) =>
+      PERSONENFELDER[schritt].every((feld) => gefuellt(person[feld])),
+    )
+  );
 }
+
+/**
+ * Eigennamen, keine Übersetzung — deshalb hier und nicht in de.json. Dieselben
+ * Namen liefert die Referenz-API als `land`; daraus wird das Bundesland
+ * vorausgefüllt.
+ */
+const BUNDESLAND_NAMEN: Record<Bundesland, string> = {
+  BW: 'Baden-Württemberg',
+  BY: 'Bayern',
+  BE: 'Berlin',
+  BB: 'Brandenburg',
+  HB: 'Bremen',
+  HH: 'Hamburg',
+  HE: 'Hessen',
+  MV: 'Mecklenburg-Vorpommern',
+  NI: 'Niedersachsen',
+  NW: 'Nordrhein-Westfalen',
+  RP: 'Rheinland-Pfalz',
+  SL: 'Saarland',
+  SN: 'Sachsen',
+  ST: 'Sachsen-Anhalt',
+  SH: 'Schleswig-Holstein',
+  TH: 'Thüringen',
+};
 
 export const BUNDESLAND_OPTIONEN = BUNDESLAENDER.map((kuerzel) => ({
   wert: kuerzel,
-  text: kuerzel,
+  text: BUNDESLAND_NAMEN[kuerzel],
 }));
+
+export function bundeslandAusName(name: string): Bundesland | undefined {
+  return BUNDESLAENDER.find((kuerzel) => BUNDESLAND_NAMEN[kuerzel] === name);
+}
+
+/**
+ * Feldfehler je Wizard-Feld — dasselbe Schema wie im Server, nur zur Anzeige
+ * (docs/architektur.md 7). Der Pfad im Request wird auf das Formularfeld
+ * zurückgeführt:
+ *   `wohnsituation.kaltmieteCent`             -> `kaltmiete`
+ *   `mitglieder.1.einkommen.nettoMonatlichCent` -> `1.nettoMonatlich`
+ * Der Index ist die Position in `personen` — `baueHaushalt` behält die Reihenfolge.
+ */
+export type FeldFehler = Record<string, string>;
+
+export function fehlerSchluessel(index: number, feld: PersonFeld): string {
+  return `${index}.${feld}`;
+}
+
+export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehler {
+  const fehler: FeldFehler = {};
+  for (const [pfad, meldung] of Object.entries(pruefeHaushalt(baueHaushalt(eingaben, stichtag)))) {
+    const teile = pfad.split('.');
+    const letztes = teile.at(-1) ?? '';
+    const feld =
+      letztes === 'erwerbstaetigkeitCent' ? 'bruttoMonatlich' : letztes.replace(/(Cent|Qm)$/, '');
+    const schluessel = teile[0] === 'mitglieder' && teile[1] ? `${teile[1]}.${feld}` : feld;
+    // Pfade ohne Formularfeld (etwa Rollenfehler auf `mitglieder`) verhindert die UI selbst
+    if (schrittVonSchluessel(schluessel) >= 0) fehler[schluessel] ??= meldung;
+  }
+  return fehler;
+}
+
+function schrittVonSchluessel(schluessel: string): number {
+  const feld = schluessel.split('.').at(-1) as string;
+  const istPerson = schluessel.includes('.');
+  return SCHRITTE.findIndex((schritt) =>
+    istPerson
+      ? (PERSONENFELDER[schritt] as readonly string[]).includes(feld)
+      : (WOHNFELDER[schritt] as readonly string[]).includes(feld),
+  );
+}
+
+/** Erster Schritt, in dem ein Fehler steht — dorthin springt der Wizard. */
+export function schrittMitFehler(fehler: FeldFehler): number {
+  const schritte = Object.keys(fehler).map(schrittVonSchluessel);
+  return schritte.length > 0 ? Math.min(...schritte) : -1;
+}
+
+export function fehlerImSchritt(schritt: Schritt, fehler: FeldFehler): FeldFehler {
+  const index = SCHRITTE.indexOf(schritt);
+  return Object.fromEntries(
+    Object.entries(fehler).filter(([schluessel]) => schrittVonSchluessel(schluessel) === index),
+  );
+}
+
+/**
+ * Der Stichtag der Prüfung. Die einzige Stelle im Frontend, die die Uhr fragt —
+ * die Fachlogik bekommt ihn hereingereicht (docs/konventionen.md 5).
+ */
+export function heute(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
 
@@ -71,42 +179,7 @@ export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unkn
 export function baueHaushalt(eingaben: WizardEingaben, stichtag: string): HaushaltWire {
   return {
     pruefungsStichtag: stichtag,
-    mitglieder: [
-      {
-        id: 'p1',
-        geburtsdatum: eingaben.geburtsdatum,
-        istHauptantragsteller: true,
-        istPartnerDesHauptantragstellers: false,
-        istKind: false,
-        /*
-         * Der Wizard haelt Formularwerte als Strings. Die Auswahllisten werden
-         * aus denselben Aufzaehlungen gespeist, gegen die der Server prueft —
-         * ein leerer oder ungueltiger Wert faellt dort als Feldfehler auf und
-         * wird im Formular angezeigt. Deshalb hier eine Verengung, keine
-         * zweite Validierung.
-         */
-        erwerbsstatusPrimaer: eingaben.erwerbsstatusPrimaer as ErwerbsstatusPrimaer,
-        isEmployed: eingaben.erwerbsstatusPrimaer === 'angestellt',
-        isSelfEmployed: eingaben.erwerbsstatusPrimaer === 'selbststaendig',
-        isStudent: eingaben.erwerbsstatusPrimaer === 'studium',
-        isRetired: eingaben.erwerbsstatusPrimaer === 'rente',
-        isUnemployed: eingaben.erwerbsstatusPrimaer === 'arbeitslos',
-        hasDisability: false,
-        einkommen: {
-          bruttoMonatlichCent: eingaben.bruttoMonatlich,
-          nettoMonatlichCent: eingaben.nettoMonatlich,
-          arten: {
-            // Modul 1 erhebt keine Aufschluesselung; das Brutto liegt auf der
-            // Erwerbstaetigkeit, damit die Summenregel aus SPEC.md 8.1 aufgeht.
-            erwerbstaetigkeitCent: eingaben.bruttoMonatlich,
-            renteCent: '0',
-            kapitalertraegeCent: '0',
-            sonstigeCent: '0',
-          },
-        },
-        vermoegenCent: eingaben.vermoegen || '0',
-      },
-    ],
+    mitglieder: eingaben.personen.map(baueMitglied),
     wohnsituation: {
       plz: eingaben.plz,
       wohnort: eingaben.wohnort,
@@ -117,6 +190,44 @@ export function baueHaushalt(eingaben: WizardEingaben, stichtag: string): Hausha
       heizkostenCent: eingaben.heizkosten,
       wohnflaecheQm: Number(eingaben.wohnflaeche.replace(',', '.')),
     },
+  };
+}
+
+function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number] {
+  return {
+    id: person.id,
+    geburtsdatum: person.geburtsdatum,
+    istHauptantragsteller: person.rolle === 'ich',
+    istPartnerDesHauptantragstellers: person.rolle === 'partner',
+    istKind: person.rolle === 'kind',
+    /*
+     * Der Wizard haelt Formularwerte als Strings. Die Auswahllisten werden
+     * aus denselben Aufzaehlungen gespeist, gegen die der Server prueft —
+     * ein leerer oder ungueltiger Wert faellt dort als Feldfehler auf und
+     * wird im Formular angezeigt. Deshalb hier eine Verengung, keine
+     * zweite Validierung.
+     */
+    erwerbsstatusPrimaer: person.erwerbsstatusPrimaer as ErwerbsstatusPrimaer,
+    isEmployed: person.erwerbsstatusPrimaer === 'angestellt',
+    isSelfEmployed: person.erwerbsstatusPrimaer === 'selbststaendig',
+    isStudent: person.erwerbsstatusPrimaer === 'studium',
+    isRetired: person.erwerbsstatusPrimaer === 'rente',
+    isUnemployed: person.erwerbsstatusPrimaer === 'arbeitslos',
+    hasDisability: false,
+    einkommen: {
+      bruttoMonatlichCent: person.bruttoMonatlich,
+      nettoMonatlichCent: person.nettoMonatlich,
+      arten: {
+        // Modul 1 erhebt keine Aufschluesselung; das Brutto liegt auf der
+        // Erwerbstaetigkeit, damit die Summenregel aus SPEC.md 8.1 aufgeht.
+        erwerbstaetigkeitCent: person.bruttoMonatlich,
+        renteCent: '0',
+        kapitalertraegeCent: '0',
+        sonstigeCent: '0',
+      },
+    },
+    vermoegenCent: person.vermoegen || '0',
+    ...(person.rolle === 'kind' ? { kindergeldWirdBezogen: person.kindergeld } : {}),
   };
 }
 

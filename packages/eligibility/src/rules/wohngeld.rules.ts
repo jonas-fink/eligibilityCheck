@@ -184,14 +184,14 @@ export const wohngeldModul: Regelmodul = {
   // wohngeld.md 7
   naechsteSchritte: {
     beschreibung:
-      'Wohngeld wird bei der Wohngeldstelle der Wohnortgemeinde beantragt. Hinweis: Bezug der Neuen Grundsicherung oder von Grundsicherung im Alter oder bei Erwerbsminderung schliesst Wohngeld in der Regel aus.',
+      'Wohngeld wird bei der Wohngeldstelle der Wohnortgemeinde beantragt. Hinweis: Bezug der Neuen Grundsicherung oder von Grundsicherung im Alter oder bei Erwerbsminderung schließt Wohngeld in der Regel aus.',
     benoetigteUnterlagen: [
       'Mietvertrag',
       'aktuelle Nebenkostenabrechnung',
       'Einkommensnachweise aller Haushaltsmitglieder',
       'bei Eigentum: Nachweis der Belastung (Zins und Tilgung)',
     ],
-    zustaendigeStelle: 'Wohngeldstelle beziehungsweise Wohngeldbehoerde der Wohnortgemeinde',
+    zustaendigeStelle: 'Wohngeldstelle beziehungsweise Wohngeldbehörde der Wohnortgemeinde',
   },
 
   berechne(eingabe: Berechnungseingabe): Modulausgabe {
@@ -203,7 +203,7 @@ export const wohngeldModul: Regelmodul = {
     // moeglich; der Report zeigt 'nicht_pruefbar', nicht 'nein' (SPEC.md 6.5.1).
     const mietstufe = ermittleMietstufe(eingabe, antworten);
     if (mietstufe === undefined) {
-      return keineAussage('Mietstufe fuer diesen Wohnort nicht hinterlegt');
+      return keineAussage('Mietstufe für diesen Wohnort nicht hinterlegt');
     }
 
     const anzahl = haushalt.anzahlPersonen;
@@ -319,7 +319,7 @@ function ermittleBelastungCent(
   if (zinsenUndTilgung === undefined) {
     return {
       betragCent: 0,
-      datenluecke: 'Zins und Tilgung fuer die Immobilie fehlen',
+      datenluecke: 'Zins und Tilgung für die Immobilie fehlen',
       hinweise: [],
     };
   }
@@ -336,7 +336,7 @@ function ermittleBelastungCent(
     return {
       betragCent: 0,
       // wohngeld.md 4.7, Punkt 3: fehlt eine Groesse -> nicht_pruefbar, nicht 'vielleicht'
-      datenluecke: 'Grundsteuer fuer die vollstaendige Lastenberechnung fehlt',
+      datenluecke: 'Grundsteuer für die vollständige Lastenberechnung fehlt',
       hinweise: [],
     };
   }
@@ -478,19 +478,19 @@ function begruendeErgebnis(
   const nichtErfuellt: string[] = [];
 
   if (auszahlbetragCent > 0) {
-    erfuellt.push('Miete, Einkommen und Haushaltsgroesse ergeben einen Wohngeldanspruch');
+    erfuellt.push('Miete, Einkommen und Haushaltsgröße ergeben einen Wohngeldanspruch');
     if (mCent >= hoechstbetragCent) {
       erfuellt.push(
-        `Die Miete liegt ueber dem Hoechstbetrag; gerechnet wurde mit ${euroText(hoechstbetragCent)}`,
+        `Die Miete liegt über dem Höchstbetrag; gerechnet wurde mit ${euroText(hoechstbetragCent)}`,
       );
     }
   } else if (gerechneterBetragCent > 0) {
     nichtErfuellt.push(
-      `Rechnerisch bestuende ein Anspruch, er liegt aber unter dem gesetzlichen Mindestbetrag von ${euroText(k.bagatellgrenzeCent)} (§ 21 Nr. 1 WoGG)`,
+      `Rechnerisch bestünde ein Anspruch, er liegt aber unter dem gesetzlichen Mindestbetrag von ${euroText(k.bagatellgrenzeCent)} (§ 21 Nr. 1 WoGG)`,
     );
   } else {
     nichtErfuellt.push(
-      'Das Einkommen ist im Verhaeltnis zur Miete zu hoch fuer einen Wohngeldanspruch',
+      'Das Einkommen ist im Verhältnis zur Miete zu hoch für einen Wohngeldanspruch',
     );
   }
 

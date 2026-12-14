@@ -12,7 +12,7 @@ export function Auswahl({
   wert: string;
   onChange: (wert: string) => void;
   optionen: readonly { wert: string; text: string }[];
-  fehler?: string;
+  fehler?: string | undefined;
 }) {
   const id = useId();
   const fehlerId = `${id}-fehler`;

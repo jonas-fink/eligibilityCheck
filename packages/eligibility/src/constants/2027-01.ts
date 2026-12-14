@@ -35,6 +35,21 @@ export const set202701: Konstanten = {
    */
   gueltigBis: '2027-12-31',
 
+  vorbehalte: [
+    {
+      pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026
+      was:
+        'Wohngeld-Vereinfachungsgesetz (BT-Drs. 21/9694) verkuendet? Ja: Bagatellgrenze 15 Euro bestaetigt. ' +
+        'Nein: wohngeld.bagatellgrenzeCent auf 1000 zuruecksetzen.',
+    },
+    {
+      pruefenAb: '2026-12-19',
+      was:
+        'Einkommensteuerreformgesetz 2027 verkuendet? Ja: kindergeldMonatlichCent auf 26700 setzen. ' +
+        'Nein: 25900 bleibt.',
+    },
+  ],
+
   /**
    * SPEC.md 6.3.1 — ab wann ein verfehlter Anspruch als 'vielleicht' statt als
    * 'nein' gilt. Ein Modul setzt `imGrenzbereich`, wenn der Abstand zur

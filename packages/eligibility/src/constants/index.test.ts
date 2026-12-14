@@ -61,6 +61,19 @@ describe('Konstanten-Sets', () => {
 describe('Rechtsstands-Check (architektur.md 12.3)', () => {
   const VORLAUF_TAGE = 60;
 
+  it('kein Vorbehalt ist ueber seinem Pruefdatum (typen.ts: vorbehalte)', () => {
+    const heute = new Date().toISOString().slice(0, 10);
+    const faellig = alleRechtsstaende().flatMap((set) =>
+      (set.vorbehalte ?? [])
+        .filter((v) => v.pruefenAb <= heute)
+        .map((v) => `${set.version}: ${v.was}`),
+    );
+    expect(
+      faellig,
+      'Gegen das BGBl. pruefen, Wert ggf. anpassen, dann den Eintrag in `vorbehalte` loeschen.',
+    ).toEqual([]);
+  });
+
   it(`das neueste Konstanten-Set gilt noch mindestens ${VORLAUF_TAGE} Tage`, () => {
     const neuestes = alleRechtsstaende().at(-1);
     expect(neuestes).toBeDefined();

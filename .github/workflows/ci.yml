@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Taeglich, damit datumsabhaengige Tests (Rechtsstands-Check, Vorbehalte in
+  # den Konstanten-Sets) auch ohne Push anschlagen. GitHub mailt bei Fehlschlag.
+  schedule:
+    - cron: '0 6 * * *'
 
 jobs:
   pruefen:

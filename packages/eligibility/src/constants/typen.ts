@@ -9,6 +9,14 @@ export interface Konstanten {
   readonly gueltigVon: string;
   readonly gueltigBis: string;
 
+  /**
+   * Werte, die auf einem noch nicht verkuendeten Gesetz beruhen. Ab `pruefenAb`
+   * schlaegt ein Test an (index.test.ts), bis der Eintrag nach der Pruefung
+   * gegen das BGBl. geloescht ist — eine Kalendererinnerung als Build-Fehler,
+   * wie der Rechtsstands-Check (architektur.md 12.3). Keine Rechenwirkung.
+   */
+  readonly vorbehalte?: readonly { readonly pruefenAb: string; readonly was: string }[];
+
   readonly schwellenwertVielleicht: {
     readonly absolutCent: number;
     readonly relativZumBedarf: number;

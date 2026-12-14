@@ -91,11 +91,34 @@ export function Report() {
     };
   }, []);
 
+  /*
+   * docs/design-system.md 8 — Ladezustand. Bewusst ohne Spinner und ohne
+   * Schimmer-Animation: "Nichts in dieser App muss sich bewegen, um verstanden
+   * zu werden" (7). Stattdessen steht die Seite schon in ihrer spaeteren Form da:
+   * gleiche Ueberschrift, je ausgewaehlter Leistung eine Platzhalterkarte mit
+   * ihrem Namen. Kommt das Ergebnis, springt nichts.
+   */
   if (zustand.art === 'laedt') {
     return (
-      <p role="status" aria-live="polite">
-        {t('report.laedt')}
-      </p>
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <h1 className="text-3xl">{t('report.ueberschrift')}</h1>
+        <p role="status" aria-live="polite" className="text-md text-[var(--color-ink-soft)]">
+          {t('report.laedt')}
+        </p>
+        <div className="flex flex-col gap-5">
+          {angaben.current.interessierendeSysteme.map((system) => (
+            <article key={system} className="ergebnis gap-4" data-rolle="neutral">
+              <h3 className="text-xl">{t(`systeme.${system}`)}</h3>
+              {/* Form eines Ergebnisses, ohne Inhalt — fuer Screenreader stumm */}
+              <div aria-hidden="true" className="flex flex-col gap-3">
+                <span className="h-8 w-32 rounded-[var(--radius-control)] bg-[var(--color-muted)]" />
+                <span className="h-4 w-full rounded-[var(--radius-control)] bg-[var(--color-muted)]" />
+                <span className="h-4 w-2/3 rounded-[var(--radius-control)] bg-[var(--color-muted)]" />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
     );
   }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
@@ -29,7 +29,8 @@ const ANTWORT: PruefungResponse = {
   ergebnisse: [ergebnis('wohngeld', 'ja'), ergebnis('kinderzuschlag', 'nein')],
 };
 
-vi.mock('../api/pruefung.js', () => ({ fuehrePruefungDurch: vi.fn(async () => ANTWORT) }));
+const fuehrePruefungDurch = vi.hoisted(() => vi.fn());
+vi.mock('../api/pruefung.js', () => ({ fuehrePruefungDurch }));
 
 function zeige() {
   return render(
@@ -42,6 +43,40 @@ function zeige() {
     </I18nextProvider>,
   );
 }
+
+beforeEach(() => {
+  fuehrePruefungDurch.mockReset();
+  fuehrePruefungDurch.mockResolvedValue(ANTWORT);
+  sessionStorage.clear();
+});
+
+describe('Ladezustand (design-system.md 8)', () => {
+  it('zeigt je ausgewaehlter Leistung eine Platzhalterkarte, bis das Ergebnis da ist', async () => {
+    // Die Auswahl kommt aus dem Wizard-State im sessionStorage
+    sessionStorage.setItem(
+      'eligibilitycheck.wizard',
+      JSON.stringify({
+        schritt: 3,
+        eingaben: { personen: [{ id: 'p1', rolle: 'ich' }] },
+        interessierendeSysteme: ['wohngeld'],
+      }),
+    );
+    let antworte: (antwort: PruefungResponse) => void = () => {};
+    fuehrePruefungDurch.mockReturnValue(new Promise((fertig) => (antworte = fertig)));
+    zeige();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Wir rechnen');
+    expect(screen.getByRole('heading', { name: 'Dein Ergebnis' }).parentElement).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Wohngeld' })).toBeInTheDocument();
+
+    antworte(ANTWORT);
+    expect(await screen.findByText('Anspruch wahrscheinlich')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
 
 describe('Druckansicht des Reports (design-system.md 8)', () => {
   it('druckt ueber den Browser, ohne Server-PDF', async () => {

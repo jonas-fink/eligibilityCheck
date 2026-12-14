@@ -1,4 +1,5 @@
 import { set202601 } from './2026-01.js';
+import { set202701 } from './2027-01.js';
 import type { Konstanten } from './typen.js';
 
 export type { Konstanten, Unschaerfe } from './typen.js';
@@ -12,6 +13,7 @@ export type { Konstanten, Unschaerfe } from './typen.js';
  */
 const SETS = {
   '2026-01': set202601,
+  '2027-01': set202701,
 } as const satisfies Record<string, Konstanten>;
 
 export type RechtsstandVersion = keyof typeof SETS;

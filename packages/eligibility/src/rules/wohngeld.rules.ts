@@ -243,7 +243,8 @@ export const wohngeldModul: Regelmodul = {
         anrechenbaresEinkommenCent: yCent,
         bedarfslueckeCent: auszahlbetragCent,
         /**
-         * Ein rechnerischer Anspruch zwischen 1 und 9 Euro fuehrt zu Betrag 0,
+         * Ein rechnerischer Anspruch unter der Bagatellgrenze (2026: 10 Euro,
+         * ab 2027: 15 Euro) fuehrt zu Betrag 0,
          * aber nicht zu einem schlichten "nein": Der Haushalt liegt an der
          * Anspruchsgrenze — genau der Fall, fuer den `imGrenzbereich` da ist
          * (SPEC.md 6.3.1, wohngeld.md 3).
@@ -486,7 +487,7 @@ function begruendeErgebnis(
     }
   } else if (gerechneterBetragCent > 0) {
     nichtErfuellt.push(
-      `Rechnerisch bestünde ein Anspruch, er liegt aber unter dem gesetzlichen Mindestbetrag von ${euroText(k.bagatellgrenzeCent)} (§ 21 Nr. 1 WoGG)`,
+      `Rechnerisch bestünde ein Anspruch, er liegt aber unter dem gesetzlichen Mindestbetrag von ${euroText(k.bagatellgrenzeCent)} (§ 21 WoGG)`,
     );
   } else {
     nichtErfuellt.push(

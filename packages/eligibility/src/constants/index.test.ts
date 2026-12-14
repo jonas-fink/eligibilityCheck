@@ -21,6 +21,25 @@ describe('Konstanten-Sets', () => {
     expect(aktuellerRechtsstand('2026-06-15').version).toBe('2026-01');
   });
 
+  it('wechselt zum 01.01.2027 auf das neue Set', () => {
+    expect(aktuellerRechtsstand('2026-12-31').version).toBe('2026-01');
+    expect(aktuellerRechtsstand('2027-01-01').version).toBe('2027-01');
+  });
+
+  it('2027-01 aendert nur die beabsichtigten Werte gegenueber 2026-01', () => {
+    // Die Fortschreibung 2027 ist ausgesetzt (§ 43 Abs. 11 WoGG n.F.): Jede
+    // weitere Abweichung waere ein Uebertragungsfehler beim Kopieren des Sets.
+    const alt = ladeKonstanten('2026-01');
+    const neu = ladeKonstanten('2027-01');
+    expect({ ...neu.wohngeld, bagatellgrenzeCent: 0 }).toEqual({
+      ...alt.wohngeld,
+      bagatellgrenzeCent: 0,
+    });
+    expect(neu.schwellenwertVielleicht).toEqual(alt.schwellenwertVielleicht);
+    expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
+    expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
+  });
+
   it('meldet einen Stichtag hinter dem gueltigBis als nicht aktuell', () => {
     const set = aktuellerRechtsstand('2028-03-01');
     expect(istRechtsstandAktuell(set, '2028-03-01')).toBe(false);

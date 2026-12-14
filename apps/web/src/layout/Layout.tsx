@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { DesignSchalter } from '../components/DesignSchalter.js';
 
 /**
  * Rahmen jeder Seite. Der Skip-Link steht als erstes fokussierbares Element —
@@ -18,10 +19,11 @@ export function Layout() {
         {t('app.zumInhalt')}
       </a>
 
-      <header className="nur-bildschirm border-b border-[var(--color-line)] px-5 py-4">
-        <Link to="/" className="font-display text-lg font-semibold">
+      <header className="nur-bildschirm flex items-center justify-between gap-4 border-b border-[var(--color-line)] px-5 py-3">
+        <Link to="/" className="font-display text-lg font-bold">
           {t('app.titel')}
         </Link>
+        <DesignSchalter />
       </header>
 
       <main id="inhalt" className="mx-auto w-full max-w-2xl grow px-5 py-8">

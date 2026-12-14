@@ -2,7 +2,8 @@
   "app": {
     "titel": "EligibilityCheck",
     "untertitel": "Lohnt sich ein Antrag?",
-    "zumInhalt": "Zum Inhalt springen"
+    "zumInhalt": "Zum Inhalt springen",
+    "hellesDesign": "Helles Design"
   },
   "start": {
     "ueberschrift": "Steht dir Geld zu, das du nicht beantragst?",

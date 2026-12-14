@@ -11,11 +11,22 @@ const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
  * Dieser Test liest die Farb-Tokens direkt aus index.css und prueft jede Paarung
  * gegen WCAG 2.1 AA. Wer eine Farbe aendert, sieht hier sofort, ob sie traegt.
  */
-const themeBlock = css.slice(css.indexOf('@theme'), css.indexOf('@layer base'));
-const token = (name: string): string => {
-  const treffer = new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(themeBlock);
-  if (!treffer?.[1]) throw new Error(`Token --color-${name} fehlt in @theme`);
-  return treffer[1];
+const block = (start: string, ende: string) => css.slice(css.indexOf(start), css.indexOf(ende));
+const PALETTEN = {
+  dunkel: [block('@theme', ":root[data-theme='light']")],
+  // Das helle Design ueberschreibt nur Farben; was fehlt, kommt aus @theme
+  hell: [
+    block(":root[data-theme='light']", '@layer base'),
+    block('@theme', ":root[data-theme='light']"),
+  ],
+};
+type Palette = keyof typeof PALETTEN;
+const token = (palette: Palette, name: string): string => {
+  for (const quelle of PALETTEN[palette]) {
+    const treffer = new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(quelle);
+    if (treffer?.[1]) return treffer[1];
+  }
+  throw new Error(`Token --color-${name} fehlt (${palette})`);
 };
 
 // WCAG 2.1 relative Leuchtdichte und Kontrastverhaeltnis
@@ -26,9 +37,11 @@ const leuchtdichte = (hex: string) => {
   }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const kontrast = (a: string, b: string) => {
-  const [hell, dunkel] = [leuchtdichte(token(a)), leuchtdichte(token(b))].sort((x, y) => y - x);
-  return (hell! + 0.05) / (dunkel! + 0.05);
+const kontrast = (palette: Palette, a: string, b: string) => {
+  const [l1, l2] = [leuchtdichte(token(palette, a)), leuchtdichte(token(palette, b))].sort(
+    (x, y) => y - x,
+  );
+  return (l1! + 0.05) / (l2! + 0.05);
 };
 
 const TEXT = 4.5; // 1.4.3
@@ -61,8 +74,11 @@ const paarungen: [vordergrund: string, hintergrund: string, minimum: number][] =
   ),
 ];
 
-describe('Farbkontraste nach WCAG 2.1 AA (design-system.md 2.1)', () => {
-  it.each(paarungen)('%s auf %s erreicht mindestens %s:1', (vorne, hinten, minimum) => {
-    expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(minimum);
-  });
-});
+describe.each(Object.keys(PALETTEN) as Palette[])(
+  'Farbkontraste nach WCAG 2.1 AA, %s (design-system.md 2.1)',
+  (palette) => {
+    it.each(paarungen)('%s auf %s erreicht mindestens %s:1', (vorne, hinten, minimum) => {
+      expect(kontrast(palette, vorne, hinten)).toBeGreaterThanOrEqual(minimum);
+    });
+  },
+);

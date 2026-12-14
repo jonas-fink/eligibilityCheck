@@ -106,6 +106,41 @@
 }
 
 /* ===========================================================================
+   Helles Design — zweite Palette, per Schalter in der Kopfzeile
+   (data-theme="light" am <html>, gesetzt in index.html vor dem ersten Bild).
+   Nur was sich unterscheidet, steht hier; Schrift, Radien, Bewegung bleiben.
+   Pink traegt auf Weiss als Text nur 2,6:1 — deshalb ein tieferes Magenta.
+   kontrast.test.ts prueft diese Palette genauso wie die dunkle.
+   =========================================================================== */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-surface: #faf7ff;
+  --color-card: #ffffff;
+  --color-muted: #f1ecfa;
+  --color-ink: #1d1733; /* 16,4:1 card                               */
+  --color-ink-soft: #585174; /* 7,4:1 card · 6,3:1 muted              */
+  --color-line: #e2dcf0;
+  --color-line-field: #857da3; /* 3,6:1 surface · 3,9:1 card           */
+  --color-brand: #c0157e; /* 5,4:1 surface · 5,8:1 card              */
+  --color-brand-active: #a10f69;
+  --color-on-brand: #ffffff; /* Weiss auf Magenta 5,8:1 · Hover 7,5:1 */
+  --color-error: #c2410c;
+  --color-ja: #137544;
+  --color-ja-soft: #e1f6ea;
+  --color-ja-line: #9fd9b9;
+  --color-vielleicht: #8a5600;
+  --color-vielleicht-soft: #fff0d4;
+  --color-vielleicht-line: #efcf8f;
+  --color-neutral: #575073;
+  --color-neutral-soft: #eeeaf6;
+  --color-neutral-line: #cfc8e3;
+  --color-info: #1c5fa3;
+  --color-info-soft: #e1efff;
+  --color-info-line: #a9cdf5;
+}
+
+/* ===========================================================================
    Grundlagen
    =========================================================================== */
 
@@ -133,9 +168,9 @@
     text-wrap: pretty;
   }
 
-  /* Der Fokusring gilt global. Hell auf dunkler Fläche, mit Abstand: Er liegt
-     immer auf surface oder card (16,7:1 bzw. 15,0:1) — auch neben der pinken
-     Schaltfläche, weil der Abstand ihn von ihr trennt. */
+  /* Der Fokusring gilt global und hat die Textfarbe: im dunklen Design hell,
+     im hellen dunkel. Durch den Abstand liegt er immer auf surface oder card
+     (≥ 15:1) — auch neben der Schaltfläche in Markenfarbe. */
   :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 3px;
@@ -475,7 +510,8 @@
 }
 
 @media print {
-  :root {
+  :root,
+  :root[data-theme='light'] {
     --color-surface: #fff;
     --color-card: #fff;
     --color-muted: #fff;

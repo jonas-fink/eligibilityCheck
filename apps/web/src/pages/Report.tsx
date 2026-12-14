@@ -107,7 +107,7 @@ export function Report() {
         </p>
         <div className="flex flex-col gap-5">
           {angaben.current.interessierendeSysteme.map((system) => (
-            <article key={system} className="ergebnis gap-4" data-rolle="neutral">
+            <article key={system} className="ergebnis gap-4" data-rolle="neutral" data-platzhalter>
               <h3 className="text-xl">{t(`systeme.${system}`)}</h3>
               {/* Form eines Ergebnisses, ohne Inhalt — fuer Screenreader stumm */}
               <div aria-hidden="true" className="flex flex-col gap-3">

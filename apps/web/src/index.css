@@ -5,25 +5,26 @@
    Grundlagen: docs/design-system.md · SPEC.md 6.5.3 (Statusdarstellung)
                und 6.5.4 (Betragsart steuert die Darstellung)
 
-   Alle Farbwerte sind gegen die Seitenfläche (--color-surface) und gegen
-   Weiß auf WCAG 2.1 AA nachgerechnet. Die Verhältnisse stehen als Kommentar
-   an jedem Wert. Wer hier eine Farbe ändert, rechnet sie neu nach —
-   docs/design-system.md nennt das Verfahren.
+   v2 (2026-12-14): dunkel zuerst, eine kräftige Akzentfarbe, Bewegung erlaubt.
+   Alle Farbwerte sind gegen --color-surface UND --color-card auf WCAG 2.1 AA
+   nachgerechnet (Skript-Verfahren in docs/design-system.md 6). Das
+   Verhältnis steht als Kommentar am Wert. Wer eine Farbe ändert, rechnet neu.
    =========================================================================== */
 
 @import 'tailwindcss';
 
 @theme {
   /* --- Schrift ----------------------------------------------------------
-     Literata für Überschriften: eine Leseschrift, die ruhig wirkt, ohne
-     behördlich zu sein. Source Sans 3 für alles Übrige.                  */
-  --font-sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
-  --font-display: Literata, Georgia, 'Times New Roman', serif;
+     Bricolage Grotesque für Überschriften und Beträge: zeitgemäß, mit
+     Charakter, ohne verspielt zu sein. Atkinson Hyperlegible für alles
+     Übrige — vom Braille Institute für Lesbarkeit entworfen (I/l/1 und
+     0/O sind klar unterscheidbar). Beide mit vollständigen Umlauten.    */
+  --font-sans: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
 
   /* --- Schriftgrößen ----------------------------------------------------
      ACHTUNG: --text-base ist 18px, nicht die Tailwind-Vorgabe 16px.
-     Diese App wird oft auf kleinen, alten Displays und unter Druck
-     gelesen. Die zwei Pixel kosten nichts.                               */
+     Diese App wird oft auf kleinen Displays und unter Druck gelesen.      */
   --text-xs: 0.8125rem; /* 13px — nur Metadaten, nie Fließtext         */
   --text-sm: 0.875rem; /* 14px — Labels, Pillen                       */
   --text-md: 0.9375rem; /* 15px — Hilfetexte                           */
@@ -32,76 +33,76 @@
   --text-lg: 1.25rem; /* 20px — Zwischentitel                        */
   --text-lg--line-height: 1.3;
   --text-xl: 1.5rem; /* 24px                                        */
-  --text-xl--line-height: 1.25;
-  --text-2xl: 1.6875rem; /* 27px — Wizard-Überschrift (Telefon)         */
-  --text-2xl--line-height: 1.25;
-  --text-3xl: 2rem; /* 32px — Seitenüberschrift                    */
-  --text-3xl--line-height: 1.2;
-  --text-4xl: 2.5rem; /* 40px — Display                              */
-  --text-4xl--line-height: 1.15;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.875rem; /* 30px — Wizard-Überschrift                   */
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.25rem; /* 36px — Seitenüberschrift, Beträge           */
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3rem; /* 48px — Startseite (Telefon)                 */
+  --text-4xl--line-height: 1.02;
+  --text-5xl: 4rem; /* 64px — Startseite (breit)                   */
+  --text-5xl--line-height: 0.98;
 
-  /* --- Flächen ---------------------------------------------------------- */
-  --color-surface: #fbfaf7; /* warmes Off-White, Seitenhintergrund       */
-  --color-card: #ffffff;
-  --color-muted: #f5f3ef; /* ruhige Fläche in Karten                   */
+  /* --- Flächen ----------------------------------------------------------
+     Tiefes Aubergine statt Schwarzgrau: Die Dunkelheit hat eine Farbe.   */
+  --color-surface: #16112a; /* Seitenhintergrund                        */
+  --color-card: #211a3b; /* Karten                                   */
+  --color-muted: #2b2350; /* Fläche in Karten (nächster Schritt)       */
 
   /* --- Text -------------------------------------------------------------- */
-  --color-ink: #27221d; /* 15,1:1 auf surface                        */
-  --color-ink-soft: #615953; /*  6,6:1                                    */
+  --color-ink: #f6f3ff; /* 16,7:1 surface · 15,0:1 card              */
+  --color-ink-soft: #c3bbdf; /* 10,0:1 · 9,0:1 · 7,9:1 auf muted        */
 
   /* --- Linien ------------------------------------------------------------
-     line      = dekorativ, trennt optisch. Kein Kontrastminimum.
-     line-field = Rand bedienbarer Elemente. 3,5:1, WCAG 1.4.11.
+     line       = dekorativ, trennt optisch. Kein Kontrastminimum.
+     line-field = Rand bedienbarer Elemente, WCAG 1.4.11 (≥ 3:1).
      Ein Eingabefeld bekommt NIE --color-line.                            */
-  --color-line: #dbd7d0;
-  --color-line-field: #8b857d;
+  --color-line: #3a3160;
+  --color-line-field: #8a80b8; /* 5,1:1 surface · 4,6:1 card            */
 
   /* --- Marke -------------------------------------------------------------
-     Warmes Ziegelrot, bewusst weder grün noch amber noch blau: Die Marke
-     darf nicht mit einer Statusbedeutung kollidieren.                    */
-  --color-brand: #9b462c; /* 6,1:1 · Weiß darauf 6,4:1             */
-  --color-brand-active: #843217; /* 8,2:1                                 */
+     Orchideen-Pink. Bewusst weder grün noch amber noch blau (Status) und
+     klar vom Fehler-Rot getrennt, das ins Orange kippt. Schaltflächen
+     tragen dunklen Text auf Pink.                                         */
+  --color-brand: #ff5fc1; /* 6,7:1 surface · 6,0:1 card              */
+  --color-brand-active: #ff8ad2; /* Hover                                */
+  --color-on-brand: #16112a; /* Text auf Pink: 6,7:1 · auf Hover 8,6:1  */
 
   /* --- Eingabefehler ------------------------------------------------------
      Die EINZIGE Verwendung von Rot in dieser App. Kein Prüfergebnis ist
      rot — „kein Anspruch" ist eine Auskunft, kein Fehler.                */
-  --color-error: #a92227; /* 6,8:1 · Weiß darauf 7,1:1             */
+  --color-error: #ff8c6b; /* 8,0:1 surface · 7,2:1 card              */
 
   /* --- Statusrollen -------------------------------------------------------
-     Vier Rollen für fünf Status. Die Zuordnung hängt nicht nur am Status,
-     sondern bei `nachrangig` auch am Grund — siehe statusRolle() in
-     docs/design-system.md.
-       ja           -> ja
-       vielleicht   -> vielleicht
-       nein         -> neutral
-       nachrangig   -> neutral (Ausschluss) | ja (Vermeidung)
-       nicht_pruefbar -> info
-     Jede Rolle hat drei Werte: Kern (Text/Icon), -soft (Fläche),
-     -line (Rand).                                                       */
-  --color-ja: #196632; /* 6,7:1 · Weiß darauf 7,0:1                */
-  --color-ja-soft: #e4f8e7;
-  --color-ja-line: #b3debb;
+     Vier Rollen für fünf Status — siehe statusRolle() in
+     docs/design-system.md. Kern (Text/Icon), -soft (Fläche), -line (Rand).
+     Kern auf -soft ist Pillentext und hält ≥ 4,5:1.                      */
+  --color-ja: #5be3a0; /* 10,1:1 card · auf soft 7,7:1              */
+  --color-ja-soft: #143a2d;
+  --color-ja-line: #2e7a5a;
 
-  --color-vielleicht: #905d00; /* 5,4:1                              */
-  --color-vielleicht-soft: #ffefd8;
-  --color-vielleicht-line: #efca99;
+  --color-vielleicht: #ffc857; /* 10,7:1 card · auf soft 8,6:1        */
+  --color-vielleicht-soft: #3b2e12;
+  --color-vielleicht-line: #8a6a22;
 
-  --color-neutral: #5a544f; /* 7,2:1                              */
-  --color-neutral-soft: #f5f1ee;
-  --color-neutral-line: #d8cfc9;
+  --color-neutral: #cbc4e4; /* 9,8:1 card · auf soft 8,6:1            */
+  --color-neutral-soft: #2b2548;
+  --color-neutral-line: #5a517f;
 
-  --color-info: #175d9b; /* 6,5:1                              */
-  --color-info-soft: #e3f4ff;
-  --color-info-line: #b1d5fb;
+  --color-info: #7ec8ff; /* 9,1:1 card · auf soft 7,5:1                */
+  --color-info-soft: #10304a;
+  --color-info-line: #2f6e9c;
 
   /* --- Radien -------------------------------------------------------------
-     Genau zwei plus Pille. Mehr Abstufungen erzeugen nur Unentschiedenheit. */
-  --radius-control: 0.375rem; /*  6px — Felder, Schaltflächen            */
-  --radius-card: 0.625rem; /* 10px — Karten, Hinweisblöcke            */
+     Zwei plus Pille. Weicher als v1 — freundlich, nicht behördlich.       */
+  --radius-control: 0.75rem; /* 12px — Felder                          */
+  --radius-card: 1.25rem; /* 20px — Karten, Hinweisblöcke              */
 
-  /* --- Abstände -----------------------------------------------------------
-     --spacing bleibt auf 0.25rem. Die Skala 4/8/12/16/24/32/48 entspricht
-     damit p-1 p-2 p-3 p-4 p-6 p-8 p-12. Kein Grund, sie zu überschreiben. */
+  /* --- Bewegung -----------------------------------------------------------
+     Eine Kurve für alles, damit Bewegung wie aus einem Guss wirkt.       */
+  --ease-weich: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* --- Abstände: --spacing bleibt auf 0.25rem. ----------------------------- */
 }
 
 /* ===========================================================================
@@ -110,10 +111,11 @@
 
 @layer base {
   html {
+    /* Native Bedienelemente (Datumsfeld, Auswahl, Checkbox) dunkel zeichnen */
+    color-scheme: dark;
     background-color: var(--color-surface);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    /* Zahlen in Beträgen und Tabellen stehen untereinander */
     font-variant-numeric: tabular-nums lining-nums;
   }
 
@@ -121,7 +123,8 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -130,15 +133,18 @@
     text-wrap: pretty;
   }
 
-  /* Der Fokusring gilt global, nicht als Opt-in-Klasse.
-     Bewusst dunkel statt in einer Semantikfarbe: Auf dem Primärbutton käme
-     ein Blau auf 1,1–1,2:1 und wäre praktisch unsichtbar. Ein dunkler Ring
-     mit Abstand liegt immer auf der hellen Seitenfläche — dort 15,1:1.
-     Käme je eine dunkle Fläche dazu, bräuchte er einen hellen Innenring. */
+  /* Der Fokusring gilt global. Hell auf dunkler Fläche, mit Abstand: Er liegt
+     immer auf surface oder card (16,7:1 bzw. 15,0:1) — auch neben der pinken
+     Schaltfläche, weil der Abstand ihn von ihr trennt. */
   :focus-visible {
     outline: 3px solid var(--color-ink);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
   }
 
   /* Wer Bewegung reduziert haben will, bekommt keine. */
@@ -169,7 +175,8 @@
 @utility betrag {
   font-variant-numeric: tabular-nums lining-nums;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 /* Nur für Screenreader — etwa das Wort „Fehler" vor einer Fehlermeldung. */
@@ -190,23 +197,30 @@
    =========================================================================== */
 
 @layer components {
-  /* --- Schaltflächen ----------------------------------------------------- */
+  /* --- Schaltflächen -------------------------------------------------------
+     Pillenform. Bewegung antwortet auf die Hand: Farbe beim Zeigen, ein
+     kurzes Eindrücken beim Tippen.                                        */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: --spacing(2);
     min-height: 3rem;
-    padding-inline: --spacing(6);
+    padding-inline: --spacing(7);
     padding-block: --spacing(3);
-    border-radius: var(--radius-control);
+    border-radius: 9999px;
     font-size: var(--text-base);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
     cursor: pointer;
     transition:
-      background-color 120ms ease,
-      border-color 120ms ease;
+      background-color 160ms var(--ease-weich),
+      border-color 160ms var(--ease-weich),
+      color 160ms var(--ease-weich),
+      transform 120ms var(--ease-weich);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn:disabled {
     background-color: var(--color-line);
@@ -215,11 +229,10 @@
     cursor: not-allowed;
   }
 
-  /* Genau eine primäre Aktion je Ansicht. Wo zwei gleichwertig aussehen,
-     ist meist eine davon keine.                                          */
+  /* Genau eine primäre Aktion je Ansicht. */
   .btn-primaer {
     background-color: var(--color-brand);
-    color: #ffffff;
+    color: var(--color-on-brand);
     border: none;
   }
   .btn-primaer:hover:not(:disabled) {
@@ -245,7 +258,8 @@
     border-color: var(--color-ink);
   }
 
-  /* --- Eingabe ------------------------------------------------------------ */
+  /* --- Eingabe -------------------------------------------------------------
+     Felder liegen dunkler als die Karte — sie wirken eingelassen.        */
   .feld {
     display: flex;
     align-items: center;
@@ -253,14 +267,15 @@
     width: 100%;
     min-height: 3.25rem; /* 52px — Eingabe darf größer sein   */
     padding-inline: --spacing(4);
-    background-color: var(--color-card);
+    background-color: var(--color-surface);
     border: 2px solid var(--color-line-field);
     border-radius: var(--radius-control);
     font-size: 1.1875rem; /* 19px — Zahlen gut lesbar          */
-    font-weight: 600;
+    font-weight: 700;
+    transition: border-color 160ms var(--ease-weich);
   }
   .feld:focus-within {
-    border-color: var(--color-ink);
+    border-color: var(--color-brand);
   }
   .feld[data-fehler='true'] {
     border-color: var(--color-error);
@@ -275,25 +290,24 @@
     font-size: var(--text-md);
     line-height: 1.5;
     color: var(--color-error);
-    font-weight: 600;
+    font-weight: 700;
   }
 
-  /* --- Karten ------------------------------------------------------------- */
+  /* --- Karten -------------------------------------------------------------
+     Kein Schatten: Auf dunklem Grund trägt die Kante, nicht ein Grau.    */
   .karte {
     background-color: var(--color-card);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     padding: --spacing(6);
+    transition: border-color 160ms var(--ease-weich);
   }
 
-  /* Ergebniskarte. Die Rolle kommt per data-rolle an den Container, damit
-     Fläche, Rand und Farbakzent nicht einzeln gesetzt werden müssen.
-     data-rolle wird aus statusRolle(status, nachrangigGrund) gebildet —
-     siehe docs/design-system.md.                                         */
+  /* Ergebniskarte. Rolle per data-rolle — siehe docs/design-system.md 2.4. */
   .ergebnis {
     background-color: var(--color-card);
     border: 1px solid var(--color-line);
-    border-left: 5px solid var(--color-neutral);
+    border-top: 6px solid var(--color-neutral);
     border-radius: var(--radius-card);
     padding: --spacing(6);
     display: flex;
@@ -302,30 +316,45 @@
   }
   .ergebnis[data-rolle='ja'] {
     border-color: var(--color-ja-line);
-    border-left-color: var(--color-ja);
+    border-top-color: var(--color-ja);
   }
   .ergebnis[data-rolle='vielleicht'] {
     border-color: var(--color-vielleicht-line);
-    border-left-color: var(--color-vielleicht);
+    border-top-color: var(--color-vielleicht);
   }
   .ergebnis[data-rolle='neutral'] {
     border-color: var(--color-neutral-line);
-    border-left-color: var(--color-neutral);
+    border-top-color: var(--color-neutral);
   }
   .ergebnis[data-rolle='info'] {
     border-color: var(--color-info-line);
-    border-left-color: var(--color-info);
+    border-top-color: var(--color-info);
   }
 
-  /* Statuspille. Trägt IMMER Text — Farbe allein ist kein Zustand.
-     Das Icon steht als eigenes SVG daneben, nicht in dieser Klasse.      */
+  /* Der eine orchestrierte Moment der App: Wenn das Ergebnis da ist, steigen
+     die Karten nacheinander auf. Platzhalter bewegen sich nicht. */
+  .ergebnis:not([data-platzhalter]) {
+    animation: aufsteigen 520ms var(--ease-weich) both;
+  }
+  .ergebnis:not([data-platzhalter]):nth-child(2) {
+    animation-delay: 90ms;
+  }
+  .ergebnis:not([data-platzhalter]):nth-child(3) {
+    animation-delay: 180ms;
+  }
+  .ergebnis:not([data-platzhalter]):nth-child(n + 4) {
+    animation-delay: 270ms;
+  }
+
+  /* Statuspille. Trägt IMMER Text und Icon — Farbe allein ist kein Zustand. */
   .status-pille {
     display: inline-flex;
     align-items: center;
+    gap: --spacing(1.5);
     padding: --spacing(1) --spacing(3);
     border-radius: 9999px;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
   }
   .status-pille[data-rolle='ja'] {
     background-color: var(--color-ja-soft);
@@ -344,30 +373,26 @@
     color: var(--color-info);
   }
 
-  /* Der Block für die Handlungsempfehlung. Fester Platz je Status —
-     ohne ihn steht unter einem Ergebnis eine Antragsanleitung für etwas,
-     das gar keinen eigenen Antragsweg hat (SPEC 6.5.3).                  */
+  /* Handlungsempfehlung — fester Platz je Status (SPEC 6.5.3). */
   .naechster-schritt {
     display: flex;
     flex-direction: column;
     gap: --spacing(3);
     padding: --spacing(5);
     background-color: var(--color-muted);
-    border-radius: var(--radius-card);
+    border-radius: calc(var(--radius-card) - 0.25rem);
   }
   .naechster-schritt > .titel {
-    font-size: var(--text-md);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-ink-soft);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--color-ink);
   }
 
-  /* Pflichtbestandteil JEDER Ergebniskarte, nicht nur der Seite:
-     Karten werden einzeln geteilt und einzeln fotografiert (SPEC 6.5.5). */
+  /* Pflichtbestandteil JEDER Ergebniskarte (SPEC 6.5.5). */
   .ergebnis-fussnote {
     padding-top: --spacing(3);
-    border-top: 1px solid var(--color-muted);
+    border-top: 1px solid var(--color-line);
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--color-ink-soft);
@@ -384,46 +409,61 @@
     font-size: var(--text-base);
     line-height: 1.55;
   }
-  /* Eingabe ist ungewöhnlich, aber erlaubt — Rückfrage, keine Ablehnung.
-     Entspricht den Plausibilitätswarnungen aus SPEC 8.2.                 */
+  /* Eingabe ist ungewöhnlich, aber erlaubt — Rückfrage (SPEC 8.2). */
   .hinweis-rueckfrage {
     background-color: var(--color-vielleicht-soft);
     border-color: var(--color-vielleicht-line);
   }
-  /* Erklärung, warum wir etwas fragen. Nie eine Aufforderung.            */
+  /* Erklärung, warum wir etwas fragen. Nie eine Aufforderung. */
   .hinweis-erklaerung {
     background-color: var(--color-info-soft);
     border-color: var(--color-info-line);
   }
-  /* Die einzige Stelle mit Rot. Nennt, was zu tun ist — und NIE den
-     eingegebenen Wert: Fehlertexte landen in Protokollen (SPEC 9.3).     */
+  /* Die einzige Stelle mit Rot. Nennt NIE den eingegebenen Wert (SPEC 9.3). */
   .hinweis-fehler {
     background-color: var(--color-card);
     border-color: var(--color-line);
     border-left: 4px solid var(--color-error);
   }
 
-  /* --- Fortschritt im Wizard --------------------------------------------- */
+  /* --- Fortschritt im Wizard ----------------------------------------------
+     Der nächste Abschnitt füllt sich, statt umzuspringen.                */
   .fortschritt {
     display: flex;
     gap: --spacing(1.5);
   }
   .fortschritt > span {
     flex: 1 1 0;
-    height: 6px;
+    height: 8px;
     border-radius: 9999px;
     background-color: var(--color-line);
+    background-image: linear-gradient(var(--color-brand), var(--color-brand));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-size 420ms var(--ease-weich);
   }
   .fortschritt > span[data-erledigt='true'] {
-    background-color: var(--color-brand);
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes aufsteigen {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 /* ===========================================================================
    Druckansicht des Reports — docs/design-system.md 8
-   Entschieden: @media print statt Server-PDF. Schwarz auf Weiss, ohne
-   Navigation und Schaltflaechen, Karten nicht ueber Seiten zerrissen. Der
-   Status bleibt ohne Farbe lesbar, weil jede Pille Icon UND Text traegt (2.5).
+   @media print statt Server-PDF. Schwarz auf Weiss, ohne Navigation und
+   Schaltflaechen, Karten nicht ueber Seiten zerrissen. Statt jedes Element
+   einzeln umzufaerben, bekommt der Druck eine helle Token-Palette — alles,
+   was ueber Tokens faerbt, wird damit automatisch druckbar.
    =========================================================================== */
 
 @utility nur-druck {
@@ -435,24 +475,40 @@
 }
 
 @media print {
+  :root {
+    --color-surface: #fff;
+    --color-card: #fff;
+    --color-muted: #fff;
+    --color-ink: #000;
+    --color-ink-soft: #333;
+    --color-line: #999;
+    --color-line-field: #777;
+    --color-ja: #000;
+    --color-ja-soft: #fff;
+    --color-ja-line: #999;
+    --color-vielleicht: #000;
+    --color-vielleicht-soft: #fff;
+    --color-vielleicht-line: #999;
+    --color-neutral: #000;
+    --color-neutral-soft: #fff;
+    --color-neutral-line: #999;
+    --color-info: #000;
+    --color-info-soft: #fff;
+    --color-info-line: #999;
+  }
+
   @page {
     margin: 15mm;
   }
 
-  /* 18px Grundschrift ist fuer Displays gedacht; auf Papier rund 10pt.
-     Alle Groessen sind rem — das skaliert die ganze Skala mit. */
+  /* 18px Grundschrift ist fuer Displays gedacht; auf Papier rund 10pt. */
   html {
+    color-scheme: light;
     font-size: 12px;
-    background: #fff;
-    color: #000;
-  }
-  body {
-    background: #fff;
   }
 
   /* Seitenrahmen und alles Bedienbare weg. Bewusst ueber eine Klasse statt
-     ueber `header`/`footer`: Die Ergebniskarten haben selbst ein <header> mit
-     Name und Status — das muss mit auf das Papier. */
+     ueber `header`/`footer`: Die Ergebniskarten haben selbst ein <header>. */
   .nur-bildschirm,
   .btn {
     display: none !important;
@@ -462,36 +518,18 @@
     padding: 0 !important;
   }
 
-  /* Flaechen werden zu Linien: Tintensparend und auf Graustufen-Druckern lesbar */
-  .karte,
-  .ergebnis,
-  .naechster-schritt,
-  .hinweis {
-    background: #fff !important;
-    border-color: #777 !important;
-  }
   .ergebnis {
     break-inside: avoid;
-    border-left: 4px solid #000 !important;
+    animation: none !important;
   }
   .naechster-schritt {
-    border: 1px solid #777;
+    border: 1px solid #999;
   }
   .status-pille {
-    background: #fff !important;
-    color: #000 !important;
     border: 1px solid #000;
   }
 
-  /* Graue Hilfstexte auf Papier etwas dunkler */
-  .ergebnis-fussnote,
-  .naechster-schritt > .titel,
-  [class*='color-ink-soft'] {
-    color: #333 !important;
-  }
-
-  /* "Auch geprueft" wird vor dem Drucken aufgeklappt (Report.tsx);
-     der Aufklapp-Pfeil hat auf Papier keine Bedeutung */
+  /* "Auch geprueft" wird vor dem Drucken aufgeklappt (Report.tsx) */
   details > summary {
     list-style: none;
   }

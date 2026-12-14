@@ -453,7 +453,7 @@ function SystemKarte({
       className={`karte bedienbar flex items-start gap-4 ${
         verfuegbar
           ? 'cursor-pointer has-[:checked]:border-[var(--color-brand)]'
-          : 'cursor-not-allowed bg-[var(--color-muted)]'
+          : 'cursor-not-allowed border-dashed bg-transparent'
       }`}
     >
       <input

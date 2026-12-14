@@ -69,6 +69,12 @@
       "entfernen": "{{wer}} entfernen",
       "kindergeld": "Für dieses Kind wird Kindergeld gezahlt",
       "kindEinkommenHinweis": "Nur eigenes Einkommen des Kindes, etwa aus einer Ausbildung oder einem Minijob. Kindergeld gehört nicht hierher."
+    },
+    "selbststaendig": {
+      "bruttoMonatlich": "Gewinn im Monat (vor Steuern)",
+      "bruttoMonatlichHinweis": "Einnahmen minus Betriebsausgaben — zum Beispiel der Gewinn aus deiner letzten Steuererklärung oder Einnahmenüberschussrechnung, geteilt durch 12.",
+      "nettoMonatlich": "Davon übrig nach Steuern und Versicherungen",
+      "nettoMonatlichHinweis": "Was dir vom Gewinn im Monat bleibt, nachdem Steuern, Kranken- und Rentenversicherung bezahlt sind."
     }
   },
   "systeme": {

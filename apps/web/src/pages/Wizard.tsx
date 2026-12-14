@@ -228,17 +228,28 @@ export function Wizard() {
             {person.rolle === 'kind' && (
               <p className="feld-hinweis">{t('wizard.person.kindEinkommenHinweis')}</p>
             )}
-            {(['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const).map((feld) => (
-              <Feld
-                key={feld}
-                label={t(`wizard.felder.${feld}`)}
-                wert={person[feld]}
-                onChange={(wert) => setzePerson(index, feld, wert)}
-                fehler={meldung(fehler[fehlerSchluessel(index, feld)])}
-                einheit={t('wizard.felder.euro')}
-                inputMode="decimal"
-              />
-            ))}
+            {(['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const).map((feld) => {
+              const gewinn =
+                person.erwerbsstatusPrimaer === 'selbststaendig' && feld !== 'vermoegen';
+              return (
+                <Feld
+                  key={feld}
+                  /*
+                   * Bei Selbststaendigen ist das Einkommen nach § 2 EStG der Gewinn —
+                   * Einnahmen minus Betriebsausgaben. Gefragt wird er direkt, statt
+                   * Ausgaben im Client abzuziehen: Der Client rechnet nicht mit
+                   * Betraegen (docs/konventionen.md 4).
+                   */
+                  label={t(gewinn ? `wizard.selbststaendig.${feld}` : `wizard.felder.${feld}`)}
+                  {...(gewinn ? { hinweis: t(`wizard.selbststaendig.${feld}Hinweis`) } : {})}
+                  wert={person[feld]}
+                  onChange={(wert) => setzePerson(index, feld, wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, feld)])}
+                  einheit={t('wizard.felder.euro')}
+                  inputMode="decimal"
+                />
+              );
+            })}
           </PersonKarte>
         ))}
 

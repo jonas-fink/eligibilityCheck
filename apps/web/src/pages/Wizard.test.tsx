@@ -384,6 +384,23 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     expect(geparst.mitglieder[0]?.kindergeldWirdBezogen).toBeUndefined();
   });
 
+  it('fragt Selbststaendige nach dem Gewinn statt nach dem Brutto', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
+    await nutzer.selectOptions(
+      screen.getByLabelText('Was trifft am ehesten zu?'),
+      'selbststaendig',
+    );
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    expect(screen.queryByLabelText('Bruttoeinkommen im Monat')).toBeNull();
+    const gewinn = screen.getByLabelText('Gewinn im Monat (vor Steuern)');
+    // Der Hinweis haengt per aria-describedby am Feld und erklaert, was gemeint ist
+    expect(gewinn).toHaveAccessibleDescription(/Einnahmen minus Betriebsausgaben/);
+    expect(screen.getByLabelText('Ersparnisse insgesamt')).toBeInTheDocument();
+  });
+
   it('entfernt eine Person, aber nie dich selbst', async () => {
     const nutzer = userEvent.setup();
     zeige();

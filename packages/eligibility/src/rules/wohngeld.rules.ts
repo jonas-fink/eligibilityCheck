@@ -80,8 +80,10 @@ function staffelCent(
  * Ausbildung oder mit `isEmployed` (Werkstudent, Rentner mit Minijob).
  * Renten tragen ihren eigenen Pauschbetrag (§ 9a Nr. 3 EStG) auf `arten.renteCent`.
  *
- * ponytail: keine Betriebsausgaben bei Selbststaendigen — der Wizard erhebt sie
- * nicht; das Einkommen Selbststaendiger ist damit eher zu hoch angesetzt.
+ * Bei Selbststaendigen sind die Einkuenfte der Gewinn (Einnahmen minus
+ * Betriebsausgaben); einen Pauschbetrag gibt es nicht. Der Wizard fragt bei
+ * "Selbststaendig" deshalb direkt nach dem Gewinn, und `bruttoMonatlichCent`
+ * IST dann der Gewinn — hier wird nichts mehr abgezogen.
  */
 export function jahreseinkommenCent(
   mitglied: Haushaltsmitglied,

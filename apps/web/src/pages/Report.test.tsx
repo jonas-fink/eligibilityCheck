@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import type { EligibilityResult, PruefungResponse } from '@eligibilitycheck/shared';
+import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { WizardProvider } from '../context/wizard-context.js';
 import { i18n } from '../shared/i18n.js';
 import { Report } from './Report.js';
@@ -75,6 +76,32 @@ describe('Ladezustand (design-system.md 8)', () => {
     antworte(ANTWORT);
     expect(await screen.findByText('Anspruch wahrscheinlich')).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('Fehler beim Rechnen', () => {
+  it('versucht es bei Verbindungsabbruch erneut — mit denselben Angaben', async () => {
+    fuehrePruefungDurch.mockRejectedValueOnce(new NetzwerkFehler());
+    zeige();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/An deinen Angaben liegt es nicht/);
+    await userEvent.click(screen.getByRole('button', { name: 'Noch einmal versuchen' }));
+
+    expect(await screen.findByText('Anspruch wahrscheinlich')).toBeInTheDocument();
+    expect(fuehrePruefungDurch).toHaveBeenCalledTimes(2);
+    const [erster, zweiter] = fuehrePruefungDurch.mock.calls;
+    expect(zweiter![0]).toEqual(erster![0]);
+  });
+
+  it('bietet bei abgelehnten Angaben keinen sinnlosen zweiten Versuch an', async () => {
+    fuehrePruefungDurch.mockRejectedValueOnce(
+      new ApiFehler({ type: '/probleme/validierung', title: 'x', status: 422 }, 422),
+    );
+    zeige();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Prüfe sie bitte noch einmal/);
+    expect(screen.queryByRole('button', { name: 'Noch einmal versuchen' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Angaben ändern' })).toHaveClass('btn-primaer');
   });
 });
 

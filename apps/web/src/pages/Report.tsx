@@ -2,13 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { PruefungResponse } from '@eligibilitycheck/shared';
+import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { fuehrePruefungDurch } from '../api/pruefung.js';
 import { leereSession } from '../context/wizard-context.js';
 import { ErgebnisKarte } from '../components/ErgebnisKarte.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import { baueHaushalt, baueSystemAnswers, heute } from '../schemas/wizard-schritte.js';
 
-type Zustand = { art: 'laedt' } | { art: 'fertig'; antwort: PruefungResponse } | { art: 'fehler' };
+type Zustand =
+  | { art: 'laedt' }
+  | { art: 'fertig'; antwort: PruefungResponse }
+  | { art: 'fehler'; wiederholbar: boolean };
+
+/**
+ * Lohnt ein zweiter Versuch? Ja bei Verbindungsabbruch, Serverfehler und
+ * Ratenbegrenzung — dort war nichts an den Angaben falsch. Nein bei einer
+ * abgelehnten Eingabe (4xx): Dieselben Angaben scheitern ein zweites Mal genauso.
+ */
+function istWiederholbar(fehler: unknown): boolean {
+  if (fehler instanceof NetzwerkFehler) return true;
+  if (fehler instanceof ApiFehler) return fehler.status >= 500 || fehler.status === 429;
+  return true;
+}
 
 /**
  * Der Ergebnis-Report (SPEC.md 6.5).
@@ -32,6 +47,9 @@ export function Report() {
    */
   const angaben = useRef({ eingaben, interessierendeSysteme });
 
+  /** Jeder neue Versuch zaehlt hoch und stoesst den Effekt erneut an — mit denselben Angaben. */
+  const [versuch, setVersuch] = useState(0);
+
   useEffect(() => {
     let abgebrochen = false;
 
@@ -44,8 +62,8 @@ export function Report() {
           systemSpecificAnswers: baueSystemAnswers(felder),
         });
         if (!abgebrochen) setZustand({ art: 'fertig', antwort });
-      } catch {
-        if (!abgebrochen) setZustand({ art: 'fehler' });
+      } catch (fehler) {
+        if (!abgebrochen) setZustand({ art: 'fehler', wiederholbar: istWiederholbar(fehler) });
       }
     }
 
@@ -53,7 +71,7 @@ export function Report() {
     return () => {
       abgebrochen = true;
     };
-  }, []);
+  }, [versuch]);
 
   /**
    * architektur.md 6.1 — beim Verlassen des Reports wird der Speicher aktiv
@@ -124,11 +142,32 @@ export function Report() {
 
   if (zustand.art === 'fehler') {
     return (
-      <div className="flex flex-col gap-4">
-        <p className="hinweis hinweis-fehler">{t('report.fehler')}</p>
-        <Link to="/pruefung" className="btn btn-neutral self-start">
-          {t('report.nochmal')}
-        </Link>
+      <div className="flex flex-col gap-6">
+        <h1 className="text-3xl">{t('report.ueberschrift')}</h1>
+        {/* role="alert": Der Wechsel von "Wir rechnen" zum Fehler wird vorgelesen */}
+        <p role="alert" className="hinweis hinweis-fehler">
+          {zustand.wiederholbar ? t('report.fehler') : t('report.fehlerAngaben')}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {zustand.wiederholbar && (
+            <button
+              type="button"
+              className="btn btn-primaer"
+              onClick={() => {
+                setZustand({ art: 'laedt' });
+                setVersuch((n) => n + 1);
+              }}
+            >
+              {t('report.nochmalVersuchen')}
+            </button>
+          )}
+          <Link
+            to="/pruefung"
+            className={`btn ${zustand.wiederholbar ? 'btn-neutral' : 'btn-primaer'}`}
+          >
+            {t('report.nochmal')}
+          </Link>
+        </div>
       </div>
     );
   }

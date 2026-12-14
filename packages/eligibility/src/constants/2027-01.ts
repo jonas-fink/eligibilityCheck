@@ -46,8 +46,8 @@ export const set202701: Konstanten = {
     {
       pruefenAb: '2026-12-19',
       was:
-        'Einkommensteuerreformgesetz 2027 verkuendet? Ja: kindergeldMonatlichCent auf 26700 setzen. ' +
-        'Nein: 25900 bleibt.',
+        'Einkommensteuerreformgesetz 2027 verkuendet? Ja: kindergeldMonatlichCent auf 26700 und ' +
+        'arbeitnehmerPauschbetragJahrCent auf 143000 setzen. Nein: beide bleiben.',
     },
   ],
 
@@ -71,6 +71,14 @@ export const set202701: Konstanten = {
    * noch nicht, es wird also keine Vergangenheit umgeschrieben.
    */
   kindergeldMonatlichCent: 25900, // 259 Euro
+
+  /**
+   * § 9a Satz 1 Nr. 1 Buchst. a EStG. Ab 2027 zieht das Wohngeld NUR noch diesen
+   * Pauschbetrag ab, hoehere Werbungskosten zaehlen nicht (§ 14 Abs. 1 WoGG n.F.,
+   * BT-Drs. 21/9694, Art. 1 Nr. 9). Das Einkommensteuerreformgesetz 2027
+   * (BT-Drs. 21/8235) hebt ihn auf 1.430 Euro — siehe Vorbehalt.
+   */
+  arbeitnehmerPauschbetragJahrCent: 123000,
 
   // ---------------------------------------------------------------------------
   // Wohngeld — docs/module-specs/wohngeld.md 4

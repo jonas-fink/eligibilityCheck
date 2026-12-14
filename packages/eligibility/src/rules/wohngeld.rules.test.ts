@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { Haushaltsmitglied } from '@eligibilitycheck/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import {
+  jahreseinkommenCent,
   vermoegensgrenzeCent,
   berechneHoechstbetragCent,
   berechneNachAnlage3,
@@ -202,7 +204,7 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
     const ohneAbzug = bereinigtesEinkommenJahrCent(
       [
         {
-          jahresBruttoCent: jahresbrutto,
+          jahreseinkommenCent: jahresbrutto,
           zahltSteuern: false,
           zahltKrankenversicherung: false,
           zahltRentenversicherung: false,
@@ -216,7 +218,7 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
     const alleDrei = bereinigtesEinkommenJahrCent(
       [
         {
-          jahresBruttoCent: jahresbrutto,
+          jahreseinkommenCent: jahresbrutto,
           zahltSteuern: true,
           zahltKrankenversicherung: true,
           zahltRentenversicherung: true,
@@ -230,7 +232,7 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
     const eineArt = bereinigtesEinkommenJahrCent(
       [
         {
-          jahresBruttoCent: jahresbrutto,
+          jahreseinkommenCent: jahresbrutto,
           zahltSteuern: true,
           zahltKrankenversicherung: false,
           zahltRentenversicherung: false,
@@ -245,7 +247,7 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
   it('zieht die Freibetraege nach § 17 ab und faellt nicht unter null', () => {
     const mitglieder = [
       {
-        jahresBruttoCent: 1200000,
+        jahreseinkommenCent: 1200000,
         zahltSteuern: true,
         zahltKrankenversicherung: true,
         zahltRentenversicherung: true,
@@ -262,13 +264,13 @@ describe('Einkommensermittlung nach §§ 13 bis 18 WoGG (wohngeld.md 4.5)', () =
     const summe = bereinigtesEinkommenJahrCent(
       [
         {
-          jahresBruttoCent: 1200000,
+          jahreseinkommenCent: 1200000,
           zahltSteuern: false,
           zahltKrankenversicherung: false,
           zahltRentenversicherung: false,
         },
         {
-          jahresBruttoCent: 600000,
+          jahreseinkommenCent: 600000,
           zahltSteuern: false,
           zahltKrankenversicherung: false,
           zahltRentenversicherung: false,
@@ -288,5 +290,40 @@ describe('Vermoegensgrenze nach § 21 Abs. 2 WoGG n.F.', () => {
     expect([1, 2, 3, 4, 8].map((n) => euro(vermoegensgrenzeCent(n, grenze)))).toEqual([
       60_000, 90_000, 120_000, 120_000, 120_000,
     ]);
+  });
+});
+
+describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a EStG)', () => {
+  const pauschbetrag = k.arbeitnehmerPauschbetragJahrCent; // 1.230 Euro
+  const mitglied = (
+    erwerbsstatusPrimaer: Haushaltsmitglied['erwerbsstatusPrimaer'],
+    monatlichEuro: number,
+    isEmployed = erwerbsstatusPrimaer === 'angestellt',
+  ) =>
+    ({
+      erwerbsstatusPrimaer,
+      isEmployed,
+      einkommen: {
+        bruttoMonatlichCent: monatlichEuro * 100,
+        arten: { erwerbstaetigkeitCent: monatlichEuro * 100 },
+      },
+    }) as Haushaltsmitglied;
+
+  it('zieht bei Angestellten und Auszubildenden 1.230 Euro im Jahr ab', () => {
+    expect(euro(jahreseinkommenCent(mitglied('angestellt', 1400), pauschbetrag))).toBe(15_570);
+    expect(euro(jahreseinkommenCent(mitglied('ausbildung', 900), pauschbetrag))).toBe(9_570);
+  });
+
+  it('auch beim Werkstudenten, weil isEmployed', () => {
+    expect(euro(jahreseinkommenCent(mitglied('studium', 520, true), pauschbetrag))).toBe(5_010);
+  });
+
+  it('nicht bei Selbststaendigen und nicht bei Rente', () => {
+    expect(euro(jahreseinkommenCent(mitglied('selbststaendig', 1400), pauschbetrag))).toBe(16_800);
+    expect(euro(jahreseinkommenCent(mitglied('rente', 1400), pauschbetrag))).toBe(16_800);
+  });
+
+  it('macht kleine Einkuenfte nicht negativ (§ 9a Satz 2 EStG)', () => {
+    expect(jahreseinkommenCent(mitglied('ausbildung', 50), pauschbetrag)).toBe(0);
   });
 });

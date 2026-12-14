@@ -38,6 +38,13 @@ export const set202601: Konstanten = {
    */
   kindergeldMonatlichCent: 25500, // 255 Euro
 
+  /**
+   * § 9a Satz 1 Nr. 1 Buchst. a EStG, 1.230 Euro seit 2023. Nachgetragen: Der
+   * Abzug galt schon, das Wohngeld-Modul hatte ihn nur nicht abgebildet — das
+   * ist eine Korrektur der Rechnung, keine Aenderung des Rechtsstands.
+   */
+  arbeitnehmerPauschbetragJahrCent: 123000,
+
   // ---------------------------------------------------------------------------
   // Wohngeld — docs/module-specs/wohngeld.md 4
   // ---------------------------------------------------------------------------

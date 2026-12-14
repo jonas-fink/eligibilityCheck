@@ -80,11 +80,12 @@ describe('Orchestrator', () => {
     /*
      * Kiel, Mietstufe IV, eine Person, 680 Euro Bruttokaltmiete, 1.400 Euro
      * Bruttoeinkommen im Monat. Hoechstbetrag 640,60 Euro, also M = 640,60.
-     * Angestellt -> 30 Prozent Abzug nach § 16, Y = 980 Euro.
+     * Angestellt -> Arbeitnehmer-Pauschbetrag (16.800 - 1.230 Euro), dann
+     * 30 Prozent nach § 16: Y = 908,25 Euro. Anlage 3: 335,24 -> 335 Euro.
      */
     const wohngeld = ergebnisse[0]!;
     expect(wohngeld.eligible).toBe('ja');
-    expect(wohngeld.geschaetzterBetragCent).toBe(30000);
+    expect(wohngeld.geschaetzterBetragCent).toBe(33500);
     expect(wohngeld.datenlage).toBe('vollstaendig');
   });
 

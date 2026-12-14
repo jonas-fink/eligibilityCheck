@@ -24,6 +24,13 @@ export interface Konstanten {
 
   readonly kindergeldMonatlichCent: number;
 
+  /**
+   * § 9a Satz 1 Nr. 1 Buchst. a EStG — Werbungskosten-Pauschbetrag bei Einkuenften
+   * aus nichtselbstaendiger Arbeit, Jahresbetrag. Eine EStG-Groesse, deshalb hier
+   * und nicht unter `wohngeld`.
+   */
+  readonly arbeitnehmerPauschbetragJahrCent: number;
+
   readonly wohngeld: WohngeldKonstanten;
 }
 

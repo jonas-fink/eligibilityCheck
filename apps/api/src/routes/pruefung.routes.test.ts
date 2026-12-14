@@ -92,13 +92,15 @@ describe('POST /api/v1/pruefung', () => {
 
     /*
      * Koeln, Mietstufe VI, eine Person: Hoechstbetrag 744,60 Euro, Bruttokaltmiete
-     * 680 Euro, also M = 680. Angestellt -> 30 Prozent Abzug nach § 16,
-     * Y = 980 Euro. Nach Anlage 3 ergibt das 324,235 Euro, gerundet 324 Euro.
+     * 680 Euro, also M = 680. Angestellt -> erst der Arbeitnehmer-Pauschbetrag
+     * (§ 14 WoGG i.V.m. § 9a EStG): 16.800 - 1.230 = 15.570 Euro im Jahr, dann
+     * 30 Prozent nach § 16, Y = 908,25 Euro. Nach Anlage 3 ergibt das 360,81 Euro,
+     * gerundet 361 Euro (ohne Pauschbetrag waeren es 324 Euro gewesen).
      */
     const wohngeld = antwort.body.ergebnisse[0];
     expect(wohngeld.system).toBe('wohngeld');
     expect(wohngeld.eligible).toBe('ja');
-    expect(wohngeld.geschaetzterBetragCent).toBe(32400);
+    expect(wohngeld.geschaetzterBetragCent).toBe(36100);
     expect(wohngeld.datenlage).toBe('vollstaendig');
   });
 

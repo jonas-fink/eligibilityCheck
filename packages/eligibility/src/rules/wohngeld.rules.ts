@@ -1,5 +1,10 @@
 import { Decimal } from 'decimal.js';
-import { alterAmStichtag, type Haushalt, type ModuleCalculation } from '@eligibilitycheck/shared';
+import {
+  alterAmStichtag,
+  type Haushalt,
+  type Haushaltsmitglied,
+  type ModuleCalculation,
+} from '@eligibilitycheck/shared';
 import type { WohngeldKonstanten } from '../constants/typen.js';
 import type { Mietstufe } from '../ports/referenzdaten.js';
 import type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
@@ -65,8 +70,33 @@ function staffelCent(
 // §§ 13 bis 18 — das bereinigte Gesamteinkommen Y
 // ---------------------------------------------------------------------------
 
+/**
+ * § 14 Abs. 1 WoGG — Jahreseinkommen sind die positiven Einkuenfte nach § 2 EStG.
+ * Bei nichtselbstaendiger Arbeit sind das die Einnahmen abzueglich Werbungskosten,
+ * mindestens des Pauschbetrags nach § 9a EStG; ab 2027 NUR des Pauschbetrags
+ * (§ 14 Abs. 1 n.F.). Der Pauschbetrag macht die Einkuenfte nicht negativ.
+ *
+ * Wer nichtselbstaendig arbeitet, steht im Erwerbsstatus: angestellt, in
+ * Ausbildung oder mit `isEmployed` (Werkstudent, Rentner mit Minijob).
+ *
+ * ponytail: keine eigenen Pauschbetraege fuer Renten (102 Euro, § 9a Nr. 3) und
+ * keine Betriebsausgaben bei Selbststaendigen — der Wizard erhebt Renten noch
+ * nicht getrennt. Nachziehen, sobald `arten.renteCent` befuellt wird.
+ */
+export function jahreseinkommenCent(
+  mitglied: Haushaltsmitglied,
+  arbeitnehmerPauschbetragJahrCent: number,
+): number {
+  const jahresbruttoCent = mitglied.einkommen.bruttoMonatlichCent * 12;
+  const nichtselbststaendig = mitglied.isEmployed || mitglied.erwerbsstatusPrimaer === 'ausbildung';
+  if (!nichtselbststaendig) return jahresbruttoCent;
+  const arbeitslohnCent = mitglied.einkommen.arten.erwerbstaetigkeitCent * 12;
+  return jahresbruttoCent - Math.min(arbeitnehmerPauschbetragJahrCent, arbeitslohnCent);
+}
+
 export interface EinkommenJeMitglied {
-  readonly jahresBruttoCent: number;
+  /** nach § 14, also nach Werbungskosten — die Grundlage fuer § 16 */
+  readonly jahreseinkommenCent: number;
   /** § 16 WoGG — massgeblich ist die im Bewilligungszeitraum ERWARTETE Zahlung */
   readonly zahltSteuern: boolean;
   readonly zahltKrankenversicherung: boolean;
@@ -93,7 +123,7 @@ export function bereinigtesEinkommenJahrCent(
       (mitglied.zahltKrankenversicherung ? 1 : 0) +
       (mitglied.zahltRentenversicherung ? 1 : 0);
     const abzugssatz = k.abzugssatzJeArt * arten;
-    summe += Math.round(mitglied.jahresBruttoCent * (1 - abzugssatz));
+    summe += Math.round(mitglied.jahreseinkommenCent * (1 - abzugssatz));
   }
   return Math.max(0, summe - freibetraegeJahrCent);
 }
@@ -245,7 +275,10 @@ export const wohngeldModul: Regelmodul = {
     // §§ 13 bis 18 WoGG
     const yJahrCent = bereinigtesEinkommenJahrCent(
       haushalt.mitglieder.map((mitglied) => ({
-        jahresBruttoCent: mitglied.einkommen.bruttoMonatlichCent * 12,
+        jahreseinkommenCent: jahreseinkommenCent(
+          mitglied,
+          konstanten.arbeitnehmerPauschbetragJahrCent,
+        ),
         ...zahlungsarten(mitglied.erwerbsstatusPrimaer, mitglied.id, antworten),
       })),
       freibetraegeJahrCent(haushalt, antworten, k),

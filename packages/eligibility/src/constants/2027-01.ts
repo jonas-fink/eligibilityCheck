@@ -38,6 +38,15 @@ export const set202701: Konstanten = {
 
   vorbehalte: [
     {
+      pruefenAb: '2026-12-19',
+      was:
+        'Mietenstufen ab 01.01.2027: Das Wohngeld-Vereinfachungsgesetz ersetzt die gesamte WoGV-Anlage ' +
+        '(Art. 2 Nr. 2, BT-Drs. 21/9694; ca. 520 Eintraege mit anderer Stufe, u. a. Kreis Landsberg am Lech III -> IV). ' +
+        'data/ kennt nur die Fassung 2023 und hat keine Gueltigkeit. Sobald das BMWSB die Liste ' +
+        '"Mietenstufen ab 1. Januar 2027" veroeffentlicht: als eigenen Datensatz einspielen (data/README.md) ' +
+        'und den ReferenzdatenPort nach Rechtsstand waehlen lassen.',
+    },
+    {
       pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026
       was:
         'Wohngeld-Vereinfachungsgesetz (BT-Drs. 21/9694) verkuendet? Ja: Bagatellgrenze 15 Euro bestaetigt. ' +

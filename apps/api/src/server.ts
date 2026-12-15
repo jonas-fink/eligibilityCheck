@@ -8,7 +8,9 @@ import { ladeEnv } from './config/env.js';
 const env = ladeEnv();
 const app = erstelleApp(env);
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, (fehler?: Error) => {
+  // Express 5 reicht Fehler beim Binden (etwa EADDRINUSE) hierher — nicht als Start melden
+  if (fehler) throw fehler;
   // Kein Logger: die Startmeldung darf vor der Logger-Konfiguration erscheinen
   process.stdout.write(`API laeuft auf Port ${env.PORT} (${env.NODE_ENV})\n`);
 });

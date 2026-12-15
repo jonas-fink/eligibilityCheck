@@ -54,6 +54,7 @@ export interface Konstanten {
   readonly wohngeld: WohngeldKonstanten;
   readonly buergergeld: BuergergeldKonstanten;
   readonly kinderzuschlag: KinderzuschlagKonstanten;
+  readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
 }
 
 export interface RegelbedarfKonstanten {
@@ -202,6 +203,38 @@ export interface KinderzuschlagKonstanten {
     readonly ehepaarCent: number;
     readonly kindCent: number;
   };
+}
+
+/**
+ * docs/module-specs/unterhaltsvorschuss-recherche-2026-12.md, Konstanten-Vorschlag.
+ * Der Zahlbetrag ist KEINE Konstante: Er ergibt sich aus dem Mindestunterhalt minus
+ * `kindergeldMonatlichCent` (§ 2 Abs. 2 UVG) und folgt damit dessen Vorbehalt.
+ */
+export interface UnterhaltsvorschussKonstanten {
+  /** § 2 Abs. 1 UVG i.V.m. § 1612a Abs. 1 Satz 3 BGB und § 1 MinUhV — Altersstufen 1 bis 3 */
+  readonly mindestunterhaltCent: {
+    readonly stufe1: number;
+    readonly stufe2: number;
+    readonly stufe3: number;
+  };
+  /** § 1612a Abs. 1 Satz 3 BGB — zweite Stufe ab dem 6., dritte ab dem 12. Geburtstag */
+  readonly altersstufeAbJahren: { readonly stufe2: number; readonly stufe3: number };
+  /** § 1 Abs. 1 Nr. 1 UVG — ohne Zusatzvoraussetzung bis zum 12. Geburtstag */
+  readonly altersgrenzeOhneZusatzUnterJahren: number;
+  /** § 1 Abs. 1a Satz 1 UVG — bis zum 18. Geburtstag */
+  readonly altersgrenzeUnterJahren: number;
+  /** § 1 Abs. 1a Satz 1 Nr. 2 UVG — Einkommen des Elternteils, ohne § 11b SGB II, ohne Kindergeld */
+  readonly mindesteinkommenElternteilAb12Cent: number;
+  /** UVG-RL 2.5.1 Abs. 1 — unter 15 wird der Schulbesuch unterstellt (§ 2 Abs. 4 greift nicht) */
+  readonly kindeseinkommenAbJahren: number;
+  /** § 2 Abs. 4 Satz 2 Hs. 2 UVG — zusaetzlicher Abzug bei Auszubildenden */
+  readonly ausbildungspauschaleCent: number;
+  /** § 2 Abs. 4 Satz 3 UVG — das Kindeseinkommen mindert "zur Haelfte" */
+  readonly kindeseinkommenAnrechnungsquote: number;
+  /** § 9 Abs. 3 Satz 3 UVG — "Betraege unter 5 Euro werden nicht geleistet" */
+  readonly mindestauszahlungCent: number;
+  /** § 2 Abs. 1 Satz 3 UVG, UVG-RL 2.2.1 — Teilmonat: je Tag 1/30 */
+  readonly tageJeMonat: number;
 }
 
 /**

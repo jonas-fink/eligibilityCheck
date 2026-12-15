@@ -17,6 +17,23 @@ describe('baueHaushalt', () => {
     expect(arten('rente')).toMatchObject({ renteCent: '1200', erwerbstaetigkeitCent: '0' });
     expect(arten('angestellt')).toMatchObject({ renteCent: '0', erwerbstaetigkeitCent: '1200' });
   });
+
+  it('schickt den Unterhalt vom anderen Elternteil nur beim Kind (§ 2 Abs. 3 UVG)', () => {
+    const [ich, kind] = baueHaushalt(
+      {
+        personen: [
+          neuePerson('ich', 'p1'),
+          { ...neuePerson('kind', 'k1'), unterhaltErhalten: '120,40' },
+        ],
+        wohnflaeche: '',
+      } as WizardEingaben,
+      '2026-12-14',
+    ).mitglieder;
+    expect(kind?.unterhaltErhaltenCent).toBe('120,40');
+    expect(ich).not.toHaveProperty('unterhaltErhaltenCent');
+    // Standard bei neuen Kindern: 0
+    expect(neuePerson('kind', 'k2').unterhaltErhalten).toBe('0');
+  });
 });
 
 describe('baueSystemAnswers', () => {
@@ -41,6 +58,21 @@ describe('baueSystemAnswers', () => {
     });
     expect(antworten(krank, { ...partner, unter3Stunden: true })).toMatchObject({
       kannMindestens3StundenTaeglichArbeiten: false,
+    });
+  });
+
+  it('Unterhaltsvorschuss: das Partner-Haekchen, ohne Angabe "nein"', () => {
+    const uvg = (...personen: WizardEingaben['personen']) =>
+      baueSystemAnswers({ personen, gemeindeschluessel: '' } as WizardEingaben)[
+        'unterhaltsvorschuss'
+      ];
+    expect(uvg(ich, partner, kind)).toEqual({ partnerWederEhegatteNochElternteil: false });
+    expect(uvg(ich, { ...partner, neuerPartner: true }, kind)).toEqual({
+      partnerWederEhegatteNochElternteil: true,
+    });
+    // Nur die Partnerkarte zaehlt
+    expect(uvg({ ...ich, neuerPartner: true }, kind)).toEqual({
+      partnerWederEhegatteNochElternteil: false,
     });
   });
 

@@ -32,7 +32,7 @@ export type Schritt = (typeof SCHRITTE)[number];
  */
 const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   haushalt: ['geburtsdatum', 'erwerbsstatusPrimaer'],
-  einkommen: ['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'],
+  einkommen: ['bruttoMonatlich', 'nettoMonatlich', 'vermoegen', 'unterhaltErhalten'],
   wohnen: [],
   auswahl: [],
 };
@@ -158,7 +158,8 @@ export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
  * Die systemspezifischen Antworten (SPEC.md 5). Fuer Wohngeld ist das derzeit nur
  * die Gemeinde — und die auch nur dort, wo die Postleitzahl mehrere Mietstufen
  * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die drei Fragen von den
- * Karten der Erwachsenen (buergergeld.md 2).
+ * Karten der Erwachsenen (buergergeld.md 2), fuer den Unterhaltsvorschuss das Haekchen
+ * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG).
  */
 export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unknown> {
   // Aeltere Session-Eintraege kennen die Felder nicht — dort gilt der Regelfall "nein"
@@ -172,6 +173,11 @@ export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unkn
       kannMindestens3StundenTaeglichArbeiten: erwachsene.some((p) => !p.unter3Stunden),
       werdendeMutterIds: erwachsene.filter((p) => p.schwanger).map((p) => p.id),
       hatMinderjaehrigesKindImHaushalt: erwachsene.some((p) => p.kindAusserhalb),
+    },
+    unterhaltsvorschuss: {
+      partnerWederEhegatteNochElternteil: erwachsene.some(
+        (p) => p.rolle === 'partner' && p.neuerPartner === true,
+      ),
     },
   };
 }
@@ -244,7 +250,18 @@ function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number
       },
     },
     vermoegenCent: person.vermoegen || '0',
-    ...(person.rolle === 'kind' ? { kindergeldWirdBezogen: person.kindergeld } : {}),
+    /*
+     * Kinder: Kindergeld und der Unterhalt vom anderen Elternteil (unterhaltsvorschuss.md).
+     * Ob das Kind noch zur allgemeinbildenden Schule geht (§ 2 Abs. 4 UVG), leitet das
+     * Modul aus dem Erwerbsstatus ab: "In der Schule" ja, alles andere nein.
+     */
+    ...(person.rolle === 'kind'
+      ? {
+          kindergeldWirdBezogen: person.kindergeld,
+          // Session-Eintraege von vor dem Feld kennen es nicht
+          unterhaltErhaltenCent: person.unterhaltErhalten ?? '0',
+        }
+      : {}),
   };
 }
 

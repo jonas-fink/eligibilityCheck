@@ -335,6 +335,12 @@ export const kinderzuschlagModul: Regelmodul = {
  * Kindergeld, Wohngeld und KiZ: Unterhalt/Unterhaltsvorschuss ohne Abzuege, anderes
  * Einkommen (Waisenrente) wie bei den Eltern aufgeteilt, Erwerb nach § 11b.
  *
+ * Unterhaltsvorschuss steckt hier bereits drin: Der Orchestrator legt ihn als Einkommen
+ * des Kindes auf `sonstigeCent` (orchestrator.md 6), ungekuerzt — die 45 % kommen nur hier.
+ * § 6a Abs. 3 Satz 4 BKGG (kein KiZ fuer ein Kind, dessen moeglicher UVG nicht geltend
+ * gemacht wird) ist damit erfuellt: Wir unterstellen, dass ein UVG, den das UVG-Modul
+ * bejaht, auch beantragt wird.
+ *
  * Vereinfachung zu Lasten des Kindes: Fuer Schueler und Auszubildende unter 25 gilt
  * eigentlich der hoehere Absetzbetrag nach § 11b Abs. 2b SGB II (2026: 603 Euro), und
  * Ferienjobs von Schuelern bleiben frei. Beides bildet das Modul nicht ab — der KiZ

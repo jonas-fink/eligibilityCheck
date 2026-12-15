@@ -318,4 +318,27 @@ export const set202601: Konstanten = {
       kindCent: 124800,
     },
   },
+  // ---------------------------------------------------------------------------
+  // Unterhaltsvorschuss (UVG) — docs/module-specs/unterhaltsvorschuss-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  unterhaltsvorschuss: {
+    /**
+     * § 1 MinUhV i.d.F. der 7. AendV (BGBl. 2024 I Nr. 359): 486 / 558 / 653 Euro ab
+     * 01.01.2026. Zahlbetraege 2026 damit 227 / 299 / 394 Euro (UVG-RL 2.1 Abs. 4).
+     */
+    mindestunterhaltCent: { stufe1: 48600, stufe2: 55800, stufe3: 65300 },
+    altersstufeAbJahren: { stufe2: 6, stufe3: 12 }, // § 1612a Abs. 1 Satz 3 BGB
+    altersgrenzeOhneZusatzUnterJahren: 12, // § 1 Abs. 1 Nr. 1 UVG
+    altersgrenzeUnterJahren: 18, // § 1 Abs. 1a Satz 1 UVG
+    /**
+     * § 1 Abs. 1a Satz 1 Nr. 2 UVG, UVG-RL 1.7.4. Der Regierungsentwurf vom 18.11.2026
+     * will 105 % der Minijob-Grenze; nicht verkuendet, kein Inkrafttreten bekannt.
+     */
+    mindesteinkommenElternteilAb12Cent: 60000,
+    kindeseinkommenAbJahren: 15, // UVG-RL 2.5.1 Abs. 1
+    ausbildungspauschaleCent: 10000, // § 2 Abs. 4 Satz 2 Hs. 2 UVG
+    kindeseinkommenAnrechnungsquote: 0.5, // § 2 Abs. 4 Satz 3 UVG
+    mindestauszahlungCent: 500, // § 9 Abs. 3 Satz 3 UVG
+    tageJeMonat: 30, // UVG-RL 2.2.1
+  },
 };

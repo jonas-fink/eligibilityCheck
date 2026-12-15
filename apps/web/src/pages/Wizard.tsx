@@ -185,7 +185,9 @@ export function Wizard() {
               />
               {(person.rolle === 'kind'
                 ? (['kindergeld'] as const)
-                : (['unter3Stunden', 'schwanger', 'kindAusserhalb'] as const)
+                : person.rolle === 'partner'
+                  ? (['unter3Stunden', 'schwanger', 'kindAusserhalb', 'neuerPartner'] as const)
+                  : (['unter3Stunden', 'schwanger', 'kindAusserhalb'] as const)
               ).map((feld) => (
                 <label key={feld} className="bedienbar flex cursor-pointer items-center gap-3">
                   <input
@@ -232,7 +234,10 @@ export function Wizard() {
             {person.rolle === 'kind' && (
               <p className="feld-hinweis">{t('wizard.person.kindEinkommenHinweis')}</p>
             )}
-            {(['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const).map((feld) => {
+            {(person.rolle === 'kind'
+              ? (['bruttoMonatlich', 'nettoMonatlich', 'vermoegen', 'unterhaltErhalten'] as const)
+              : (['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const)
+            ).map((feld) => {
               const gewinn =
                 person.erwerbsstatusPrimaer === 'selbststaendig' && feld !== 'vermoegen';
               return (
@@ -246,7 +251,11 @@ export function Wizard() {
                    */
                   label={t(gewinn ? `wizard.selbststaendig.${feld}` : `wizard.felder.${feld}`)}
                   {...(gewinn ? { hinweis: t(`wizard.selbststaendig.${feld}Hinweis`) } : {})}
-                  wert={person[feld]}
+                  {...(feld === 'unterhaltErhalten'
+                    ? { hinweis: t('wizard.felder.unterhaltErhaltenHinweis') }
+                    : {})}
+                  // Session-Eintraege von vor dem Unterhaltsfeld haben es nicht
+                  wert={person[feld] ?? '0'}
                   onChange={(wert) => setzePerson(index, feld, wert)}
                   fehler={meldung(fehler[fehlerSchluessel(index, feld)])}
                   einheit={t('wizard.felder.euro')}

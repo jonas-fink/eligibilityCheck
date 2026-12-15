@@ -7,16 +7,29 @@ import {
   type HaushaltWire,
 } from '@eligibilitycheck/shared';
 import type { ModuleCalculation, SystemKey } from '@eligibilitycheck/shared';
+import { leiteHaushaltAb } from '@eligibilitycheck/shared';
+import { ladeKonstanten } from './constants/index.js';
 import type { Modulausgabe } from './modul.js';
 import {
+  ANRECHNUNGS_RULES,
+  berechneAusgaben,
   loeseVorrangAuf,
+  mitAnrechnung,
+  neueGrundsicherungFuerUvg,
+  ordneNachAnrechnung,
   pruefe,
   reichtSpanneBisNull,
+  validiereAnrechnungsRules,
   validierePrecedenceRules,
   type Ausgaben,
+  type EinkommensanrechnungsRule,
   type PrecedenceRule,
 } from './orchestrator.js';
 import { LEERER_REFERENZDATEN_PORT, type ReferenzdatenPort } from './ports/referenzdaten.js';
+import { buergergeldModul } from './rules/buergergeld.rules.js';
+import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
+import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
+import { wohngeldModul } from './rules/wohngeld.rules.js';
 
 /**
  * Rohe Eingabe im Wire-Format (Euro). Abgewandelte Haushalte in den Tests werden
@@ -608,3 +621,280 @@ describe('Kinderzuschlag im Gesamtablauf', () => {
     expect(kiz.eligible).toBe('nein');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Unterhaltsvorschuss als Einkommen des Kindes (orchestrator.md 6)
+// ---------------------------------------------------------------------------
+
+describe('Anrechnungsregeln (orchestrator.md 6)', () => {
+  const regel = (quelle: SystemKey, ziel: SystemKey): EinkommensanrechnungsRule => ({
+    id: `${quelle}-${ziel}`,
+    quelle,
+    ziel,
+    anteil: 1,
+    beschreibung: 'Test',
+  });
+
+  it('der Graph der Regeln ist azyklisch: UVG speist NG, KiZ und Wohngeld, haengt an keiner', () => {
+    expect(() => validiereAnrechnungsRules(ANRECHNUNGS_RULES)).not.toThrow();
+    expect(ANRECHNUNGS_RULES.map((r) => `${r.quelle}->${r.ziel}`).sort()).toEqual([
+      'unterhaltsvorschuss->buergergeld',
+      'unterhaltsvorschuss->kinderzuschlag',
+      'unterhaltsvorschuss->wohngeld',
+    ]);
+    // Den Prozentsatz wendet das Zielmodul an (KiZ 45 %), nie die Regel (Recherche F6 b)
+    expect(ANRECHNUNGS_RULES.every((r) => r.anteil === 1)).toBe(true);
+  });
+
+  it('ein Zyklus ist ein Startup-Fehler, keine stille Naeherung', () => {
+    expect(() =>
+      validiereAnrechnungsRules([
+        regel('unterhaltsvorschuss', 'buergergeld'),
+        regel('buergergeld', 'unterhaltsvorschuss'),
+      ]),
+    ).toThrow(/Zyklus: unterhaltsvorschuss -> buergergeld -> unterhaltsvorschuss/);
+  });
+
+  it('ordnet Quellen vor ihre Ziele, sonst bleibt die Reihenfolge', () => {
+    const module = [
+      { system: 'wohngeld' as const },
+      { system: 'buergergeld' as const },
+      { system: 'kinderzuschlag' as const },
+      { system: 'unterhaltsvorschuss' as const },
+    ];
+    expect(ordneNachAnrechnung(module, ANRECHNUNGS_RULES).map((m) => m.system)).toEqual([
+      'unterhaltsvorschuss',
+      'wohngeld',
+      'buergergeld',
+      'kinderzuschlag',
+    ]);
+  });
+
+  it('NG-Ergebnis fuer den UVG: streng, Grenzbereich und Datenluecke entscheiden nichts', () => {
+    expect(neueGrundsicherungFuerUvg(calc({ betragCent: 50000 }))).toBe('anspruch');
+    expect(neueGrundsicherungFuerUvg(calc({ betragCent: 0 }))).toBe('keinAnspruch');
+    expect(neueGrundsicherungFuerUvg(calc({ betragCent: 0, imGrenzbereich: true }))).toBe('unklar');
+    expect(neueGrundsicherungFuerUvg(calc({ betragCent: 0, datenluecken: ['x'] }))).toBe('unklar');
+    expect(neueGrundsicherungFuerUvg(undefined)).toBe('unklar');
+  });
+});
+
+/** Ein Haushalt der UVG-Recherche im Wire-Format: Elternteil angestellt, Kinder schulisch. */
+function uvgHaushalt(o: {
+  bruttoEuro: string;
+  nettoEuro: string;
+  kindGeburtsdatum: string;
+  warmEuro: string;
+  vermoegenEuro?: string;
+}): HaushaltEingabe {
+  const elternteil = eingabeWire.mitglieder[0]!;
+  return HaushaltEingabeSchema.parse({
+    ...eingabeWire,
+    pruefungsStichtag: '2026-09-01',
+    mitglieder: [
+      {
+        ...elternteil,
+        einkommen: {
+          bruttoMonatlichCent: o.bruttoEuro,
+          nettoMonatlichCent: o.nettoEuro,
+          arten: { ...elternteil.einkommen.arten, erwerbstaetigkeitCent: o.bruttoEuro },
+        },
+        vermoegenCent: o.vermoegenEuro ?? '0',
+      },
+      {
+        ...elternteil,
+        id: 'k1',
+        geburtsdatum: o.kindGeburtsdatum,
+        istHauptantragsteller: false,
+        istKind: true,
+        erwerbsstatusPrimaer: 'schulisch' as const,
+        isEmployed: false,
+        einkommen: {
+          bruttoMonatlichCent: '0',
+          nettoMonatlichCent: '0',
+          arten: { ...elternteil.einkommen.arten, erwerbstaetigkeitCent: '0' },
+        },
+        vermoegenCent: '0',
+        kindergeldWirdBezogen: true,
+      },
+    ],
+    wohnsituation: {
+      ...eingabeWire.wohnsituation,
+      kaltmieteCent: o.warmEuro,
+      nebenkostenCent: '0',
+      heizkostenCent: '0',
+    },
+  });
+}
+
+function rohesModul(
+  modul: typeof wohngeldModul,
+  h: HaushaltEingabe,
+  answers: Record<string, unknown> = {},
+  port: ReferenzdatenPort = LEERER_REFERENZDATEN_PORT,
+) {
+  return modul.berechne({
+    haushalt: leiteHaushaltAb(h),
+    konstanten: ladeKonstanten('2026-01'),
+    referenzdaten: port,
+    systemSpecificAnswers: answers,
+  }).berechnung;
+}
+
+describe('Unterhaltsvorschuss im Gesamtablauf', () => {
+  /** TV 5 der UVG-Recherche: alleinerziehend, Kind 7, 700 Euro warm, 1.400/1.100 Erwerb */
+  const tv5 = (vermoegenEuro?: string) =>
+    uvgHaushalt({
+      bruttoEuro: '1400',
+      nettoEuro: '1100',
+      kindGeburtsdatum: '2019-03-01',
+      warmEuro: '700',
+      ...(vermoegenEuro ? { vermoegenEuro } : {}),
+    });
+
+  it('TV 5: UVG 299 Euro senkt den Kinderzuschlag von 297 auf 162 Euro', () => {
+    /*
+     * 20.000 Euro Vermoegen schliessen die NG aus (Freibetrag 10.000 + 5.000, § 12 SGB II),
+     * nicht den KiZ (40.000 + 15.000): So bleibt der KiZ ohne Vorrangfrage sichtbar.
+     * UVG: 55800 − 25900 = 29900. KiZ: Anrechnung 0,45 * 29900 = 13455; Kind deckt Bedarf?
+     * 13455 + 25900 = 39355 < 39000 + 35000 = 74000, nein; Einzel-KiZ 29700 − 13455 = 16245.
+     * Eltern: E = 110000 − 36800 = 73200 < G = 56300 + 6756 + 0,77 * 70000 = 116956 -> keine
+     * Minderung. 16245 -> § 11 Abs. 2 BKGG 16200. Ohne UVG: 29700.
+     */
+    const h = tv5('20000');
+    const ergebnisse = pruefe({
+      haushalt: h,
+      interessierendeSysteme: ['unterhaltsvorschuss'],
+      referenzdaten: LEERER_REFERENZDATEN_PORT,
+      rechtsstandVersion: '2026-01',
+    });
+    const uvg = ergebnisse.find((e) => e.system === 'unterhaltsvorschuss')!;
+    const kiz = ergebnisse.find((e) => e.system === 'kinderzuschlag')!;
+    expect(uvg.eligible).toBe('ja');
+    expect(uvg.geschaetzterBetragCent).toBe(29900);
+    expect(kiz.eligible).toBe('ja');
+    expect(kiz.geschaetzterBetragCent).toBe(16200);
+    expect(rohesModul(kinderzuschlagModul, h).betragCent).toBe(29700);
+  });
+
+  it('TV 5: beim Wohngeld zaehlt der UVG voll als Einkommen des Kindes (+299 Euro Y)', () => {
+    /*
+     * Jahreseinkommen des Kindes 12 * 29900 = 358800, § 16-Satz des Schulkindes 0 %,
+     * kein § 17 Nr. 4 (kein Erwerb) -> Y steigt um 358800 / 12 = 29900 Cent im Monat.
+     */
+    const h = tv5('20000');
+    const answers = { wohngeld: { gemeindeschluessel: '01002000' } };
+    const { ausgaben } = berechneAusgaben({
+      haushalt: h,
+      interessierendeSysteme: ['wohngeld'],
+      systemSpecificAnswers: answers,
+      referenzdaten: fakeReferenzdaten,
+      rechtsstandVersion: '2026-01',
+    });
+    const mit = ausgaben.wohngeld!.berechnung;
+    const ohne = rohesModul(wohngeldModul, h, answers, fakeReferenzdaten);
+    expect(mit.anrechenbaresEinkommenCent! - ohne.anrechenbaresEinkommenCent!).toBe(29900);
+    expect(ohne.betragCent).toBeGreaterThan(0);
+    expect(mit.betragCent).toBeLessThan(ohne.betragCent);
+  });
+
+  it('TV 5 ohne Vermoegen: die Luecke der NG sinkt um den UVG von 729,56 auf 430,56 Euro', () => {
+    /*
+     * Bedarf 70000 + 56300 + 6756 (12 % Mehrbedarf, ein Kind 7) + 39000 = 172056.
+     * Mutter 110000 − 36800 = 73200. Kind mit UVG: 29900, Restbedarf 39000 + 35000 − 29900
+     * = 44100 >= Kindergeld 25900. Einkommen 129000 -> Luecke 43056.
+     * Ohne UVG: 73200 + 25900 = 99100 -> Luecke 72956.
+     * KiZ 16200 deckt 43056 nicht: KiZ tritt zurueck, die NG bleibt (§ 6a BKGG).
+     */
+    const h = tv5();
+    const { ausgaben } = berechneAusgaben({
+      haushalt: h,
+      interessierendeSysteme: ['buergergeld'],
+      referenzdaten: LEERER_REFERENZDATEN_PORT,
+      rechtsstandVersion: '2026-01',
+    });
+    expect(ausgaben.buergergeld!.berechnung.betragCent).toBe(43056);
+    expect(rohesModul(buergergeldModul, h).betragCent).toBe(72956);
+    // UVG unter 12 haengt nicht an der NG
+    expect(ausgaben.unterhaltsvorschuss!.berechnung.betragCent).toBe(29900);
+  });
+
+  describe('§ 1 Abs. 1a UVG — zwei Laeufe (orchestrator.md 6.2)', () => {
+    /** TV 2b: Kind 14, Elternteil Minijob 550 Euro brutto = netto, 700 Euro warm */
+    const tv2b = (vermoegenEuro?: string) =>
+      uvgHaushalt({
+        bruttoEuro: '550',
+        nettoEuro: '550',
+        kindGeburtsdatum: '2012-03-01',
+        warmEuro: '700',
+        ...(vermoegenEuro ? { vermoegenEuro } : {}),
+      });
+
+    it('TV 2b: NG greift -> kein UVG fuer das Kind, NG neu ohne UVG (Luecke 1.185,56 Euro)', () => {
+      /*
+       * Erster Lauf mit UVG 39400: § 11b 10000 + 8400 + 900 = 19300, Elternteil 35700;
+       * Mehrbedarf 12 % * 56300 = 6756; Bedarf 56300 + 6756 + 47100 + 70000 = 180156;
+       * Kind 39400 + Kindergeld 25900 (Restbedarf 42700) -> Luecke 180156 − 35700 − 65300
+       * = 79156. KiZ: 55000 < 60000 -> nein; Wohngeld ohne Mietstufe -> nicht pruefbar.
+       * NG anspruchsberechtigt -> Zugang 'nein', zweiter Lauf ohne UVG:
+       * 180156 − 35700 − 25900 = 118556.
+       */
+      const h = tv2b();
+      const k = ladeKonstanten('2026-01');
+      const roh = leiteHaushaltAb(h);
+      const vorlaeufig = unterhaltsvorschussModul.berechne({
+        haushalt: roh,
+        konstanten: k,
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        systemSpecificAnswers: {},
+      });
+      const ersterLauf = buergergeldModul.berechne({
+        haushalt: mitAnrechnung(roh, 'buergergeld', { unterhaltsvorschuss: vorlaeufig }),
+        konstanten: k,
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        systemSpecificAnswers: {},
+      });
+      expect(ersterLauf.berechnung.betragCent).toBe(79156);
+
+      const eingabe = {
+        haushalt: h,
+        interessierendeSysteme: ['unterhaltsvorschuss'] as SystemKey[],
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        rechtsstandVersion: '2026-01',
+      };
+      const { ausgaben } = berechneAusgaben(eingabe);
+      expect(ausgaben.buergergeld!.berechnung.betragCent).toBe(118556);
+      expect(ausgaben.unterhaltsvorschuss!.berechnung.betragCent).toBe(0);
+
+      const uvg = pruefe(eingabe).find((e) => e.system === 'unterhaltsvorschuss')!;
+      expect(uvg.eligible).toBe('nein');
+      expect(uvg.begruendung.nichtErfuellteKriterien.join(' ')).toMatch(/Bescheid des Jobcenters/);
+    });
+
+    it('Haushalt ohne NG (Vermoegen), Elternteil unter 600 Euro: UVG ueber Alternative A', () => {
+      // 20.000 Euro > NG-Freibetrag 10.000 + 5.000 -> NG nein -> das Kind bezieht keine NG
+      const ergebnisse = pruefe({
+        haushalt: tv2b('20000'),
+        interessierendeSysteme: ['unterhaltsvorschuss'],
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        rechtsstandVersion: '2026-01',
+      });
+      const uvg = ergebnisse.find((e) => e.system === 'unterhaltsvorschuss')!;
+      expect(ergebnisse.find((e) => e.system === 'buergergeld')!.eligible).toBe('nein');
+      expect(uvg.eligible).toBe('ja');
+      expect(uvg.geschaetzterBetragCent).toBe(39400);
+    });
+  });
+});
+
+function calc(teil: Partial<ModuleCalculation>): ModuleCalculation {
+  return {
+    system: 'buergergeld',
+    berechnungsart: 'bedarfsdeckung',
+    voraussetzungenErfuellt: true,
+    betragCent: 0,
+    imGrenzbereich: false,
+    datenluecken: [],
+    ...teil,
+  };
+}

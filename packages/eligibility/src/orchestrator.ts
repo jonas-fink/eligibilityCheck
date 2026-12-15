@@ -2,31 +2,35 @@ import {
   leiteHaushaltAb,
   zuBerechnendeSysteme,
   type EligibilityResult,
+  type Haushalt,
   type HaushaltEingabe,
   type ModuleCalculation,
   type NachrangigGrund,
   type SystemKey,
 } from '@eligibilitycheck/shared';
-import { ladeKonstanten, type Unschaerfe } from './constants/index.js';
+import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/index.js';
 import { berechneSpanne, toResult } from './ergebnis.js';
-import type { Modulausgabe, Regelmodul } from './modul.js';
+import type { Modulausgabe, NeueGrundsicherungFuerUvg, Regelmodul } from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
+import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
 import { wohngeldModul } from './rules/wohngeld.rules.js';
 
 /**
  * Der Orchestrator (docs/orchestrator.md).
  *
- * Er ruft die registrierten Module, loest danach Vorrang und Ausschluss
- * zwischen ihnen auf und bildet erst dann die Report-Eintraege. Nur hier wird
- * `toResult` aufgerufen: Ein Rule-Modul darf die Vorrangfelder nie selbst
- * setzen (SPEC.md 6.3.1).
- *
- * Stand Modul 4: Die Anrechnungsregeln (orchestrator.md 6) fehlen noch — es gibt
- * kein Modul, das als Einkommen eines anderen zaehlt (Unterhaltsvorschuss).
+ * Er ruft die registrierten Module — Quellen einer Anrechnungsregel vor ihren Zielen
+ * (orchestrator.md 6) —, loest danach Vorrang und Ausschluss zwischen ihnen auf und
+ * bildet erst dann die Report-Eintraege. Nur hier wird `toResult` aufgerufen: Ein
+ * Rule-Modul darf die Vorrangfelder nie selbst setzen (SPEC.md 6.3.1).
  */
-const MODULE: readonly Regelmodul[] = [wohngeldModul, buergergeldModul, kinderzuschlagModul];
+const MODULE: readonly Regelmodul[] = [
+  wohngeldModul,
+  buergergeldModul,
+  kinderzuschlagModul,
+  unterhaltsvorschussModul,
+];
 
 export interface PruefungsEingabe {
   readonly haushalt: HaushaltEingabe;
@@ -38,6 +42,18 @@ export interface PruefungsEingabe {
 }
 
 export function pruefe(eingabe: PruefungsEingabe): EligibilityResult[] {
+  const { module, ausgaben, konstanten } = berechneAusgaben(eingabe);
+  return module.map((modul) =>
+    toResult(modul, ausgaben[modul.system]!, konstanten.version, modul.unschaerfe?.(konstanten)),
+  );
+}
+
+/** Die Modulausgaben nach Anrechnung und Vorrang — `pruefe` ohne den Schritt zum Report. */
+export function berechneAusgaben(eingabe: PruefungsEingabe): {
+  module: readonly Regelmodul[];
+  ausgaben: Ausgaben;
+  konstanten: Konstanten;
+} {
   const konstanten = ladeKonstanten(eingabe.rechtsstandVersion);
   const haushalt = leiteHaushaltAb(eingabe.haushalt);
 
@@ -46,35 +62,189 @@ export function pruefe(eingabe: PruefungsEingabe): EligibilityResult[] {
   // Neue-Grundsicherung-Anspruchs nicht moeglich.
   const zuRechnen = new Set(zuBerechnendeSysteme(eingabe.interessierendeSysteme));
   const module = MODULE.filter((modul) => zuRechnen.has(modul.system));
+  const reihenfolge = ordneNachAnrechnung(module, ANRECHNUNGS_RULES);
 
-  const ausgaben: Ausgaben = {};
-  for (const modul of module) {
-    ausgaben[modul.system] = modul.berechne({
-      haushalt,
-      konstanten,
-      referenzdaten: eingabe.referenzdaten,
-      systemSpecificAnswers: eingabe.systemSpecificAnswers ?? {},
-    });
+  const durchlauf = (neueGrundsicherungFuerUvg?: NeueGrundsicherungFuerUvg): Ausgaben => {
+    const ausgaben: Ausgaben = {};
+    for (const modul of reihenfolge) {
+      ausgaben[modul.system] = modul.berechne({
+        // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
+        haushalt: mitAnrechnung(haushalt, modul.system, ausgaben, ANRECHNUNGS_RULES),
+        konstanten,
+        referenzdaten: eingabe.referenzdaten,
+        systemSpecificAnswers: eingabe.systemSpecificAnswers ?? {},
+        ...(neueGrundsicherungFuerUvg ? { neueGrundsicherungFuerUvg } : {}),
+      });
+    }
+
+    // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
+    // das Ergebnis Grenzbereich — und ein Grenzbereich schliesst nie ein anderes
+    // System aus (orchestrator.md 3, 4.3). Deshalb VOR der Vorrangpruefung.
+    for (const modul of module) {
+      const ausgabe = ausgaben[modul.system]!;
+      if (reichtSpanneBisNull(ausgabe.berechnung, modul.unschaerfe?.(konstanten))) {
+        ausgaben[modul.system] = {
+          ...ausgabe,
+          berechnung: { ...ausgabe.berechnung, imGrenzbereich: true },
+        };
+      }
+    }
+
+    loeseVorrangAuf(ausgaben);
+    return ausgaben;
+  };
+
+  const erster = durchlauf();
+  // orchestrator.md 6.2 — § 1 Abs. 1a UVG: Haengt der Zugang eines Kindes ab 12 am
+  // NG-Bezug, entscheidet das NG-Ergebnis des ersten Laufs. Genau ein zweiter Lauf, keine
+  // Iteration: Die Entscheidung ist monoton (wer mit UVG hilfebeduerftig ist, ist es ohne
+  // erst recht), und die HOEHE des UVG haengt an keiner anderen Leistung.
+  const ausgaben = erster.unterhaltsvorschuss?.zugangHaengtAnNeuerGrundsicherung
+    ? durchlauf(neueGrundsicherungFuerUvg(erster.buergergeld?.berechnung))
+    : erster;
+  return { module, ausgaben, konstanten };
+}
+
+// ---------------------------------------------------------------------------
+// Leistung als Einkommen einer anderen Leistung (docs/orchestrator.md 6)
+// ---------------------------------------------------------------------------
+
+/** orchestrator.md 6 — eine Kante im Anrechnungsgraphen */
+export interface EinkommensanrechnungsRule {
+  readonly id: string;
+  /** Leistung, die als Einkommen zaehlt; ihre `teilbetraege` je `personId` */
+  readonly quelle: SystemKey;
+  /** Leistung, deren Berechnung sie beeinflusst */
+  readonly ziel: SystemKey;
+  /**
+   * 1.0 = volle Anrechnung. Einen Prozentsatz, den das Zielmodul selbst anwendet (KiZ:
+   * 45 % des Kindeseinkommens), traegt die Regel NICHT noch einmal (Recherche F6 b).
+   */
+  readonly anteil: number;
+  /** Gesetzesverweis */
+  readonly beschreibung: string;
+}
+
+/**
+ * Der Betrag wird als Einkommen der Person (`personId`) uebergeben, nicht des Haushalts:
+ * KiZ und NG rechnen je Kind, Wohngeld je Mitglied (§ 16 WoGG). Er landet beim Kind auf
+ * `einkommen.arten.sonstigeCent` und im Brutto und Netto — so sehen ihn alle drei Module
+ * ohne eigene Schnittstelle: als volle Einnahme ohne Erwerbsfreibetrag (§ 11b SGB II,
+ * § 17 Nr. 4 WoGG), beim KiZ als anderes Einkommen des Kindes (§ 6a Abs. 3 BKGG).
+ */
+export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
+  {
+    id: 'uvg-als-einkommen-wohngeld',
+    quelle: 'unterhaltsvorschuss',
+    ziel: 'wohngeld',
+    anteil: 1,
+    beschreibung:
+      '§ 14 Abs. 2 Nr. 21 WoGG (ab 2027 Nr. 15 n.F.) — Einkommen des Kindes, § 16-Abzugssatz des Kindes',
+  },
+  {
+    id: 'uvg-als-einkommen-kinderzuschlag',
+    quelle: 'unterhaltsvorschuss',
+    ziel: 'kinderzuschlag',
+    anteil: 1,
+    beschreibung:
+      '§ 6a Abs. 3 Satz 1 BKGG, DA-KiZ C.2.2.1 — Einkommen des Kindes; die 45 % rechnet das KiZ-Modul',
+  },
+  {
+    id: 'uvg-als-einkommen-neue-grundsicherung',
+    quelle: 'unterhaltsvorschuss',
+    ziel: 'buergergeld',
+    anteil: 1,
+    beschreibung: '§ 11 Abs. 1 SGB II, FW Rz. 11.44 — Einkommen des Kindes, ohne Absetzbetraege',
+  },
+];
+
+/**
+ * orchestrator.md 6 — topologische Ordnung der Module: Quellen vor Zielen, sonst die
+ * Reihenfolge von `module`. Ein Zyklus wirft — beim Laden geprueft, nicht approximiert.
+ * Kanten zu Modulen ausserhalb von `module` zaehlen fuer den Zyklus mit.
+ */
+export function ordneNachAnrechnung<T extends { readonly system: SystemKey }>(
+  module: readonly T[],
+  regeln: readonly EinkommensanrechnungsRule[],
+): T[] {
+  validiereAnrechnungsRules(regeln);
+  const geordnet: T[] = [];
+  const offen = [...module];
+  while (offen.length > 0) {
+    const index = offen.findIndex(
+      (kandidat) =>
+        !regeln.some((r) => r.ziel === kandidat.system && offen.some((o) => o.system === r.quelle)),
+    );
+    geordnet.push(offen.splice(index, 1)[0]!);
   }
+  return geordnet;
+}
 
-  // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
-  // das Ergebnis Grenzbereich — und ein Grenzbereich schliesst nie ein anderes
-  // System aus (orchestrator.md 3, 4.3). Deshalb VOR der Vorrangpruefung.
-  for (const modul of module) {
-    const ausgabe = ausgaben[modul.system]!;
-    if (reichtSpanneBisNull(ausgabe.berechnung, modul.unschaerfe?.(konstanten))) {
-      ausgaben[modul.system] = {
-        ...ausgabe,
-        berechnung: { ...ausgabe.berechnung, imGrenzbereich: true },
-      };
+/** Analog zu validierePrecedenceRules(): ein Zyklus ist ein Startup-Fehler (orchestrator.md 6). */
+export function validiereAnrechnungsRules(regeln: readonly EinkommensanrechnungsRule[]): void {
+  const besucht = new Set<SystemKey>();
+  const aufPfad = new Set<SystemKey>();
+  const besuche = (system: SystemKey, pfad: readonly SystemKey[]): void => {
+    if (aufPfad.has(system)) {
+      throw new Error(
+        `Anrechnungsregeln enthalten einen Zyklus: ${[...pfad, system].join(' -> ')}`,
+      );
+    }
+    if (besucht.has(system)) return;
+    aufPfad.add(system);
+    for (const regel of regeln.filter((r) => r.quelle === system)) {
+      besuche(regel.ziel, [...pfad, system]);
+    }
+    aufPfad.delete(system);
+    besucht.add(system);
+  };
+  for (const regel of regeln) besuche(regel.quelle, []);
+}
+// Beim Laden des Moduls, nicht erst im Test
+validiereAnrechnungsRules(ANRECHNUNGS_RULES);
+
+/** Der Haushalt, wie ihn das Zielmodul sieht: Quell-Leistungen beim jeweiligen Mitglied. */
+export function mitAnrechnung(
+  haushalt: Haushalt,
+  ziel: SystemKey,
+  ausgaben: Ausgaben,
+  regeln: readonly EinkommensanrechnungsRule[] = ANRECHNUNGS_RULES,
+): Haushalt {
+  const zusaetzlich = new Map<string, number>();
+  for (const regel of regeln.filter((r) => r.ziel === ziel)) {
+    for (const teil of ausgaben[regel.quelle]?.berechnung.teilbetraege ?? []) {
+      const cent = Math.round(teil.betragCent * regel.anteil);
+      zusaetzlich.set(teil.personId, (zusaetzlich.get(teil.personId) ?? 0) + cent);
     }
   }
+  if ([...zusaetzlich.values()].every((cent) => cent === 0)) return haushalt;
+  return leiteHaushaltAb({
+    ...haushalt,
+    mitglieder: haushalt.mitglieder.map((m) => {
+      const cent = zusaetzlich.get(m.id) ?? 0;
+      if (cent === 0) return m;
+      const e = m.einkommen;
+      return {
+        ...m,
+        einkommen: {
+          bruttoMonatlichCent: e.bruttoMonatlichCent + cent,
+          nettoMonatlichCent: e.nettoMonatlichCent + cent,
+          arten: { ...e.arten, sonstigeCent: e.arten.sonstigeCent + cent },
+        },
+      };
+    }),
+  });
+}
 
-  loeseVorrangAuf(ausgaben);
-
-  return module.map((modul) =>
-    toResult(modul, ausgaben[modul.system]!, konstanten.version, modul.unschaerfe?.(konstanten)),
-  );
+/**
+ * orchestrator.md 6.2 — was der UVG im zweiten Lauf vom NG-Ergebnis erfaehrt. Streng wie
+ * `istAnspruchsberechtigt`: Grenzbereich oder Datenluecke entscheiden nichts ('unklar').
+ * Ist die NG durch KiZ und Wohngeld vermieden (§ 6a BKGG), bezieht das Kind keine NG.
+ */
+export function neueGrundsicherungFuerUvg(ng?: ModuleCalculation): NeueGrundsicherungFuerUvg {
+  if (!ng || ng.datenluecken.length > 0) return 'unklar';
+  if (istAnspruchsberechtigt(ng)) return 'anspruch';
+  return ng.imGrenzbereich ? 'unklar' : 'keinAnspruch';
 }
 
 // ---------------------------------------------------------------------------

@@ -21,7 +21,19 @@ export interface Berechnungseingabe {
   readonly referenzdaten: ReferenzdatenPort;
   /** die Antworten aus Wizard-Schritt 3, je System; ungeparst (SPEC.md 6.2.1) */
   readonly systemSpecificAnswers: Readonly<Record<string, unknown>>;
+  /**
+   * Nur Unterhaltsvorschuss, zweiter Lauf (orchestrator.md 6.2): das Ergebnis der Neuen
+   * Grundsicherung aus dem ersten Lauf. Fehlt es, rechnet das Modul Kinder ab 12, deren
+   * Zugang nach § 1 Abs. 1a Nr. 1 UVG daran haengt, vorlaeufig mit.
+   */
+  readonly neueGrundsicherungFuerUvg?: NeueGrundsicherungFuerUvg;
 }
+
+/**
+ * § 1 Abs. 1a Satz 1 Nr. 1 UVG — bezieht das Kind Leistungen nach dem SGB II?
+ * 'unklar', wenn die Neue Grundsicherung nur im Grenzbereich liegt oder nicht pruefbar ist.
+ */
+export type NeueGrundsicherungFuerUvg = 'anspruch' | 'keinAnspruch' | 'unklar';
 
 /**
  * Die Begruendung ist Text fuer den Report, kein Rechenergebnis — deshalb liegt
@@ -52,6 +64,11 @@ export interface Modulausgabe {
   readonly begruendung: Begruendung;
   /** nur Kinderzuschlag */
   readonly erweiterterZugang?: ErweiterterZugang;
+  /**
+   * nur Unterhaltsvorschuss: Mindestens ein Kind ab 12 erfuellt weder Alternative B1 noch
+   * C des § 1 Abs. 1a UVG; ueber seinen Zugang entscheidet das NG-Ergebnis (orchestrator.md 6.2).
+   */
+  readonly zugangHaengtAnNeuerGrundsicherung?: boolean;
 }
 
 /**

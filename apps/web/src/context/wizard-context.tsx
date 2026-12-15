@@ -47,6 +47,16 @@ export interface PersonEingaben {
   schwanger: boolean;
   /** § 11b Abs. 3 SGB II — minderjähriges Kind außerhalb des Haushalts */
   kindAusserhalb: boolean;
+  /**
+   * Nur bei Kindern — Unterhalt, den der andere Elternteil regelmäßig zahlt (Euro, Rohtext).
+   * Grundlage des Unterhaltsvorschusses (§ 2 Abs. 3 UVG); 0 bei keinem oder unregelmäßigem.
+   */
+  unterhaltErhalten: string;
+  /**
+   * Nur beim Partner — § 1 Abs. 1 Nr. 2, Abs. 3 UVG: weder mit dir verheiratet noch der
+   * andere Elternteil deiner Kinder. Ohne Häkchen gibt es keinen Unterhaltsvorschuss.
+   */
+  neuerPartner: boolean;
 }
 
 export type PersonFeld = Exclude<keyof PersonEingaben, 'id' | 'rolle'>;
@@ -90,6 +100,9 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
     unter3Stunden: false,
     schwanger: false,
     kindAusserhalb: false,
+    // Für alle Personen gesetzt, damit die Weiter-Sperre nicht an Erwachsenen hängt
+    unterhaltErhalten: '0',
+    neuerPartner: false,
   };
 }
 

@@ -159,8 +159,9 @@ describe('Wizard bis zum Report', () => {
 
     // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
     expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Unterhaltsvorschuss' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(5);
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(4);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
@@ -363,7 +364,21 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
     await nutzer.type(karte('Kind 1').getByLabelText('Geburtsdatum'), '2020-03-03');
     expect(karte('Kind 1').getByLabelText(/Kindergeld/)).toBeChecked();
+    // Unterhaltsvorschuss: neuer Partner, weder Ehegatte noch anderer Elternteil
+    const neuerPartner = karte('Deine Partnerin oder dein Partner').getByLabelText(
+      /nicht mit dir verheiratet/,
+    );
+    expect(neuerPartner).not.toBeChecked();
+    await nutzer.click(neuerPartner);
+    expect(karte('Du').queryByLabelText(/nicht mit dir verheiratet/)).toBeNull();
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Unterhalt vom anderen Elternteil nur auf der Kinderkarte, Standard 0
+    const unterhalt = karte('Kind 1').getByLabelText('Unterhalt vom anderen Elternteil im Monat');
+    expect(unterhalt).toHaveValue('0');
+    expect(karte('Du').queryByLabelText('Unterhalt vom anderen Elternteil im Monat')).toBeNull();
+    await nutzer.clear(unterhalt);
+    await nutzer.type(unterhalt, '120');
 
     // Kinder starten mit 0 Euro — ohne Eingabe vollständig
     await nutzer.type(karte('Du').getByLabelText('Bruttoeinkommen im Monat'), '1400');
@@ -396,7 +411,10 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
 
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
-    const { haushalt } = fuehrePruefungDurch.mock.calls[0]![0];
+    const { haushalt, systemSpecificAnswers } = fuehrePruefungDurch.mock.calls[0]![0];
+    expect(systemSpecificAnswers?.['unterhaltsvorschuss']).toEqual({
+      partnerWederEhegatteNochElternteil: true,
+    });
     const geparst = HaushaltEingabeSchema.parse(haushalt);
     expect(
       geparst.mitglieder.map((m) => [
@@ -411,6 +429,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     ]);
     expect(geparst.mitglieder[1]?.einkommen.nettoMonatlichCent).toBe(45000);
     expect(geparst.mitglieder[2]?.kindergeldWirdBezogen).toBe(true);
+    expect(geparst.mitglieder[2]?.unterhaltErhaltenCent).toBe(12000);
     expect(geparst.mitglieder[0]?.kindergeldWirdBezogen).toBeUndefined();
   });
 

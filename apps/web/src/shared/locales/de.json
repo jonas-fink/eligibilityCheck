@@ -30,6 +30,8 @@
       "bruttoMonatlich": "Bruttoeinkommen im Monat",
       "nettoMonatlich": "Nettoeinkommen im Monat",
       "vermoegen": "Ersparnisse insgesamt",
+      "unterhaltErhalten": "Unterhalt vom anderen Elternteil im Monat",
+      "unterhaltErhaltenHinweis": "Was der andere Elternteil regelmäßig für dieses Kind zahlt. Kommt nichts oder nur unregelmäßig etwas, bleibt es bei 0.",
       "plz": "Postleitzahl",
       "wohnort": "Wohnort",
       "bundesland": "Bundesland",
@@ -72,6 +74,7 @@
       "unter3Stunden": "Kann wegen Krankheit oder Behinderung auf absehbare Zeit weniger als 3 Stunden am Tag arbeiten",
       "schwanger": "Ist schwanger, ab der 13. Woche",
       "kindAusserhalb": "Hat ein minderjähriges Kind, das nicht in diesem Haushalt lebt",
+      "neuerPartner": "Ist nicht mit dir verheiratet und nicht der andere Elternteil deiner Kinder",
       "kindEinkommenHinweis": "Nur eigenes Einkommen des Kindes, etwa aus einer Ausbildung oder einem Minijob. Kindergeld gehört nicht hierher."
     },
     "selbststaendig": {

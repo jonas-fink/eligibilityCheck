@@ -14,7 +14,8 @@ import type { Konstanten } from './typen.js';
  *
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
- * wohngeld.vermoegensgrenze. Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
+ * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
+ * verkuendet). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
  *
@@ -406,5 +407,29 @@ export const set202701: Konstanten = {
       ehepaarCent: 618000,
       kindCent: 124800,
     },
+  },
+  // ---------------------------------------------------------------------------
+  // Unterhaltsvorschuss (UVG) — docs/module-specs/unterhaltsvorschuss-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  unterhaltsvorschuss: {
+    /**
+     * § 1 MinUhV i.d.F. der 8. AendV vom 14.12.2026 (BGBl. 2026 I Nr. 376, verkuendet,
+     * in Kraft 01.01.2027): 497 / 571 / 669 Euro. Kein eigener Vorbehalt — der Zahlbetrag
+     * folgt ueber das Kindergeld dem Vorbehalt Einkommensteuerreformgesetz 2027.
+     */
+    mindestunterhaltCent: { stufe1: 49700, stufe2: 57100, stufe3: 66900 },
+    altersstufeAbJahren: { stufe2: 6, stufe3: 12 }, // § 1612a Abs. 1 Satz 3 BGB
+    altersgrenzeOhneZusatzUnterJahren: 12, // § 1 Abs. 1 Nr. 1 UVG
+    altersgrenzeUnterJahren: 18, // § 1 Abs. 1a Satz 1 UVG
+    /**
+     * § 1 Abs. 1a Satz 1 Nr. 2 UVG, UVG-RL 1.7.4. Der Regierungsentwurf vom 18.11.2026
+     * will 105 % der Minijob-Grenze; nicht verkuendet, kein Inkrafttreten bekannt.
+     */
+    mindesteinkommenElternteilAb12Cent: 60000,
+    kindeseinkommenAbJahren: 15, // UVG-RL 2.5.1 Abs. 1
+    ausbildungspauschaleCent: 10000, // § 2 Abs. 4 Satz 2 Hs. 2 UVG
+    kindeseinkommenAnrechnungsquote: 0.5, // § 2 Abs. 4 Satz 3 UVG
+    mindestauszahlungCent: 500, // § 9 Abs. 3 Satz 3 UVG
+    tageJeMonat: 30, // UVG-RL 2.2.1
   },
 };

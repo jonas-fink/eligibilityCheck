@@ -14,12 +14,15 @@ export type {
   Berechnungseingabe,
   ErweiterterZugang,
   Modulausgabe,
+  NeueGrundsicherungFuerUvg,
   Regelmodul,
 } from './modul.js';
 export {
+  ANRECHNUNGS_RULES,
   istAnspruchsberechtigt,
   PRECEDENCE_RULES,
   pruefe,
+  type EinkommensanrechnungsRule,
   type PrecedenceRule,
   type PruefungsEingabe,
 } from './orchestrator.js';
@@ -31,4 +34,5 @@ export {
 } from './ports/referenzdaten.js';
 export { buergergeldModul } from './rules/buergergeld.rules.js';
 export { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
+export { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
 export { wohngeldModul } from './rules/wohngeld.rules.js';

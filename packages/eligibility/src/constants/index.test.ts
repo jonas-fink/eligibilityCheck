@@ -45,6 +45,16 @@ describe('Konstanten-Sets', () => {
     expect(neu.buergergeld).toEqual(alt.buergergeld);
     // § 6a BKGG 2027 unveraendert; Hoechstbetrag 297 Euro nur als Untergrenze (Vorbehalt)
     expect(neu.kinderzuschlag).toEqual(alt.kinderzuschlag);
+    // UVG: nur der Mindestunterhalt (8. MinUhV-AendV, BGBl. 2026 I Nr. 376)
+    expect({ ...neu.unterhaltsvorschuss, mindestunterhaltCent: null }).toEqual({
+      ...alt.unterhaltsvorschuss,
+      mindestunterhaltCent: null,
+    });
+    expect(neu.unterhaltsvorschuss.mindestunterhaltCent).toEqual({
+      stufe1: 49700,
+      stufe2: 57100,
+      stufe3: 66900,
+    });
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
     expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
   });

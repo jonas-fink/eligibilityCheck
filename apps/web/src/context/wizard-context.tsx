@@ -37,6 +37,16 @@ export interface PersonEingaben {
   vermoegen: string;
   /** nur bei Kindern (SPEC.md 6.2.5) */
   kindergeld: boolean;
+  /*
+   * Nur bei Erwachsenen — die Zusatzfragen der Neuen Grundsicherung
+   * (buergergeld.md 2). Der Regelfall ist jeweils "nein".
+   */
+  /** § 8 SGB II — weniger als 3 Stunden täglich erwerbsfähig */
+  unter3Stunden: boolean;
+  /** § 21 Abs. 2 SGB II — schwanger nach der 12. Woche */
+  schwanger: boolean;
+  /** § 11b Abs. 3 SGB II — minderjähriges Kind außerhalb des Haushalts */
+  kindAusserhalb: boolean;
 }
 
 export type PersonFeld = Exclude<keyof PersonEingaben, 'id' | 'rolle'>;
@@ -77,6 +87,9 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
     nettoMonatlich: kind ? '0' : '',
     vermoegen: '0',
     kindergeld: kind,
+    unter3Stunden: false,
+    schwanger: false,
+    kindAusserhalb: false,
   };
 }
 

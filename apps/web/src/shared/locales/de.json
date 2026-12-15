@@ -69,6 +69,9 @@
       "kindHinzufuegen": "Kind hinzufügen",
       "entfernen": "{{wer}} entfernen",
       "kindergeld": "Für dieses Kind wird Kindergeld gezahlt",
+      "unter3Stunden": "Kann wegen Krankheit oder Behinderung auf absehbare Zeit weniger als 3 Stunden am Tag arbeiten",
+      "schwanger": "Ist schwanger, ab der 13. Woche",
+      "kindAusserhalb": "Hat ein minderjähriges Kind, das nicht in diesem Haushalt lebt",
       "kindEinkommenHinweis": "Nur eigenes Einkommen des Kindes, etwa aus einer Ausbildung oder einem Minijob. Kindergeld gehört nicht hierher."
     },
     "selbststaendig": {

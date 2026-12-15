@@ -155,13 +155,25 @@ export function heute(): string {
 export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
 
 /**
- * Die systemspezifischen Antworten aus Wizard-Schritt 3 (SPEC.md 5).
- * Fuer Wohngeld ist das derzeit nur die Gemeinde — und die auch nur dort, wo die
- * Postleitzahl mehrere Mietstufen trifft (wohngeld.md 4.4).
+ * Die systemspezifischen Antworten (SPEC.md 5). Fuer Wohngeld ist das derzeit nur
+ * die Gemeinde — und die auch nur dort, wo die Postleitzahl mehrere Mietstufen
+ * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die drei Fragen von den
+ * Karten der Erwachsenen (buergergeld.md 2).
  */
 export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unknown> {
-  if (!eingaben.gemeindeschluessel) return {};
-  return { wohngeld: { gemeindeschluessel: eingaben.gemeindeschluessel } };
+  // Aeltere Session-Eintraege kennen die Felder nicht — dort gilt der Regelfall "nein"
+  const erwachsene = eingaben.personen.filter((p) => p.rolle !== 'kind');
+  return {
+    ...(eingaben.gemeindeschluessel
+      ? { wohngeld: { gemeindeschluessel: eingaben.gemeindeschluessel } }
+      : {}),
+    buergergeld: {
+      // § 7 Abs. 1, § 8 SGB II — es genuegt, dass EINE erwachsene Person erwerbsfaehig ist
+      kannMindestens3StundenTaeglichArbeiten: erwachsene.some((p) => !p.unter3Stunden),
+      werdendeMutterIds: erwachsene.filter((p) => p.schwanger).map((p) => p.id),
+      hatMinderjaehrigesKindImHaushalt: erwachsene.some((p) => p.kindAusserhalb),
+    },
+  };
 }
 
 /**

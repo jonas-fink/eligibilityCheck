@@ -183,17 +183,21 @@ export function Wizard() {
                   text: t(`wizard.erwerbsstatus.${status}`),
                 }))}
               />
-              {person.rolle === 'kind' && (
-                <label className="bedienbar flex cursor-pointer items-center gap-3">
+              {(person.rolle === 'kind'
+                ? (['kindergeld'] as const)
+                : (['unter3Stunden', 'schwanger', 'kindAusserhalb'] as const)
+              ).map((feld) => (
+                <label key={feld} className="bedienbar flex cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
-                    checked={person.kindergeld}
-                    onChange={(event) => setzePerson(index, 'kindergeld', event.target.checked)}
+                    // Session-Eintraege von vor den Zusatzfragen haben die Felder nicht
+                    checked={person[feld] ?? false}
+                    onChange={(event) => setzePerson(index, feld, event.target.checked)}
                     className="size-6 shrink-0 accent-[var(--color-brand)]"
                   />
-                  {t('wizard.person.kindergeld')}
+                  {t(`wizard.person.${feld}`)}
                 </label>
-              )}
+              ))}
             </PersonKarte>
           ))}
 

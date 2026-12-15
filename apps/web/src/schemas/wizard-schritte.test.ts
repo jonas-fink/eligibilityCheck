@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { neuePerson, type WizardEingaben } from '../context/wizard-context.js';
-import { baueHaushalt } from './wizard-schritte.js';
+import { baueHaushalt, baueSystemAnswers } from './wizard-schritte.js';
 
 describe('baueHaushalt', () => {
   // Nur die Personenangaben zaehlen hier; die Wohnfelder sind fuer den Test egal
@@ -16,5 +16,38 @@ describe('baueHaushalt', () => {
   it('legt bei "In Rente" das Brutto auf renteCent — fuer den Renten-Pauschbetrag', () => {
     expect(arten('rente')).toMatchObject({ renteCent: '1200', erwerbstaetigkeitCent: '0' });
     expect(arten('angestellt')).toMatchObject({ renteCent: '0', erwerbstaetigkeitCent: '1200' });
+  });
+});
+
+describe('baueSystemAnswers', () => {
+  const antworten = (...personen: WizardEingaben['personen']) =>
+    baueSystemAnswers({ personen, gemeindeschluessel: '' } as WizardEingaben)['buergergeld'];
+  const ich = neuePerson('ich', 'p1');
+  const partner = neuePerson('partner', 'p2');
+  const kind = neuePerson('kind', 'k1');
+
+  it('nimmt ohne Angaben den Regelfall an', () => {
+    expect(antworten(ich, kind)).toEqual({
+      kannMindestens3StundenTaeglichArbeiten: true,
+      werdendeMutterIds: [],
+      hatMinderjaehrigesKindImHaushalt: false,
+    });
+  });
+
+  it('ist erwerbsfaehig, solange eine erwachsene Person 3 Stunden arbeiten kann', () => {
+    const krank = { ...ich, unter3Stunden: true };
+    expect(antworten(krank, partner)).toMatchObject({
+      kannMindestens3StundenTaeglichArbeiten: true,
+    });
+    expect(antworten(krank, { ...partner, unter3Stunden: true })).toMatchObject({
+      kannMindestens3StundenTaeglichArbeiten: false,
+    });
+  });
+
+  it('meldet Schwangere mit ihrer ID und ein Kind ausserhalb des Haushalts', () => {
+    expect(antworten(ich, { ...partner, schwanger: true, kindAusserhalb: true })).toMatchObject({
+      werdendeMutterIds: ['p2'],
+      hatMinderjaehrigesKindImHaushalt: true,
+    });
   });
 });

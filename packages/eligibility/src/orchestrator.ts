@@ -19,6 +19,7 @@ import type {
   Sgb12ImHaushalt,
 } from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
+import { bafoegModul } from './rules/bafoeg.rules.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
 import { fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
@@ -44,6 +45,7 @@ const MODULE: readonly Regelmodul[] = [
   buergergeldModul,
   kinderzuschlagModul,
   unterhaltsvorschussModul,
+  bafoegModul,
   wbsModul,
 ];
 
@@ -75,9 +77,18 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   // SPEC.md 5.1 — es wird die ganze Systemgruppe gerechnet, nicht nur das
   // Ausgewaehlte. Eine korrekte Wohngeld-Aussage ist ohne Kenntnis des
   // Neue-Grundsicherung-Anspruchs nicht moeglich.
-  const zuRechnen = new Set(zuBerechnendeSysteme(eingabe.interessierendeSysteme));
-  const module = MODULE.filter((modul) => zuRechnen.has(modul.system));
-  const reihenfolge = ordneNachAnrechnung(module, ANRECHNUNGS_RULES);
+  const fuerReport = new Set(zuBerechnendeSysteme(eingabe.interessierendeSysteme));
+  // BAföG steht in einer eigenen Gruppe, braucht aber den Unterhaltsvorschuss als Einkommen
+  // (§ 1 Nr. 7 BAföG-EinkommensV). Dessen Gruppe rechnet dann mit, ohne im Report zu stehen.
+  const zuRechnen = new Set(
+    zuBerechnendeSysteme([
+      ...eingabe.interessierendeSysteme,
+      ...(fuerReport.has('bafoeg') ? (['unterhaltsvorschuss'] as const) : []),
+    ]),
+  );
+  const gerechnet = MODULE.filter((modul) => zuRechnen.has(modul.system));
+  const module = gerechnet.filter((modul) => fuerReport.has(modul.system));
+  const reihenfolge = ordneNachAnrechnung(gerechnet, ANRECHNUNGS_RULES);
 
   /**
    * Ein Lauf ueber alle Module. `kizWegVerneint`: Der Weg ueber den Kinderzuschlag ist
@@ -113,7 +124,7 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
     // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
     // das Ergebnis Grenzbereich — und ein Grenzbereich schliesst nie ein anderes
     // System aus (orchestrator.md 3, 4.3). Deshalb VOR der Vorrangpruefung.
-    for (const modul of module) {
+    for (const modul of gerechnet) {
       const ausgabe = ausgaben[modul.system]!;
       if (reichtSpanneBisNull(ausgabe.berechnung, modul.unschaerfe?.(konstanten))) {
         ausgaben[modul.system] = {
@@ -222,6 +233,14 @@ export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
     anteil: 1,
     beschreibung:
       '§ 82 Abs. 1 SGB XII — Einkommen des Kindes; wirkt nur ueber den Kindergeld-Ueberschuss',
+  },
+  {
+    id: 'uvg-als-einkommen-bafoeg',
+    quelle: 'unterhaltsvorschuss',
+    ziel: 'bafoeg',
+    anteil: 1,
+    beschreibung:
+      '§ 21 Abs. 3 Nr. 4 BAföG, § 1 Nr. 7 BAföG-EinkommensV — Einkommen der auszubildenden Person; Freibetrag rechnet das BAföG-Modul',
   },
 ];
 

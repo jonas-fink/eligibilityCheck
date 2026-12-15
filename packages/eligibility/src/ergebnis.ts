@@ -85,9 +85,10 @@ export function toResult(
   // Eine gesetzliche Obergrenze fuer die Kappung (Regel 2) gibt es bei den bisher
   // groben Modulen nicht.
   const spanne =
-    unschaerfe && berechnung.betragCent > 0
+    ausgabe.spanne ??
+    (unschaerfe && berechnung.betragCent > 0
       ? berechneSpanne(berechnung.betragCent, unschaerfe)
-      : undefined;
+      : undefined);
   // Regel 3: Erreicht `von` die Null, ist der Status 'vielleicht', nicht 'ja' —
   // die Spanne schliesst "kein Anspruch" ein.
   if (eligible === 'ja' && spanne?.vonCent === 0) eligible = 'vielleicht';
@@ -95,7 +96,7 @@ export function toResult(
   const ergebnis: EligibilityResult = {
     system: modul.system,
     eligible,
-    betragsart: modul.betragsart,
+    betragsart: ausgabe.betragsart ?? modul.betragsart,
     genauigkeit: modul.genauigkeit,
     naechsteSchritte: modul.naechsteSchritte,
     rechtsstandVersion,

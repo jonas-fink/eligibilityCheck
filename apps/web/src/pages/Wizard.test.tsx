@@ -160,9 +160,9 @@ describe('Wizard bis zum Report', () => {
     // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
     expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Unterhaltsvorschuss' })).toBeEnabled();
-    expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Wohnberechtigungsschein' })).toBeEnabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(2);
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(1);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {

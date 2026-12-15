@@ -85,6 +85,37 @@ export interface PersonEingaben {
 
 export type PersonFeld = Exclude<keyof PersonEingaben, 'id' | 'rolle'>;
 
+/** Fragen des BAföG-Schritts, alle als Rohtext (schemas/bafoeg-fragen.ts) */
+const BAFOEG_FELDER = [
+  'person',
+  'art',
+  'wohnen',
+  'beginn',
+  'ausnahmeAb45',
+  'versicherung',
+  'staat',
+  'regulaer',
+  'verheiratet',
+  'ehegatteBekannt',
+  'ehegatteGruppe',
+  'ehegatteEinkuenfte',
+  'ehegatteSteuern',
+  'schulweg',
+  'gearbeitet',
+  'situation',
+  'eltern1Bekannt',
+  'eltern1Gruppe',
+  'eltern1Einkuenfte',
+  'eltern1Steuern',
+  'eltern2Bekannt',
+  'eltern2Gruppe',
+  'eltern2Einkuenfte',
+  'eltern2Steuern',
+  'geschwisterInAusbildung',
+  'geschwisterSonstige',
+] as const;
+export type BafoegFeld = (typeof BAFOEG_FELDER)[number];
+
 export interface WizardEingaben {
   /** immer mit genau einer Person der Rolle 'ich' an erster Stelle */
   personen: PersonEingaben[];
@@ -98,6 +129,7 @@ export interface WizardEingaben {
   nebenkosten: string;
   heizkosten: string;
   wohnflaeche: string;
+  bafoeg: Record<BafoegFeld, string>;
 }
 
 export interface WizardState {
@@ -138,7 +170,7 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
   };
 }
 
-const LEERE_EINGABEN: WizardEingaben = {
+export const LEERE_EINGABEN: WizardEingaben = {
   personen: [neuePerson('ich', 'p1')],
   plz: '',
   wohnort: '',
@@ -149,12 +181,14 @@ const LEERE_EINGABEN: WizardEingaben = {
   nebenkosten: '',
   heizkosten: '',
   wohnflaeche: '',
+  bafoeg: Object.fromEntries(BAFOEG_FELDER.map((feld) => [feld, ''])) as Record<BafoegFeld, string>,
 };
 
 const ANFANG: WizardState = { schritt: 0, eingaben: LEERE_EINGABEN, interessierendeSysteme: [] };
 
 type Aktion =
   | { art: 'feldGeaendert'; feld: WohnFeld; wert: string }
+  | { art: 'bafoegGeaendert'; feld: BafoegFeld; wert: string }
   | { art: 'personGeaendert'; id: string; feld: PersonFeld; wert: string | boolean }
   | { art: 'personHinzugefuegt'; rolle: Rolle; id: string }
   | { art: 'personEntfernt'; id: string }
@@ -168,6 +202,14 @@ function reduziere(state: WizardState, aktion: Aktion): WizardState {
   switch (aktion.art) {
     case 'feldGeaendert':
       return { ...state, eingaben: { ...state.eingaben, [aktion.feld]: aktion.wert } };
+    case 'bafoegGeaendert':
+      return {
+        ...state,
+        eingaben: {
+          ...state.eingaben,
+          bafoeg: { ...state.eingaben.bafoeg, [aktion.feld]: aktion.wert },
+        },
+      };
     case 'personGeaendert':
       return mitPersonen(state, (personen) =>
         personen.map((p) => (p.id === aktion.id ? { ...p, [aktion.feld]: aktion.wert } : p)),
@@ -210,10 +252,11 @@ function mitPersonen(
   return { ...state, eingaben: { ...state.eingaben, personen: aendere(state.eingaben.personen) } };
 }
 
-export type WohnFeld = Exclude<keyof WizardEingaben, 'personen'>;
+export type WohnFeld = Exclude<keyof WizardEingaben, 'personen' | 'bafoeg'>;
 
 export interface WizardKontext extends WizardState {
   setzeFeld(feld: WohnFeld, wert: string): void;
+  setzeBafoeg(feld: BafoegFeld, wert: string): void;
   setzePerson(id: string, feld: PersonFeld, wert: string | boolean): void;
   fuegePersonHinzu(rolle: 'partner' | 'kind'): void;
   entfernePerson(id: string): void;
@@ -231,6 +274,9 @@ export function WizardProvider({ children }: { children: ReactNode }) {
 
   const setzeFeld = useCallback((feld: WohnFeld, wert: string) => {
     dispatch({ art: 'feldGeaendert', feld, wert });
+  }, []);
+  const setzeBafoeg = useCallback((feld: BafoegFeld, wert: string) => {
+    dispatch({ art: 'bafoegGeaendert', feld, wert });
   }, []);
   const setzePerson = useCallback((id: string, feld: PersonFeld, wert: string | boolean) => {
     dispatch({ art: 'personGeaendert', id, feld, wert });
@@ -257,6 +303,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       setzeFeld,
+      setzeBafoeg,
       setzePerson,
       fuegePersonHinzu,
       entfernePerson,
@@ -269,6 +316,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     [
       state,
       setzeFeld,
+      setzeBafoeg,
       setzePerson,
       fuegePersonHinzu,
       entfernePerson,

@@ -22,7 +22,8 @@
       "haushalt": "Wer wohnt bei dir?",
       "einkommen": "Was kommt monatlich herein?",
       "wohnen": "Wie wohnst du?",
-      "auswahl": "Was interessiert dich?"
+      "auswahl": "Was interessiert dich?",
+      "bafoeg": "Wie ist das mit der Schule oder dem Studium?"
     },
     "felder": {
       "geburtsdatum": "Geburtsdatum",
@@ -116,6 +117,96 @@
       "nettoMonatlich": "Davon übrig nach Steuern und Versicherungen",
       "nettoMonatlichHinweis": "Was dir vom Gewinn im Monat bleibt, nachdem Steuern, Kranken- und Rentenversicherung bezahlt sind."
     },
+    "bafoeg": {
+      "fuerWen": "Die Fragen gelten für: {{wer}}. Mit „du“ ist hier diese Person gemeint.",
+      "schonBafoeg": "Bekommst du schon BAföG? Dann darf es bei „Einkommen“ nicht eingetragen sein, sonst zählt es doppelt.",
+      "gemeinsamerBescheid": "Haben zwei Personen einen gemeinsamen Steuerbescheid? Dann trag die Steuern nur bei einer Person ein und bei der anderen 0. Getrennt lebende Eltern haben eigene Bescheide.",
+      "wer": {
+        "ehegatte": "Partnerin oder Partner",
+        "eltern1": "Elternteil 1",
+        "eltern2": "Elternteil 2"
+      },
+      "frage": {
+        "person": "Wer geht zur Schule oder studiert?",
+        "art": "Welche Schule oder Hochschule ist es?",
+        "wohnen": "Wo wohnst du?",
+        "beginn": "Wann hat die Ausbildung begonnen oder wann beginnt sie?",
+        "ausnahmeAb45": "Trifft eine dieser Ausnahmen auf dich zu?",
+        "versicherung": "Wie bist du krankenversichert?",
+        "staat": "Welche Staatsangehörigkeit hast du?",
+        "regulaer": "Ist es dein erstes Studium, bist du in der Regelstudienzeit und hast du das Fach nicht spät gewechselt?",
+        "verheiratet": "Seid ihr verheiratet oder in einer eingetragenen Lebenspartnerschaft?",
+        "schulweg": "Ist der Weg von deinen Eltern zur Schule zu weit oder warst du schon einmal verheiratet?",
+        "gearbeitet": "Hast du vor dieser Ausbildung schon mehrere Jahre gearbeitet?",
+        "situation": "Was trifft auf deine Eltern zu?",
+        "Bekannt": "{{wer}}: Kennst du das Einkommen im Jahr {{jahr}}?",
+        "Gruppe": "{{wer}}: Was war im Jahr {{jahr}} die Haupttätigkeit?",
+        "Einkuenfte": "{{wer}}: Summe der Einkünfte im Jahr {{jahr}}",
+        "Steuern": "{{wer}}: Einkommensteuer und Kirchensteuer im Jahr {{jahr}}",
+        "geschwisterInAusbildung": "Wie viele deiner Geschwister studieren oder machen auswärts eine Ausbildung?",
+        "geschwisterSonstige": "Wie viele weitere Geschwister versorgen deine Eltern?"
+      },
+      "hinweis": {
+        "beginn": "Der erste Tag des Semesters oder Schuljahres, in dem du mit dieser Ausbildung angefangen hast.",
+        "ausnahmeAb45": "Zum Beispiel: Abitur auf dem zweiten Bildungsweg, Studium ohne Abitur, Master direkt nach dem Bachelor, oder du konntest wegen Krankheit oder wegen deiner Kinder nicht früher anfangen.",
+        "regulaer": "Ein Master nach dem Bachelor zählt wie das erste Studium. „Spät gewechselt“ heißt: nach dem dritten Semester.",
+        "schulweg": "Zu weit heißt: mehr als zwei Stunden für Hin- und Rückweg zusammen.",
+        "gearbeitet": "Ja, wenn du nach deinem 18. Geburtstag fünf Jahre gearbeitet hast, oder wenn Ausbildung und Arbeit danach zusammen sechs Jahre ergeben. Du musst in dieser Zeit von deinem Lohn gelebt haben.",
+        "Bekannt": "Das Amt schaut immer auf das vorletzte Jahr, weil es dafür meist schon einen Steuerbescheid gibt. Die Zahlen stehen im Einkommensteuerbescheid {{jahr}}. Weißt du es nicht, wähle „Weiß ich nicht“: Dann zeigen wir dir, was möglich ist.",
+        "Einkuenfte": "Steht so im Einkommensteuerbescheid {{jahr}}, für das ganze Jahr. Gab es eine Rente, zähl sie in voller Höhe. Gab es kein Einkommen, trag 0 ein.",
+        "Steuern": "Die festgesetzten Beträge aus dem Einkommensteuerbescheid {{jahr}}, für das ganze Jahr.",
+        "geschwisterInAusbildung": "Gemeint sind: Studium, Berufsfachschule mit Abschluss oder eine Lehre mit eigener Wohnung. Dich selbst nicht mitzählen. Gibt es keine, trag 0 ein.",
+        "geschwisterSonstige": "Zum Beispiel kleine Geschwister, Schulkinder oder Geschwister in der Lehre, die noch zu Hause wohnen. Gibt es keine, trag 0 ein."
+      },
+      "antwort": {
+        "ja": "Ja",
+        "nein": "Nein",
+        "unsicher": "Weiß ich nicht",
+        "Bekannt": {
+          "ja": "Ja",
+          "nein": "Weiß ich nicht"
+        },
+        "art": {
+          "hochschule": "Universität, Hochschule, Akademie oder Höhere Fachschule",
+          "abendgymnasiumKolleg": "Abendgymnasium oder Kolleg",
+          "fachschuleNachAusbildung": "Fachschule, die eine fertige Ausbildung verlangt (z. B. Meister, Techniker)",
+          "zweiterBildungsweg": "Abendhauptschule, Abendrealschule oder Fachoberschule nach einer Ausbildung",
+          "berufsfachschuleMitAbschluss": "Berufsfachschule mit Berufsabschluss, mindestens zwei Jahre",
+          "schuleAllgemein": "Gymnasium, Gesamtschule, Fachoberschule oder Berufsfachschule ohne Berufsabschluss",
+          "teilzeit": "Eine Ausbildung oder ein Studium in Teilzeit",
+          "betrieblich": "Ausbildung in einem Betrieb (Lehre)"
+        },
+        "wohnen": {
+          "eigene": "Nicht bei meinen Eltern",
+          "beiEltern": "Bei meinen Eltern",
+          "eigentumDerEltern": "In einer eigenen Wohnung, die meinen Eltern gehört"
+        },
+        "versicherung": {
+          "familie": "Kostenlos über die Familie",
+          "studentisch": "Über die Krankenversicherung für Studierende, mit eigenem Beitrag",
+          "freiwillig": "Freiwillig gesetzlich versichert",
+          "privat": "Privat versichert"
+        },
+        "staat": {
+          "deutsch": "Deutsch",
+          "eu": "Anderes EU-Land, Island, Liechtenstein oder Norwegen",
+          "andere": "Andere Staatsangehörigkeit"
+        },
+        "situation": {
+          "verheiratetZusammen": "Sie sind verheiratet und leben zusammen",
+          "nichtVerheiratetOderGetrennt": "Sie sind nicht verheiratet oder leben getrennt",
+          "nurEinElternteil": "Ein Elternteil ist verstorben oder unauffindbar",
+          "keine": "Beide sind verstorben oder unauffindbar"
+        },
+        "Gruppe": {
+          "angestellt": "Angestellt",
+          "beamtet": "Verbeamtet",
+          "rente": "In Rente oder Pension",
+          "nichtErwerbstaetig": "Nicht erwerbstätig",
+          "selbststaendig": "Selbstständig"
+        }
+      }
+    },
     "kommtBald": "Kommt bald"
   },
   "systeme": {
@@ -164,7 +255,9 @@
     "drucken": "Drucken oder als PDF speichern",
     "erstelltAm": "Erstellt am {{datum}} mit EligibilityCheck",
     "fehlerAngaben": "Einige Angaben konnten wir nicht verarbeiten. Prüfe sie bitte noch einmal im Formular.",
-    "nochmalVersuchen": "Noch einmal versuchen"
+    "nochmalVersuchen": "Noch einmal versuchen",
+    "aufteilung": "{{zuschuss}} Zuschuss, {{darlehen}} zinsloses Darlehen",
+    "nurZuschuss": "alles Zuschuss, nichts zurückzuzahlen"
   },
   "datenquellen": {
     "ueberschrift": "Woher unsere Daten kommen",

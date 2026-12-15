@@ -374,6 +374,43 @@ export const set202601: Konstanten = {
     tageJeMonat: 30, // UVG-RL 2.2.1
   },
   // ---------------------------------------------------------------------------
+  // BAföG — docs/module-specs/bafoeg-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  bafoeg: {
+    bedarfSchuleCent: {
+      ohneBerufsausbildung: { beiEltern: 27600, auswaerts: 66600 }, // § 12 Abs. 1 Nr. 1, Abs. 2 Nr. 1
+      zweiterBildungsweg: { beiEltern: 49800, auswaerts: 77500 }, // § 12 Abs. 1 Nr. 2, Abs. 2 Nr. 2
+    },
+    grundbedarfCent: { fachschuleKolleg: 44200, hochschule: 47500 }, // § 13 Abs. 1
+    unterkunftCent: { beiEltern: 5900, auswaerts: 38000 }, // § 13 Abs. 2
+    versicherungCent: { studentisch: 13700, freiwillig: 23300 }, // § 13a: 102 + 35, 185 + 48
+    studentischeVersicherungUnterJahren: 30, // § 5 Abs. 1 Nr. 9 SGB V
+    kinderbetreuungCent: 16000, // § 14b Abs. 1
+    kinderbetreuungKindUnterJahren: 14,
+    freibetragSelbstCent: 38900, // § 23 Abs. 1 Nr. 1, Abs. 6; Bekanntmachung v. 18.11.2025 (BGBl. 2025 I Nr. 279)
+    freibetragEigenerEhegatteCent: 85000, // § 23 Abs. 1 Nr. 2
+    freibetragEigenesKindCent: 77000, // § 23 Abs. 1 Nr. 3
+    freibetragElternVerheiratetCent: 254000, // § 25 Abs. 1 Nr. 1
+    freibetragEinzelnCent: 169000, // § 25 Abs. 1 Nr. 2
+    freibetragWeiteresKindCent: 77000, // § 25 Abs. 3 Nr. 2
+    anrechnungssatz: 0.5, // § 25 Abs. 4 Nr. 1
+    minderungJeKind: 0.05, // § 25 Abs. 4 Nr. 2
+    sozialpauschale: {
+      angestellt: { satz: 0.223, hoechstensJahrCent: 1720000 }, // § 21 Abs. 2 Nr. 1
+      sonstige: { satz: 0.165, hoechstensJahrCent: 1020000 }, // § 21 Abs. 2 Nr. 2 und 4
+    },
+    vermoegenUnter30Cent: 1500000, // § 29 Abs. 1 Nr. 1
+    vermoegenAb30Cent: 4500000,
+    vermoegenJeAngehoerigemCent: 230000, // § 29 Abs. 1 Nr. 2, 3
+    bewilligungszeitraumMonate: 12, // § 50 Abs. 3, Regelfall
+    elternunabhaengigAbJahren: 30, // § 11 Abs. 3 Nr. 2
+    hoechstalterBeiBeginnJahre: 45, // § 10 Abs. 3
+    mindestbetragCent: 1000, // § 51 Abs. 4
+    studienstarthilfeCent: 100000, // § 56a Abs. 1
+    studienstarthilfeUnterJahren: 25, // § 56 Abs. 1
+    erhoehungGeplant: false,
+  },
+  // ---------------------------------------------------------------------------
   // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md
   // ---------------------------------------------------------------------------
   wbs: WBS_LAENDER, // eine Tabelle fuer beide Sets, Quellen und Gueltigkeit stehen dort

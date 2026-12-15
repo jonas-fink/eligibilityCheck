@@ -16,7 +16,7 @@ import { WBS_LAENDER } from './wbs-laender.js';
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
- * verkuendet). Der Grundsicherungs-Block ist identisch, der WBS-Block
+ * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext). Der Grundsicherungs-Block ist identisch, der WBS-Block
  * ist dieselbe Tabelle (Vorbehalte SH, BW, SN). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
@@ -41,6 +41,21 @@ export const set202701: Konstanten = {
   gueltigBis: '2027-12-31',
 
   vorbehalte: [
+    {
+      pruefenAb: '2027-01-04', // 2025 kam die Bekanntmachung im November
+      was:
+        'BAföG-Freibetrag vom eigenen Einkommen 2027 (§ 23 Abs. 6 BAföG) bekannt gemacht? Im BGBl. I nach ' +
+        '"Bekanntmachung ... § 23 Absatz 1 Satz 1 Nummer 1" suchen. Erwartet: 413 Euro, bei Arbeitnehmer-' +
+        'Pauschbetrag 1.430 Euro (Einkommensteuerreformgesetz 2027) 400 Euro. Ja: bafoeg.freibetragSelbstCent ' +
+        'ersetzen. Nein: 38900 bleibt, pruefenAb verschieben.',
+    },
+    {
+      pruefenAb: '2027-03-15',
+      was:
+        '30. BAföGÄndG (BT-Drs. 21/8405) verkuendet? Bisher nur Entwurf mit Stufen zum 01.04.2027, 01.08.2027 ' +
+        'und 01.04.2029. Ja: eigene Sets 2027-04 und 2027-08 mit den verkuendeten Werten anlegen, Uebergangsrecht ' +
+        '(§ 66a) pruefen. Nein: bafoeg.erhoehungGeplant nur behalten, solange der Entwurf noch beraten wird.',
+    },
     {
       pruefenAb: '2027-01-11', // die Tabelle 2026 galt ab 06.01.2026
       was:
@@ -493,6 +508,43 @@ export const set202701: Konstanten = {
     kindeseinkommenAnrechnungsquote: 0.5, // § 2 Abs. 4 Satz 3 UVG
     mindestauszahlungCent: 500, // § 9 Abs. 3 Satz 3 UVG
     tageJeMonat: 30, // UVG-RL 2.2.1
+  },
+  // ---------------------------------------------------------------------------
+  // BAföG — docs/module-specs/bafoeg-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  bafoeg: {
+    bedarfSchuleCent: {
+      ohneBerufsausbildung: { beiEltern: 27600, auswaerts: 66600 }, // § 12 Abs. 1 Nr. 1, Abs. 2 Nr. 1
+      zweiterBildungsweg: { beiEltern: 49800, auswaerts: 77500 }, // § 12 Abs. 1 Nr. 2, Abs. 2 Nr. 2
+    },
+    grundbedarfCent: { fachschuleKolleg: 44200, hochschule: 47500 }, // § 13 Abs. 1
+    unterkunftCent: { beiEltern: 5900, auswaerts: 38000 }, // § 13 Abs. 2
+    versicherungCent: { studentisch: 13700, freiwillig: 23300 }, // § 13a: 102 + 35, 185 + 48
+    studentischeVersicherungUnterJahren: 30, // § 5 Abs. 1 Nr. 9 SGB V
+    kinderbetreuungCent: 16000, // § 14b Abs. 1
+    kinderbetreuungKindUnterJahren: 14,
+    freibetragSelbstCent: 38900, // VORBEHALT § 23 Abs. 6, Betrag 2027 noch nicht bekannt gemacht (siehe vorbehalte)
+    freibetragEigenerEhegatteCent: 85000, // § 23 Abs. 1 Nr. 2
+    freibetragEigenesKindCent: 77000, // § 23 Abs. 1 Nr. 3
+    freibetragElternVerheiratetCent: 254000, // § 25 Abs. 1 Nr. 1
+    freibetragEinzelnCent: 169000, // § 25 Abs. 1 Nr. 2
+    freibetragWeiteresKindCent: 77000, // § 25 Abs. 3 Nr. 2
+    anrechnungssatz: 0.5, // § 25 Abs. 4 Nr. 1
+    minderungJeKind: 0.05, // § 25 Abs. 4 Nr. 2
+    sozialpauschale: {
+      angestellt: { satz: 0.223, hoechstensJahrCent: 1720000 }, // § 21 Abs. 2 Nr. 1
+      sonstige: { satz: 0.165, hoechstensJahrCent: 1020000 }, // § 21 Abs. 2 Nr. 2 und 4
+    },
+    vermoegenUnter30Cent: 1500000, // § 29 Abs. 1 Nr. 1
+    vermoegenAb30Cent: 4500000,
+    vermoegenJeAngehoerigemCent: 230000, // § 29 Abs. 1 Nr. 2, 3
+    bewilligungszeitraumMonate: 12, // § 50 Abs. 3, Regelfall
+    elternunabhaengigAbJahren: 30, // § 11 Abs. 3 Nr. 2
+    hoechstalterBeiBeginnJahre: 45, // § 10 Abs. 3
+    mindestbetragCent: 1000, // § 51 Abs. 4
+    studienstarthilfeCent: 100000, // § 56a Abs. 1
+    studienstarthilfeUnterJahren: 25, // § 56 Abs. 1
+    erhoehungGeplant: true,
   },
   // ---------------------------------------------------------------------------
   // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md

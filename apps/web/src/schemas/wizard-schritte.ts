@@ -8,6 +8,7 @@ import {
   type ErwerbsstatusPrimaer,
   type GrundrentenzeitenAntwort,
   type HaushaltWire,
+  type PruefungRequestWire,
   type Rentenart,
   type Unterhaltsempfaenger,
 } from '@eligibilitycheck/shared';
@@ -17,9 +18,10 @@ import type {
   WizardEingaben,
   WohnFeld,
 } from '../context/wizard-context.js';
+import { baueBafoegAntworten, bafoegFehler, bafoegFragen } from './bafoeg-fragen.js';
 
 /**
- * Der Wizard in vier Schritten (SPEC.md 5). Welche Felder in welchem Schritt
+ * Der Wizard in vier Schritten (SPEC.md 5), mit BAföG in fuenf. Welche Felder in welchem Schritt
  * liegen, steht hier — nicht in den Komponenten, damit Fortschrittsanzeige und
  * Validierung dieselbe Quelle haben.
  *
@@ -29,7 +31,13 @@ import type {
  * rechnenden Modulen dazu.
  */
 export const SCHRITTE = ['haushalt', 'einkommen', 'wohnen', 'auswahl'] as const;
-export type Schritt = (typeof SCHRITTE)[number];
+/** Kommt nur dazu, wenn die Leistung ausgewaehlt ist — deshalb hinter der Auswahl */
+const ALLE_SCHRITTE = [...SCHRITTE, 'bafoeg'] as const;
+export type Schritt = (typeof ALLE_SCHRITTE)[number];
+
+export function schritteFuer(systeme: readonly string[]): readonly Schritt[] {
+  return systeme.includes('bafoeg') ? ALLE_SCHRITTE : SCHRITTE;
+}
 
 /**
  * Welche Eingabefelder ein Schritt braucht — Grundlage der Weiter-Sperre.
@@ -46,6 +54,7 @@ const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   ],
   wohnen: [],
   auswahl: [],
+  bafoeg: [],
 };
 /** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
 const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
@@ -59,12 +68,14 @@ const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   ],
   wohnen: [],
   auswahl: [],
+  bafoeg: [],
 };
 const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
   haushalt: [],
   einkommen: [],
   wohnen: ['plz', 'wohnort', 'bundesland', 'kaltmiete', 'nebenkosten', 'heizkosten', 'wohnflaeche'],
   auswahl: [],
+  bafoeg: [],
 };
 
 export function schrittVollstaendig(
@@ -74,6 +85,9 @@ export function schrittVollstaendig(
 ): boolean {
   if (schritt === 'auswahl') return systeme.length > 0;
   const gefuellt = (wert: string | boolean) => typeof wert !== 'string' || wert.trim().length > 0;
+  if (schritt === 'bafoeg') {
+    return bafoegFragen(eingaben, heute()).every((feld) => gefuellt(eingaben.bafoeg[feld]));
+  }
   return (
     WOHNFELDER[schritt].every((feld) => gefuellt(eingaben[feld])) &&
     eingaben.personen.every((person) =>
@@ -129,8 +143,17 @@ export function fehlerSchluessel(index: number, feld: PersonFeld): string {
   return `${index}.${feld}`;
 }
 
-export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehler {
+export function feldFehler(
+  eingaben: WizardEingaben,
+  stichtag: string,
+  systeme: readonly string[] = [],
+): FeldFehler {
   const fehler: FeldFehler = {};
+  if (systeme.includes('bafoeg')) {
+    for (const [feld, meldung] of Object.entries(bafoegFehler(eingaben, stichtag))) {
+      fehler[`bafoeg.${feld}`] = meldung;
+    }
+  }
   for (const [pfad, meldung] of Object.entries(pruefeHaushalt(baueHaushalt(eingaben, stichtag)))) {
     const teile = pfad.split('.');
     const letztes = teile.at(-1) ?? '';
@@ -152,6 +175,7 @@ export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehl
 }
 
 function schrittVonSchluessel(schluessel: string): number {
+  if (schluessel.startsWith('bafoeg.')) return ALLE_SCHRITTE.indexOf('bafoeg');
   const feld = schluessel.split('.').at(-1) as string;
   const istPerson = schluessel.includes('.');
   return SCHRITTE.findIndex((schritt) =>
@@ -170,7 +194,7 @@ export function schrittMitFehler(fehler: FeldFehler): number {
 }
 
 export function fehlerImSchritt(schritt: Schritt, fehler: FeldFehler): FeldFehler {
-  const index = SCHRITTE.indexOf(schritt);
+  const index = ALLE_SCHRITTE.indexOf(schritt);
   return Object.fromEntries(
     Object.entries(fehler).filter(([schluessel]) => schrittVonSchluessel(schluessel) === index),
   );
@@ -192,9 +216,14 @@ export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
  * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die zwei Fragen von den
  * Karten der Erwachsenen (buergergeld.md 2); ob jemand 3 Stunden arbeiten kann, steht je
  * Person im Haushalt. Fuer den Unterhaltsvorschuss das Haekchen
- * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG).
+ * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG). Fuer BAföG der eigene Schritt, und nur,
+ * wenn BAföG ausgewaehlt ist.
  */
-export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unknown> {
+export function baueSystemAnswers(
+  eingaben: WizardEingaben,
+  systeme: readonly string[] = [],
+): NonNullable<PruefungRequestWire['systemSpecificAnswers']> {
+  const bafoeg = systeme.includes('bafoeg') ? baueBafoegAntworten(eingaben, heute()) : undefined;
   // Aeltere Session-Eintraege kennen die Felder nicht — dort gilt der Regelfall "nein"
   const erwachsene = eingaben.personen.filter((p) => p.rolle !== 'kind');
   return {
@@ -210,6 +239,7 @@ export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unkn
         (p) => p.rolle === 'partner' && p.neuerPartner === true,
       ),
     },
+    ...(bafoeg ? { bafoeg } : {}),
   };
 }
 

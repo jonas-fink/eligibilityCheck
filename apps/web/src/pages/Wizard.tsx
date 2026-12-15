@@ -11,13 +11,13 @@ import {
   UNTERHALTSEMPFAENGER,
   type SystemKey,
 } from '@eligibilitycheck/shared';
+import { BafoegSchritt } from './BafoegSchritt.js';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
 import { useGemeinden } from '../hooks/use-gemeinden.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import {
   BUNDESLAND_OPTIONEN,
-  SCHRITTE,
   bekommtSonderzahlungen,
   beziehtEigeneRente,
   bundeslandAusName,
@@ -26,6 +26,7 @@ import {
   fragtMerkzeichenG,
   heute,
   istErwachsen,
+  schritteFuer,
   schrittMitFehler,
   schrittVollstaendig,
   fehlerSchluessel,
@@ -51,6 +52,7 @@ export function Wizard() {
     eingaben,
     interessierendeSysteme,
     setzeFeld: setzeWert,
+    setzeBafoeg,
     setzePerson: setzePersonWert,
     fuegePersonHinzu,
     entfernePerson,
@@ -129,9 +131,10 @@ export function Wizard() {
   const meldung = (text?: string) =>
     text && (text.startsWith('Invalid') ? t('wizard.ungueltig') : text);
 
-  const aktuell = SCHRITTE[Math.min(schritt, SCHRITTE.length - 1)] as Schritt;
+  const schritte = schritteFuer(interessierendeSysteme);
+  const aktuell = schritte[Math.min(schritt, schritte.length - 1)] as Schritt;
   const vollstaendig = schrittVollstaendig(aktuell, eingaben, interessierendeSysteme);
-  const letzter = schritt === SCHRITTE.length - 1;
+  const letzter = schritt === schritte.length - 1;
 
   return (
     <form
@@ -141,14 +144,14 @@ export function Wizard() {
       onSubmit={(event) => {
         event.preventDefault();
         if (!vollstaendig) return;
-        const alle = feldFehler(eingaben, heute());
+        const alle = feldFehler(eingaben, heute(), interessierendeSysteme);
         const hier = fehlerImSchritt(aktuell, alle);
         if (Object.keys(hier).length > 0) return setFehler(hier);
         if (!letzter) return weiter();
         // Steht noch ein Fehler in einem früheren Schritt, dorthin statt zum Server
         const zurueckZu = schrittMitFehler(alle);
         if (zurueckZu >= 0) {
-          setFehler(fehlerImSchritt(SCHRITTE[zurueckZu] as Schritt, alle));
+          setFehler(fehlerImSchritt(schritte[zurueckZu] as Schritt, alle));
           return springe(zurueckZu);
         }
         void navigate('/ergebnis');
@@ -156,12 +159,12 @@ export function Wizard() {
     >
       <div>
         <div className="fortschritt" role="presentation">
-          {SCHRITTE.map((name, index) => (
+          {schritte.map((name, index) => (
             <span key={name} data-erledigt={index <= schritt ? 'true' : 'false'} />
           ))}
         </div>
         <p className="mt-2 text-md text-[var(--color-ink-soft)]">
-          {t('wizard.schritt', { aktuell: schritt + 1, gesamt: SCHRITTE.length })}
+          {t('wizard.schritt', { aktuell: schritt + 1, gesamt: schritte.length })}
         </p>
       </div>
 
@@ -444,6 +447,19 @@ export function Wizard() {
 
       {aktuell === 'auswahl' && (
         <SystemAuswahl gewaehlt={interessierendeSysteme} umschalten={schalteSystem} />
+      )}
+
+      {aktuell === 'bafoeg' && (
+        <BafoegSchritt
+          eingaben={eingaben}
+          stichtag={heute()}
+          fehler={(feld) => meldung(fehler[`bafoeg.${feld}`])}
+          setze={(feld, wert) => {
+            setzeBafoeg(feld, wert);
+            vergissFehler(`bafoeg.${feld}`);
+          }}
+          titel={(person) => personTitel(t, eingaben.personen, eingaben.personen.indexOf(person))}
+        />
       )}
 
       <p className="hinweis hinweis-erklaerung">{t('wizard.hinweisSpeicher')}</p>

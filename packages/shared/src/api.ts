@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BafoegAntwortenSchema } from './bafoeg.js';
 import { EligibilityResultSchema } from './ergebnis.js';
 import { HaushaltEingabeSchema } from './haushalt.js';
 import { SystemKeySchema } from './system.js';
@@ -16,12 +17,38 @@ export const RechtsstandVersionSchema = z
   .regex(/^\d{4}-\d{2}$/, 'Rechtsstand im Format JJJJ-MM erwartet');
 export type RechtsstandVersion = z.infer<typeof RechtsstandVersionSchema>;
 
-export const PruefungRequestSchema = z.object({
-  haushalt: HaushaltEingabeSchema,
-  /** SPEC.md 5.1 — steuert die Anzeige, nicht die Berechnung */
-  interessierendeSysteme: z.array(SystemKeySchema).min(1, 'Mindestens eine Leistung auswaehlen'),
-  systemSpecificAnswers: z.record(SystemKeySchema, z.unknown()).optional(),
+/**
+ * Nur BAföG bringt Betraege mit (Einkommen der Eltern) und wird deshalb hier geprueft und in
+ * Cent gewandelt; die uebrigen Module lesen ihre wenigen Ja/Nein-Antworten selbst.
+ */
+const SystemSpecificAnswersSchema = z.strictObject({
+  grundsicherung: z.unknown().optional(),
+  buergergeld: z.unknown().optional(),
+  wohngeld: z.unknown().optional(),
+  kinderzuschlag: z.unknown().optional(),
+  bafoeg: BafoegAntwortenSchema.optional(),
+  elterngeld: z.unknown().optional(),
+  unterhaltsvorschuss: z.unknown().optional(),
+  wbs: z.unknown().optional(),
 });
+
+export const PruefungRequestSchema = z
+  .object({
+    haushalt: HaushaltEingabeSchema,
+    /** SPEC.md 5.1 — steuert die Anzeige, nicht die Berechnung */
+    interessierendeSysteme: z.array(SystemKeySchema).min(1, 'Mindestens eine Leistung auswaehlen'),
+    systemSpecificAnswers: SystemSpecificAnswersSchema.optional(),
+  })
+  .superRefine((anfrage, ctx) => {
+    const personId = anfrage.systemSpecificAnswers?.bafoeg?.personId;
+    if (personId !== undefined && !anfrage.haushalt.mitglieder.some((m) => m.id === personId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['systemSpecificAnswers', 'bafoeg', 'personId'],
+        message: 'Bitte wähle aus, wer die Ausbildung macht',
+      });
+    }
+  });
 export type PruefungRequest = z.infer<typeof PruefungRequestSchema>;
 /** Was der Client sendet — Betraege in Euro, siehe `HaushaltWire`. */
 export type PruefungRequestWire = z.input<typeof PruefungRequestSchema>;

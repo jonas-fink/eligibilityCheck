@@ -59,7 +59,7 @@ export function Report() {
         const antwort = await fuehrePruefungDurch({
           haushalt: baueHaushalt(felder, heute()),
           interessierendeSysteme: systeme,
-          systemSpecificAnswers: baueSystemAnswers(felder),
+          systemSpecificAnswers: baueSystemAnswers(felder, systeme),
         });
         if (!abgebrochen) setZustand({ art: 'fertig', antwort });
       } catch (fehler) {

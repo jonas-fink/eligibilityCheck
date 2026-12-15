@@ -730,9 +730,10 @@ describe('Anrechnungsregeln (orchestrator.md 6)', () => {
     beschreibung: 'Test',
   });
 
-  it('der Graph der Regeln ist azyklisch: UVG speist NG, Grundsicherung, KiZ und Wohngeld, haengt an keiner', () => {
+  it('der Graph der Regeln ist azyklisch: UVG speist BAföG, NG, Grundsicherung, KiZ und Wohngeld, haengt an keiner', () => {
     expect(() => validiereAnrechnungsRules(ANRECHNUNGS_RULES)).not.toThrow();
     expect(ANRECHNUNGS_RULES.map((r) => `${r.quelle}->${r.ziel}`).sort()).toEqual([
+      'unterhaltsvorschuss->bafoeg',
       'unterhaltsvorschuss->buergergeld',
       'unterhaltsvorschuss->grundsicherung',
       'unterhaltsvorschuss->kinderzuschlag',

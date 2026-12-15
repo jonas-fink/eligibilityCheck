@@ -29,6 +29,7 @@ export const BERECHNETE_SYSTEME = [
   'buergergeld',
   'wohngeld',
   'kinderzuschlag',
+  'bafoeg',
   'unterhaltsvorschuss',
   'wbs',
 ] as const satisfies readonly SystemKey[];

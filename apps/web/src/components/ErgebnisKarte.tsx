@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { statusRolle, type EligibilityResult } from '@eligibilitycheck/shared';
-import { formatiereEuroRund } from '../utils/geld.js';
+import { formatiereEuro, formatiereEuroRund } from '../utils/geld.js';
 import { StatusPille } from './StatusPille.js';
 
 /**
@@ -78,6 +78,10 @@ export function ErgebnisKarte({
   );
 }
 
+/** Halbe Euro bleiben sichtbar, sonst ergaeben die Teile nicht die Summe (637 = 318,50 + 318,50) */
+const teilbetrag = (cent: number) =>
+  cent % 100 === 0 ? formatiereEuroRund(cent) : formatiereEuro(cent);
+
 function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
   const { t } = useTranslation();
 
@@ -104,10 +108,15 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
     <p className="betrag text-3xl">
       {formatiereEuroRund(ergebnis.geschaetzterBetragCent)}{' '}
       <span className="text-base font-normal">{t('report.monatlich')}</span>
-      {ergebnis.betragAufteilung && (
+      {ergebnis.betragAufteilung && ergebnis.geschaetzterBetragCent > 0 && (
         <span className="block text-base font-normal">
-          {formatiereEuroRund(ergebnis.betragAufteilung.zuschussCent)} Zuschuss,{' '}
-          {formatiereEuroRund(ergebnis.betragAufteilung.darlehenCent)} zinsloses Darlehen
+          {/* Schulen bekommen einen reinen Zuschuss */}
+          {ergebnis.betragAufteilung.darlehenCent === 0
+            ? t('report.nurZuschuss')
+            : t('report.aufteilung', {
+                zuschuss: teilbetrag(ergebnis.betragAufteilung.zuschussCent),
+                darlehen: teilbetrag(ergebnis.betragAufteilung.darlehenCent),
+              })}
         </span>
       )}
     </p>

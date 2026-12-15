@@ -33,6 +33,7 @@ export {
   type Mietstufe,
   type ReferenzdatenPort,
 } from './ports/referenzdaten.js';
+export { bafoegModul } from './rules/bafoeg.rules.js';
 export { buergergeldModul } from './rules/buergergeld.rules.js';
 export { grundsicherungModul } from './rules/grundsicherung.rules.js';
 export { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';

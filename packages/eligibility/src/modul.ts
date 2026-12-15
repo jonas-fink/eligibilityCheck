@@ -74,6 +74,13 @@ export interface ErweiterterZugang {
 export interface Modulausgabe {
   readonly berechnung: ModuleCalculation;
   readonly begruendung: Begruendung;
+  /**
+   * nur BAföG: Eine Angabe fehlt, von der der Betrag abhaengt (Einkommen der Eltern). Ersetzt den
+   * Punktbetrag im Report; `betragCent` ist dann die Untergrenze.
+   */
+  readonly spanne?: { readonly vonCent: number; readonly bisCent: number };
+  /** nur BAföG: Schulen bekommen einen reinen Zuschuss, abweichend von `Regelmodul.betragsart` */
+  readonly betragsart?: Betragsart;
   /** nur Kinderzuschlag */
   readonly erweiterterZugang?: ErweiterterZugang;
   /**

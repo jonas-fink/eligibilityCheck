@@ -58,8 +58,64 @@ export interface Konstanten {
   readonly grundsicherung: GrundsicherungKonstanten;
   readonly kinderzuschlag: KinderzuschlagKonstanten;
   readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
+  readonly bafoeg: BafoegKonstanten;
   /** § 9 WoFG und Landesrecht — null: fuer dieses Land liegen keine belegten Werte vor */
   readonly wbs: Readonly<Record<Bundesland, WbsLandesregel | null>>;
+}
+
+/** BAföG — docs/module-specs/bafoeg.md */
+export interface BafoegKonstanten {
+  /** § 12 Abs. 1 und 2 — Schulen; `ohneBerufsausbildung` jeweils Nr. 1, `zweiterBildungsweg` Nr. 2 */
+  readonly bedarfSchuleCent: Readonly<
+    Record<
+      'ohneBerufsausbildung' | 'zweiterBildungsweg',
+      { readonly beiEltern: number; readonly auswaerts: number }
+    >
+  >;
+  /** § 13 Abs. 1 */
+  readonly grundbedarfCent: { readonly fachschuleKolleg: number; readonly hochschule: number };
+  /** § 13 Abs. 2 */
+  readonly unterkunftCent: { readonly beiEltern: number; readonly auswaerts: number };
+  /** § 13a — Kranken- und Pflegeversicherung zusammen */
+  readonly versicherungCent: { readonly studentisch: number; readonly freiwillig: number };
+  /** § 5 Abs. 1 Nr. 9 SGB V — ab hier keine studentische Versicherung mehr */
+  readonly studentischeVersicherungUnterJahren: number;
+  /** § 14b */
+  readonly kinderbetreuungCent: number;
+  readonly kinderbetreuungKindUnterJahren: number;
+  /** § 23 Abs. 1 */
+  readonly freibetragSelbstCent: number;
+  readonly freibetragEigenerEhegatteCent: number;
+  readonly freibetragEigenesKindCent: number;
+  /** § 25 Abs. 1, 3, 4 */
+  readonly freibetragElternVerheiratetCent: number;
+  readonly freibetragEinzelnCent: number;
+  readonly freibetragWeiteresKindCent: number;
+  readonly anrechnungssatz: number;
+  readonly minderungJeKind: number;
+  /** § 21 Abs. 2 — Anteil der Einkuenfte, gedeckelt je Jahr */
+  readonly sozialpauschale: Readonly<
+    Record<
+      'angestellt' | 'sonstige',
+      { readonly satz: number; readonly hoechstensJahrCent: number }
+    >
+  >;
+  /** § 29 Abs. 1 */
+  readonly vermoegenUnter30Cent: number;
+  readonly vermoegenAb30Cent: number;
+  readonly vermoegenJeAngehoerigemCent: number;
+  readonly bewilligungszeitraumMonate: number;
+  /** § 11 Abs. 3 Nr. 2, § 29 Abs. 1 Nr. 1 */
+  readonly elternunabhaengigAbJahren: number;
+  /** § 10 Abs. 3 */
+  readonly hoechstalterBeiBeginnJahre: number;
+  /** § 51 Abs. 4 */
+  readonly mindestbetragCent: number;
+  /** § 56 Abs. 1, § 56a */
+  readonly studienstarthilfeCent: number;
+  readonly studienstarthilfeUnterJahren: number;
+  /** nur fuer den Hinweis im Report: Erhoehung geplant, nicht beschlossen */
+  readonly erhoehungGeplant: boolean;
 }
 
 /** Einkommensgrenze aus Grundwerten; der Kinderbetrag kommt zum Personenzuschlag HINZU */

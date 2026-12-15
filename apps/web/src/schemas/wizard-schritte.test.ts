@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neuePerson, type WizardEingaben } from '../context/wizard-context.js';
+import { LEERE_EINGABEN, neuePerson, type WizardEingaben } from '../context/wizard-context.js';
 import { baueHaushalt, baueSystemAnswers, feldFehler } from './wizard-schritte.js';
 
 describe('baueHaushalt', () => {
@@ -152,6 +152,7 @@ describe('gezahlter Unterhalt (Recherche Q3)', () => {
         nebenkosten: '0',
         heizkosten: '0',
         wohnflaeche: '50',
+        bafoeg: LEERE_EINGABEN.bafoeg,
       },
       '2026-12-14',
     );

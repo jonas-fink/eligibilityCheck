@@ -8,7 +8,15 @@ import { ladeEnv } from './config/env.js';
 const env = ladeEnv();
 const app = erstelleApp(env);
 
-app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, () => {
   // Kein Logger: die Startmeldung darf vor der Logger-Konfiguration erscheinen
   process.stdout.write(`API laeuft auf Port ${env.PORT} (${env.NODE_ENV})\n`);
 });
+
+// Sauber beenden: offene Anfragen fertig bearbeiten, dann mit Code 0 raus
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+  });
+}

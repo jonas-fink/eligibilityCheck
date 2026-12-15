@@ -1121,6 +1121,243 @@ describe('§ 6a Abs. 1a BKGG und UVG ab 12 (offene-rechtsfragen-recherche-2026-1
   });
 });
 
+// ---------------------------------------------------------------------------
+// Studium und Ausbildung (§ 20 Abs. 2 WoGG, § 7 Abs. 5 SGB II, § 22 SGB XII)
+// ---------------------------------------------------------------------------
+
+describe('Studium und Ausbildung: Grenzbereich statt "ja" (orchestrator.md 5.3)', () => {
+  type MitgliedWire = HaushaltWire['mitglieder'][number];
+  const person = (
+    rolle: 'ich' | 'partner' | 'kind',
+    status: MitgliedWire['erwerbsstatusPrimaer'],
+    o: { euro?: string; geburtsdatum?: string; vermoegen?: string } & Partial<MitgliedWire> = {},
+  ): MitgliedWire => {
+    const { euro = '0', vermoegen = '0', ...rest } = o;
+    const istRente = status === 'rente';
+    return {
+      ...eingabeWire.mitglieder[0]!,
+      id: rolle,
+      geburtsdatum: rolle === 'kind' ? '2024-01-10' : '2002-05-14',
+      istHauptantragsteller: rolle === 'ich',
+      istPartnerDesHauptantragstellers: rolle === 'partner',
+      istKind: rolle === 'kind',
+      erwerbsstatusPrimaer: status,
+      isEmployed: status === 'angestellt',
+      isStudent: status === 'studium',
+      isRetired: istRente,
+      einkommen: {
+        bruttoMonatlichCent: euro,
+        nettoMonatlichCent: euro,
+        arten: {
+          erwerbstaetigkeitCent: istRente ? '0' : euro,
+          renteCent: istRente ? euro : '0',
+          kapitalertraegeCent: '0',
+          sonstigeCent: '0',
+        },
+      },
+      vermoegenCent: vermoegen,
+      ...(rolle === 'kind' ? { kindergeldWirdBezogen: true } : {}),
+      ...rest,
+    };
+  };
+  const berechne = (...mitglieder: MitgliedWire[]) => {
+    const ergebnisse = pruefe({
+      haushalt: HaushaltEingabeSchema.parse({ ...eingabeWire, mitglieder }),
+      interessierendeSysteme: ['wohngeld'],
+      systemSpecificAnswers: { wohngeld: { gemeindeschluessel: '01002000' } },
+      referenzdaten: fakeReferenzdaten,
+      rechtsstandVersion: '2026-01',
+    });
+    return (system: SystemKey) => {
+      const e = ergebnisse.find((x) => x.system === system)!;
+      return { ...e, text: e.begruendung.erfuellteKriterien.join(' ') };
+    };
+  };
+  // Ueber dem Vermoegensfreibetrag der NG: Das Wohngeld steht dann ohne Vorrangfrage da
+  const OHNE_NG = '50000';
+
+  it('Studentin allein: Wohngeld und Neue Grundsicherung "vielleicht", Betraege bleiben stehen', () => {
+    const e = berechne(person('ich', 'studium', { euro: '500' }));
+    expect(e('wohngeld').eligible).toBe('vielleicht');
+    expect(e('wohngeld').geschaetzterBetragCent).toBeGreaterThan(0);
+    expect(e('wohngeld').text).toMatch(/§ 20 Abs\. 2 WoGG/);
+    expect(e('wohngeld').text).toMatch(/Eltern zu viel verdienen/);
+    expect(e('buergergeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').betragSpanne!.vonCent).toBeGreaterThan(0);
+    expect(e('buergergeld').text).toMatch(/^.*Für dich ist die Neue Grundsicherung/);
+    expect(e('buergergeld').text).toMatch(/§ 7 Abs\. 5 SGB II/);
+    // Niemand sonst hat einen Anspruch
+    expect(e('buergergeld').text).not.toMatch(/Die anderen/);
+  });
+
+  it('`isStudent` neben einem anderen Hauptstatus zaehlt wie "studium"', () => {
+    const e = berechne(person('ich', 'angestellt', { euro: '500', isStudent: true }));
+    expect(e('wohngeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').eligible).toBe('vielleicht');
+  });
+
+  it('zwei Studierende als Paar: beides "vielleicht", beide genannt', () => {
+    const e = berechne(
+      person('ich', 'studium', { euro: '500' }),
+      person('partner', 'studium', { euro: '400' }),
+    );
+    expect(e('wohngeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').text).toMatch(/Für dich und für deine Partnerin/);
+    expect(e('buergergeld').text).not.toMatch(/Die anderen/);
+  });
+
+  it('Studentin mit Kleinkind ("schulisch" ist nur die Vorbelegung): Wohngeld "ja", NG "vielleicht"', () => {
+    const e = berechne(person('ich', 'studium', { euro: '500' }), person('kind', 'schulisch'));
+    expect(e('wohngeld').eligible).toBe('ja');
+    expect(e('wohngeld').text).not.toMatch(/§ 20 Abs\. 2/);
+    expect(e('wohngeld').vorrangUnklar).toEqual(['buergergeld']);
+    expect(e('buergergeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').text).toMatch(/Die anderen .* für alle zusammen/);
+  });
+
+  it('Kind ab 15 "in der Schule": koennte eine BAföG-faehige Berufsfachschule sein -> Wohngeld offen', () => {
+    const mitKind = (geburtsdatum: string) =>
+      berechne(
+        person('ich', 'studium', { euro: '500', vermoegen: OHNE_NG }),
+        person('kind', 'schulisch', { geburtsdatum }),
+      )('wohngeld').eligible;
+    // Stichtag 2026-03-15
+    expect(mitKind('2011-03-16')).toBe('ja');
+    expect(mitKind('2011-03-15')).toBe('vielleicht');
+  });
+
+  it('Student mit arbeitender Partnerin: Wohngeld unveraendert, NG "vielleicht"', () => {
+    const e = berechne(person('ich', 'studium'), person('partner', 'angestellt', { euro: '1100' }));
+    expect(e('wohngeld').eligible).toBe('ja');
+    expect(e('buergergeld').eligible).toBe('vielleicht');
+    expect(e('buergergeld').text).toMatch(/Die anderen/);
+  });
+
+  it('studierendes erwachsenes Kind bei den Eltern (§ 7 Abs. 6 SGB II): nichts aendert sich', () => {
+    const mitKind = (status: 'studium' | 'sonstiges') => {
+      const e = berechne(
+        person('ich', 'angestellt', { euro: '600', geburtsdatum: '1975-01-10' }),
+        person('kind', status, { geburtsdatum: '2005-01-10' }),
+      );
+      return [e('buergergeld'), e('wohngeld'), e('kinderzuschlag')];
+    };
+    expect(mitKind('studium')[0]!.eligible).toBe('ja');
+    expect(mitKind('studium')).toEqual(mitKind('sonstiges'));
+  });
+
+  it('Azubi allein: Wohngeld "vielleicht" mit Berufsausbildungsbeihilfe, NG unveraendert "ja"', () => {
+    const ohneNg = berechne(person('ich', 'ausbildung', { euro: '900', vermoegen: OHNE_NG }));
+    expect(ohneNg('wohngeld').eligible).toBe('vielleicht');
+    expect(ohneNg('wohngeld').text).toMatch(/Berufsausbildungsbeihilfe/);
+
+    const mitNg = berechne(person('ich', 'ausbildung', { euro: '900' }));
+    expect(mitNg('buergergeld').eligible).toBe('ja');
+    expect(mitNg('buergergeld').text).not.toMatch(/§ 7 Abs\. 5/);
+    // Die sichere NG schliesst das Wohngeld weiter aus (§ 7 WoGG)
+    expect(mitNg('wohngeld').eligible).toBe('nachrangig');
+  });
+
+  it('fragliches Wohngeld, das die Luecke decken wuerde: NG "ja", Wohngeld bleibt "vielleicht"', () => {
+    // Luecke klein, das Wohngeld allein wuerde sie decken (§ 6a-Pruefung)
+    const e = berechne(person('ich', 'ausbildung', { euro: '1450' }));
+    expect(e('buergergeld').eligible).toBe('ja');
+    expect(e('buergergeld').ausgeschlossenDurch).toBeUndefined();
+    expect(e('wohngeld').eligible).toBe('vielleicht');
+    expect(e('wohngeld').ausgeschlossenDurch).toBeUndefined();
+  });
+
+  it('Schuelerin allein: Wohngeld offen, NG unveraendert', () => {
+    const e = berechne(person('ich', 'schulisch', { vermoegen: OHNE_NG, euro: '700' }));
+    expect(e('wohngeld').eligible).toBe('vielleicht');
+    expect(berechne(person('ich', 'schulisch'))('buergergeld').eligible).toBe('ja');
+  });
+
+  describe('Grundsicherung (§ 22 SGB XII)', () => {
+    const alt = { geburtsdatum: '1950-01-10', euro: '700' };
+
+    it('studierender Rentner: Grundsicherung und Wohngeld "vielleicht", keins schliesst das andere aus', () => {
+      const e = berechne(person('ich', 'rente', { ...alt, isStudent: true }));
+      expect(e('grundsicherung').eligible).toBe('vielleicht');
+      expect(e('grundsicherung').betragSpanne!.vonCent).toBeGreaterThan(0);
+      expect(e('grundsicherung').text).toMatch(/§ 22 SGB XII/);
+      expect(e('wohngeld').eligible).toBe('vielleicht');
+      expect(e('wohngeld').vorrangUnklar).toEqual(['grundsicherung']);
+    });
+
+    it('nur der Partner ohne Studium bekommt Grundsicherung: unveraendert "ja"', () => {
+      const e = berechne(
+        person('ich', 'rente', { ...alt, euro: '1000', isStudent: true }),
+        person('partner', 'rente', { ...alt, euro: '300' }),
+      );
+      expect(e('grundsicherung').teilbetraege!.map((t) => t.betragCent > 0)).toEqual([false, true]);
+      expect(e('grundsicherung').eligible).toBe('ja');
+    });
+
+    it('Partner juenger, Erwerbsfaehigkeit ungeklaert: "vielleicht" mit Betrag, nicht "nicht_pruefbar"', () => {
+      const e = berechne(
+        person('ich', 'rente', { ...alt, isStudent: true }),
+        person('partner', 'sonstiges', {
+          geburtsdatum: '1970-01-10',
+          erwerbsfaehigkeit: 'neinUngeklaert',
+        }),
+      );
+      expect(e('grundsicherung').eligible).toBe('vielleicht');
+      expect(e('grundsicherung').betragSpanne).toBeDefined();
+      expect(e('grundsicherung').datenlage).toBe('unvollstaendig');
+    });
+
+    it('arbeitsloser Partner: Die NG erfaehrt, dass die Grundsicherung unsicher ist', () => {
+      const e = berechne(
+        person('ich', 'rente', { ...alt, isStudent: true }),
+        person('partner', 'sonstiges', { geburtsdatum: '1970-01-10' }),
+      );
+      expect(e('grundsicherung').eligible).toBe('vielleicht');
+      expect(e('buergergeld').text).toMatch(/steht noch nicht fest/);
+    });
+
+    it('Rentner als Partner einer Studentin: im NG-Betrag steckt niemand sonst', () => {
+      const e = berechne(person('ich', 'studium'), person('partner', 'rente', alt));
+      expect(e('buergergeld').eligible).toBe('vielleicht');
+      expect(e('buergergeld').text).not.toMatch(/Die anderen/);
+    });
+  });
+
+  describe('Kinderzuschlag und Unterhaltsvorschuss neben einer fraglichen NG', () => {
+    it('KiZ und Wohngeld decken die Luecke nicht: KiZ "vielleicht" statt "nachrangig" oder sicher "ja"', () => {
+      const e = berechne(
+        person('ich', 'studium', { euro: '620' }),
+        person('kind', 'schulisch', { unterhaltErhaltenCent: '300' }),
+      );
+      expect(e('buergergeld').eligible).toBe('vielleicht');
+      expect(e('kinderzuschlag').eligible).toBe('vielleicht');
+      expect(e('kinderzuschlag').geschaetzterBetragCent).toBeGreaterThan(0);
+      expect(e('kinderzuschlag').text).toMatch(/Familienkasse/);
+    });
+
+    it('KiZ und Wohngeld decken die Luecke: beide bleiben "ja", die NG ist nicht noetig', () => {
+      const e = berechne(
+        person('ich', 'studium', { euro: '1300' }),
+        person('kind', 'schulisch', { unterhaltErhaltenCent: '300' }),
+      );
+      expect(e('kinderzuschlag').eligible).toBe('ja');
+      expect(e('wohngeld').eligible).toBe('ja');
+      expect(e('wohngeld').vorrangUnklar).toBeUndefined();
+      expect(e('buergergeld').eligible).toBe('nachrangig');
+      expect(e('buergergeld').nachrangigGrund).toBe('vermeidung');
+    });
+
+    it('Kind ab 12: Der Zugang zum UVG bleibt offen, weil der NG-Bezug offen ist (§ 1 Abs. 1a UVG)', () => {
+      const e = berechne(
+        person('ich', 'studium', { euro: '400' }),
+        person('kind', 'schulisch', { geburtsdatum: '2013-01-10' }),
+      );
+      expect(e('buergergeld').eligible).toBe('vielleicht');
+      expect(e('unterhaltsvorschuss').eligible).toBe('vielleicht');
+    });
+  });
+});
+
 function calc(teil: Partial<ModuleCalculation>): ModuleCalculation {
   return {
     system: 'buergergeld',

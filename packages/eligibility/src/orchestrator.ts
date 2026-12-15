@@ -1,9 +1,11 @@
 import {
+  alterAmStichtag,
   leiteHaushaltAb,
   zuBerechnendeSysteme,
   type EligibilityResult,
   type Haushalt,
   type HaushaltEingabe,
+  type Haushaltsmitglied,
   type ModuleCalculation,
   type NachrangigGrund,
   type SystemKey,
@@ -18,6 +20,7 @@ import type {
 } from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
+import { fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
@@ -85,7 +88,7 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   ): { ausgaben: Ausgaben; wahlrecht: boolean } => {
     const ausgaben: Ausgaben = {};
     for (const modul of reihenfolge) {
-      ausgaben[modul.system] = modul.berechne({
+      const ausgabe = modul.berechne({
         // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
         haushalt: mitAnrechnung(haushalt, modul.system, ausgaben, ANRECHNUNGS_RULES),
         konstanten,
@@ -96,6 +99,13 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
           ? { sgb12ImHaushalt: sgb12ImHaushalt(ausgaben.grundsicherung.berechnung, konstanten) }
           : {}),
       });
+      // Sofort, nicht erst nach der Schleife: Die NG muss erfahren, dass eine
+      // Grundsicherung (SGB XII) unsicher ist
+      ausgaben[modul.system] = markiereAusbildung(
+        ausgabe,
+        haushalt,
+        ausgaben.grundsicherung?.berechnung,
+      );
     }
 
     // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
@@ -343,6 +353,12 @@ export function loeseVorrangAuf(ausgaben: Ausgaben, kizWegVerneint = false): boo
       'Vielleicht reicht bei euch schon das Wohngeld. Wohngeld und Neue Grundsicherung gibt es für dieselbe Person nicht zusammen. Lass dich beraten, bevor du dich festlegst.',
     );
   }
+  // orchestrator.md 5.3: Ein wegen Ausbildung fragliches Wohngeld verdraengt die NG nicht. Wuerde es
+  // ihre Luecke aber decken, ginge es ihr vor, falls § 20 Abs. 2 WoGG nicht greift: beide bleiben.
+  const wohngeldFraglichAberGenug =
+    istFraglich(ausgaben.wohngeld?.berechnung) &&
+    ausgaben.wohngeld!.berechnung.betragCent >=
+      (ausgaben.buergergeld?.berechnung.bedarfslueckeCent ?? 0);
   // § 6a Abs. 1a BKGG: Wer den Weg ueber den Kinderzuschlag waehlt, bezieht keine
   // Neue Grundsicherung — dann schliesst § 7 WoGG das Wohngeld auch nicht aus.
   wendePrecedenceRulesAn(
@@ -351,7 +367,7 @@ export function loeseVorrangAuf(ausgaben: Ausgaben, kizWegVerneint = false): boo
       (r) =>
         r.id !== REGEL_WOHNGELD_SGB12.id && // schon oben angewendet
         !(
-          (wahlrecht || ngOffen) &&
+          (wahlrecht || ngOffen || wohngeldFraglichAberGenug) &&
           r.wennBerechtigt === 'buergergeld' &&
           r.dannNachrangig === 'wohngeld'
         ),
@@ -388,6 +404,90 @@ function alsGrenzbereich(ausgabe: Modulausgabe, text: string): Modulausgabe {
     },
     text,
   );
+}
+
+/** Von `alsGrenzbereich` gesetzt: Der Betrag ist gerechnet, offen ist, ob es ihn gibt. */
+function istFraglich(calc?: ModuleCalculation): boolean {
+  return !!calc && calc.betragCent > 0 && calc.imGrenzbereich && !calc.voraussetzungenErfuellt;
+}
+
+/**
+ * Darunter ist niemand in einer foerderungsfaehigen Ausbildung: Der Wizard belegt JEDES Kind mit
+ * "schulisch" vor, auch Kleinkinder. Ab etwa 15 ist eine Berufsfachschule moeglich, die auch bei
+ * den Eltern nach dem BAföG gefoerdert wird (§ 2 Abs. 1 Nr. 2); das allgemeinbildende Gymnasium
+ * nicht (§ 2 Abs. 1a). Unterscheiden koennen wir beides nicht. Produktannahme, kein Gesetzeswert.
+ */
+const AUSBILDUNG_AB_JAHREN = 15;
+
+const istImStudium = (m: Haushaltsmitglied) => m.isStudent || m.erwerbsstatusPrimaer === 'studium';
+
+/**
+ * orchestrator.md 5.3 — Ausschluss wegen einer Ausbildung, die dem Grunde nach mit BAföG oder
+ * Berufsausbildungsbeihilfe gefoerdert wird. Ob sie das ist, fragen wir nicht (Teilzeit, Alter,
+ * Zweitstudium, Staatsangehoerigkeit). Deshalb nie eine Absage, sondern Grenzbereich, der auch
+ * nichts anderes verdraengt.
+ *  - Wohngeld, § 20 Abs. 2 WoGG: nur wenn ALLE im Haushalt in Ausbildung sind.
+ *  - Neue Grundsicherung, § 7 Abs. 5 SGB II: je Person. Studierende Kinder bei den Eltern sind
+ *    ausgenommen (Abs. 6 Nr. 2), betriebliche Ausbildungen gar nicht erfasst.
+ *  - Grundsicherung, § 22 SGB XII: je Person, ohne die Ausnahme fuer Studierende bei den Eltern.
+ * § 7 Abs. 5 und § 22 stellen auf die Ausbildung ab, § 20 WoGG auch auf die Person (Alter).
+ */
+function markiereAusbildung(
+  ausgabe: Modulausgabe,
+  haushalt: Haushalt,
+  gs?: ModuleCalculation,
+): Modulausgabe {
+  const { system } = ausgabe.berechnung;
+  if (!istAnspruchsberechtigt(ausgabe.berechnung)) return ausgabe;
+  const { mitglieder, pruefungsStichtag } = haushalt;
+
+  if (system === 'wohngeld') {
+    const alleInAusbildung = mitglieder.every(
+      (m) =>
+        alterAmStichtag(m.geburtsdatum, pruefungsStichtag) >= AUSBILDUNG_AB_JAHREN &&
+        (istImStudium(m) || ['ausbildung', 'schulisch'].includes(m.erwerbsstatusPrimaer)),
+    );
+    if (!alleInAusbildung) return ausgabe;
+    return alsGrenzbereich(
+      ausgabe,
+      'Wenn alle im Haushalt studieren, eine Ausbildung machen oder zur Schule gehen, gibt es meist kein Wohngeld (§ 20 Abs. 2 WoGG). Zuerst kommt BAföG, bei einer Ausbildung im Betrieb die Berufsausbildungsbeihilfe. Das gilt auch, wenn davon nichts gezahlt wird, weil die Eltern zu viel verdienen. Wohngeld ist aber möglich, wenn jemand im Haushalt diese Förderung grundsätzlich nicht bekommen kann, zum Beispiel bei einem Studium in Teilzeit, oder wenn es sie nur als Darlehen gibt. Frag das Studierendenwerk oder die Wohngeldbehörde.',
+    );
+  }
+
+  const bekommtSgb12 = (m: Haushaltsmitglied) =>
+    !!gs?.teilbetraege?.some((t) => t.personId === m.id && t.betragCent > 0);
+  // Wer in diesem Betrag steckt: beim SGB XII die Empfaenger, bei der NG alle uebrigen
+  const enthalten = mitglieder.filter((m) =>
+    system === 'grundsicherung'
+      ? ausgabe.berechnung.teilbetraege?.some((t) => t.personId === m.id && t.betragCent > 0)
+      : !bekommtSgb12(m),
+  );
+  const studierende = enthalten.filter(
+    (m) => istImStudium(m) && (system === 'grundsicherung' || !m.istKind),
+  );
+  if (studierende.length === 0) return ausgabe;
+  const wer = studierende
+    .map(fuerPerson)
+    .map((text, i) => (i === 0 ? text : text.replace(/^F/, 'f')))
+    .join(' und ');
+  const andere =
+    enthalten.length > studierende.length
+      ? ' Ausgeschlossen ist nur, wer studiert. Die anderen im Haushalt können ihren Anspruch behalten. Der Betrag hier ist für alle zusammen gerechnet und wird deshalb wahrscheinlich niedriger.'
+      : '';
+
+  if (system === 'buergergeld') {
+    return alsGrenzbereich(
+      ausgabe,
+      `${wer} ist die Neue Grundsicherung im Studium meist ausgeschlossen (§ 7 Abs. 5 SGB II). Zuerst kommt BAföG. Das gilt auch, wenn es kein BAföG gibt, weil die Eltern zu viel verdienen. Es gilt nicht, wenn das Studium selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit, und meist auch nicht für Studierende, die noch bei den Eltern wohnen.${andere} Frag das Studierendenwerk oder das Jobcenter.`,
+    );
+  }
+  if (system === 'grundsicherung') {
+    return alsGrenzbereich(
+      ausgabe,
+      `${wer} ist die Grundsicherung im Studium meist ausgeschlossen (§ 22 SGB XII). Zuerst kommt BAföG. Das kann auch gelten, wenn es kein BAföG gibt, etwa wegen des Einkommens der Eltern oder wegen des Alters. Es gilt nicht, wenn das Studium selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit oder als Gasthörerin oder Gasthörer.${andere} Frag das Studierendenwerk oder das Sozialamt.`,
+    );
+  }
+  return ausgabe;
 }
 
 /**
@@ -510,10 +610,15 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): boolean {
   // Ohne Neue Grundsicherung gibt es nichts zu vermeiden; ebenso ohne KiZ und Wohngeld
   if (!ng || ng.berechnung.berechnungsart !== 'bedarfsdeckung') return false;
   if (!kiz && !wg) return false;
-  // NG greift ohnehin nicht (auch: Luecke bereits geschlossen, orchestrator.md 4.1 v3)
-  if (!istAnspruchsberechtigt(ng.berechnung)) return false;
-  // Grundlage zu unsicher fuer eine Verdraengung (orchestrator.md 4.3)
-  if (ng.berechnung.imGrenzbereich) return false;
+  /*
+   * orchestrator.md 5.3 — wegen eines Studiums fraglich: Die Luecke des ganzen Haushalts steht
+   * fest, offen ist nur, ob die NG sie zahlt. Decken KiZ und Wohngeld sie, ist die NG auch dann
+   * nicht noetig; decken sie sie nicht, verdraengt die fragliche NG den KiZ nicht.
+   */
+  const ngFraglich = istFraglich(ng.berechnung);
+  // NG greift ohnehin nicht (auch: Luecke bereits geschlossen, orchestrator.md 4.1 v3) oder die
+  // Grundlage ist zu unsicher fuer eine Verdraengung (Grenzbereich, orchestrator.md 4.3)
+  if (!ngFraglich && !istAnspruchsberechtigt(ng.berechnung)) return false;
 
   // Die zu schliessende Luecke ist der ungedeckte Bedarf, NICHT der Gesamtbedarf (Befund A1)
   const zuSchliessendeLueckeCent = ng.berechnung.bedarfslueckeCent ?? 0;
@@ -535,7 +640,8 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): boolean {
   // Gleichstand: das Vermeidungspaket gewinnt (`>=`), dem Zweck des Gesetzes nach
   if (verdraengende.length > 0 && vermeidungspaketCent >= zuSchliessendeLueckeCent) {
     ausgaben.buergergeld = alsNachrangig(
-      ng,
+      // Entschieden, also kein Grenzbereich mehr: sonst bliebe der UVG ab 12 'unklar'
+      { ...ng, berechnung: { ...ng.berechnung, imGrenzbereich: false } },
       verdraengende,
       'vermeidung',
       `${verdraengende.map((s) => ANZEIGENAME[s]).join(' und ')} ${verdraengende.length > 1 ? 'decken' : 'deckt'} deinen Bedarf ab. Deshalb brauchst du keine Neue Grundsicherung.`,
@@ -568,8 +674,14 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): boolean {
       }
       return true;
     }
-    // Luecke bleibt offen: NG greift, KiZ tritt zurueck
-    ausgaben.kinderzuschlag = alsNachrangig(kiz, ['buergergeld'], 'vermeidung', KIZ_REICHT_NICHT);
+    // Luecke bleibt offen: NG greift, KiZ tritt zurueck. Ist die NG fraglich, bleibt er stehen —
+    // aber nicht als sicheres "ja", denn § 6a Abs. 1 Nr. 3 BKGG verlangt die geschlossene Luecke
+    ausgaben.kinderzuschlag = ngFraglich
+      ? alsGrenzbereich(
+          kiz,
+          'Kinderzuschlag gibt es meist nur, wenn er zusammen mit dem Wohngeld euren Bedarf deckt. Nach unserer Rechnung reicht das nicht. Weil jemand von euch studiert, ist aber offen, ob ihr stattdessen Neue Grundsicherung bekommt. Frag die Familienkasse.',
+        )
+      : alsNachrangig(kiz, ['buergergeld'], 'vermeidung', KIZ_REICHT_NICHT);
   }
   return false;
 }

@@ -48,7 +48,14 @@ export function berechneSpanne(
 export function statusAusBerechnung(berechnung: ModuleCalculation): EligibilityStatus {
   if (berechnung.nachrangigDurch && berechnung.nachrangigDurch.length > 0) return 'nachrangig';
 
-  if (!berechnung.voraussetzungenErfuellt && berechnung.datenluecken.length > 0) {
+  // Ein Grenzbereich MIT Betrag ist gerechnet; die Luecke betrifft dann eine andere Person
+  // (Grundsicherung je Person) und steht in der Begruendung.
+  const gerechneterGrenzbereich = berechnung.imGrenzbereich && berechnung.betragCent > 0;
+  if (
+    !berechnung.voraussetzungenErfuellt &&
+    berechnung.datenluecken.length > 0 &&
+    !gerechneterGrenzbereich
+  ) {
     return 'nicht_pruefbar';
   }
 

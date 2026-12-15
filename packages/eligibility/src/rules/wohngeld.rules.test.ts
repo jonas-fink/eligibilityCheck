@@ -333,6 +333,12 @@ describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a E
     expect(euro(jahreseinkommenCent(mitglied('rente', 1200), pauschbetrag))).toBe(14_298);
   });
 
+  it('Kindesunterhalt zaehlt voll, ohne Pauschbetrag (§ 14 Abs. 2 Nr. 19 WoGG)', () => {
+    // Schulkind ohne eigenes Einkommen, 250 Euro Unterhalt im Monat -> 3.000 Euro im Jahr
+    const kind = { ...mitglied('schulisch', 0), unterhaltErhaltenCent: 25000 } as Haushaltsmitglied;
+    expect(euro(jahreseinkommenCent(kind, pauschbetrag))).toBe(3_000);
+  });
+
   it('Rentner mit Minijob: beide Pauschbetraege, jeder auf seine Einnahme', () => {
     // 1.000 Euro Rente + 400 Euro Lohn im Monat
     const m = mitglied('rente', 1400, true, 1000);

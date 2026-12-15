@@ -93,8 +93,17 @@ export function jahreseinkommenCent(
   const nichtselbststaendig = mitglied.isEmployed || mitglied.erwerbsstatusPrimaer === 'ausbildung';
   const arbeitslohnCent = mitglied.einkommen.arten.erwerbstaetigkeitCent * 12;
   const renteCent = mitglied.einkommen.arten.renteCent * 12;
+  /*
+   * § 14 Abs. 2 Nr. 19 WoGG — Unterhalt, den die Empfaengerin nach § 22 Nr. 1 Satz 2
+   * EStG nicht versteuert (Kindesunterhalt vom anderen Elternteil), zaehlt voll: Die
+   * 480 Euro nach Buchst. b gelten nur fuer Geber, die NICHT vorrangig gesetzlich
+   * unterhaltsverpflichtet sind. Trennungsunterhalt: Nr. 20a. Kein Pauschbetrag,
+   * kein Freibetrag nach § 17 Nr. 4 (keine Erwerbstaetigkeit).
+   */
+  const unterhaltCent = (mitglied.unterhaltErhaltenCent ?? 0) * 12;
   return (
-    jahresbruttoCent -
+    jahresbruttoCent +
+    unterhaltCent -
     (nichtselbststaendig ? Math.min(pauschbetraege.arbeitnehmerJahrCent, arbeitslohnCent) : 0) -
     Math.min(pauschbetraege.renteJahrCent, renteCent)
   );

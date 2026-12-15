@@ -363,6 +363,23 @@ describe('Neue Grundsicherung — Voraussetzungen und Status', () => {
   const allein = (ueberschreibung: Partial<PersonWire> = {}, stichtag = STICHTAG) =>
     haushalt([person('p1', ueberschreibung)], { kalt: 350, neben: 60, heiz: 40 }, stichtag);
 
+  describe('§ 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro Versicherungspauschale', () => {
+    const eingerechnet = (ueberschreibung: Partial<PersonWire>) =>
+      berechne(allein(ueberschreibung)).berechnung.anrechenbaresEinkommenCent;
+
+    it('ohne Erwerb: 500 sonstige - 30 = 470 Euro', () => {
+      expect(eingerechnet({ einkommen: einkommen(500, 500, 'sonstige') })).toBe(47000);
+    });
+
+    it('mit Erwerb steckt sie im Grundfreibetrag: 500 - (100 + 0,2 x 400) = 320 Euro', () => {
+      expect(eingerechnet(angestellt(500, 500))).toBe(32000);
+    });
+
+    it('nur vom eigenen Einkommen: 20 sonstige -> 0, nicht -10', () => {
+      expect(eingerechnet({ einkommen: einkommen(20, 20, 'sonstige') })).toBe(0);
+    });
+  });
+
   it('Vermoegen genau auf dem Freibetrag ist noch kein Ausschluss ("uebersteigt")', () => {
     expect(bericht(allein({ vermoegenCent: '10000' })).eligible).toBe('ja');
   });
@@ -408,20 +425,22 @@ describe('Neue Grundsicherung — Voraussetzungen und Status', () => {
   });
 
   it('knapp verfehlt (27 Euro ueber dem Bedarf) -> vielleicht, ohne Betrag', () => {
-    // Bedarf 1.013, Einkommen 1.040 (sonstige, kein § 11b): Abstand 27 < max(50; 50,65)
-    const ergebnis = bericht(allein({ einkommen: einkommen(1040, 1040, 'sonstige') }));
+    // Bedarf 1.013, Einkommen 1.070 (sonstige, kein § 11b) - 30 Pauschale = 1.040:
+    // Abstand 27 < max(50; 50,65)
+    const ergebnis = bericht(allein({ einkommen: einkommen(1070, 1070, 'sonstige') }));
     expect(ergebnis.eligible).toBe('vielleicht');
     expect(ergebnis.geschaetzterBetragCent).toBeUndefined();
     expect(ergebnis.betragSpanne).toBeUndefined();
   });
 
   it('deutlich verfehlt (87 Euro ueber dem Bedarf) -> nein', () => {
-    expect(bericht(allein({ einkommen: einkommen(1100, 1100, 'sonstige') })).eligible).toBe('nein');
+    // 1.130 - 30 Pauschale = 1.100; 1.100 - 1.013 = 87
+    expect(bericht(allein({ einkommen: einkommen(1130, 1130, 'sonstige') })).eligible).toBe('nein');
   });
 
   it('Spanne erreicht die Null -> vielleicht statt ja (SPEC.md 6.5.2, Regel 3)', () => {
-    // Luecke 20 Euro: 20 ± 30 -> 0–50
-    const ergebnis = bericht(allein({ einkommen: einkommen(993, 993, 'sonstige') }));
+    // 1.023 - 30 Pauschale = 993; Luecke 1.013 - 993 = 20 Euro: 20 ± 30 -> 0–50
+    const ergebnis = bericht(allein({ einkommen: einkommen(1023, 1023, 'sonstige') }));
     expect(ergebnis.eligible).toBe('vielleicht');
     expect(ergebnis.betragSpanne).toEqual({ vonCent: 0, bisCent: 5000 });
   });

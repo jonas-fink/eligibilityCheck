@@ -235,9 +235,20 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
       hatMinderjaehrigesKind,
       k.erwerbstaetigenfreibetrag,
     );
-    const eigenesEinkommen =
+    // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro Versicherungspauschale fuer Volljaehrige ohne
+    // Erwerbseinkommen (bei Erwerb steckt sie im Grundfreibetrag). Nur vom eigenen
+    // Einkommen absetzbar, deshalb nicht unter 0.
+    const pauschale =
+      alter(mitglied) >= k.volljaehrigAbJahre &&
+      mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
+        ? k.versicherungspauschaleCent
+        : 0;
+    const eigenesEinkommen = Math.max(
+      0,
       Math.max(0, mitglied.einkommen.nettoMonatlichCent - freibetrag) +
-      (mitglied.unterhaltErhaltenCent ?? 0);
+        (mitglied.unterhaltErhaltenCent ?? 0) -
+        pauschale,
+    );
     einkommen += eigenesEinkommen;
 
     // § 11 Abs. 1 Satz 5 SGB II — Kindergeld ist Einkommen des Kindes, soweit es

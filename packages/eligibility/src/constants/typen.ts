@@ -124,8 +124,8 @@ export interface BuergergeldKonstanten {
   /**
    * § 11b Abs. 1 Satz 1 Nr. 3 SGB II i.V.m. § 6 Abs. 1 Nr. 1 GrusiGV — Pauschale fuer
    * private Versicherungen bei Volljaehrigen ohne Erwerbseinkommen (bei Erwerbstaetigen
-   * im Grundfreibetrag enthalten). Derzeit nur vom Kinderzuschlag-Modul abgezogen;
-   * die NG-Rechnung zieht sie noch nicht ab (separat verfolgte Luecke).
+   * im Grundfreibetrag enthalten). Abgezogen von der NG-Rechnung
+   * und vom Kinderzuschlag-Modul.
    */
   readonly versicherungspauschaleCent: number;
 

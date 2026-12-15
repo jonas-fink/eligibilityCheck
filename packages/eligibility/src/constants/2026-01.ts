@@ -277,6 +277,9 @@ export const set202601: Konstanten = {
     /** § 6 Abs. 1 Nr. 1 GrusiGV (vormals Buergergeld-V), 30 Euro */
     versicherungspauschaleCent: 3000,
 
+    /** § 11b Abs. 2b Satz 4 und 5 SGB II */
+    bafoegAbsetzbetragCent: 10000,
+
     /** § 21 Abs. 2 und 3 SGB II, durch die Reform zum 01.07.2026 nicht geaendert */
     mehrbedarf: {
       werdendeMutterSatz: 0.17,

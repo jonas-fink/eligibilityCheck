@@ -7,7 +7,13 @@ import {
   type Vorjahreseinkommen,
 } from '@eligibilitycheck/shared';
 import type { BafoegKonstanten, Konstanten } from '../constants/typen.js';
-import type { Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type {
+  BafoegAusschluss,
+  BafoegWirkung,
+  Berechnungseingabe,
+  Modulausgabe,
+  Regelmodul,
+} from '../modul.js';
 import { euroText } from './gemeinsam.js';
 import { rundeAufEuro } from './kinderzuschlag.rules.js';
 
@@ -142,9 +148,22 @@ export const bafoegModul: Regelmodul = {
     const a = eingabe.systemSpecificAnswers['bafoeg'] as BafoegAntworten | undefined;
     const person = eingabe.haushalt.mitglieder.find((m) => m.id === a?.personId);
     if (!a || !person) return nichtPruefbar([LUECKE_ANGABEN]);
-    const { berechnung, begruendung, ...rest } = rechne(person, a, eingabe);
+    const { berechnung, begruendung, foerderung = [0, 0], ...rest } = rechne(person, a, eingabe);
+    const ausschluss = ausschlussDurchAusbildung(person, a, berechnung.datenluecken, eingabe);
     return {
       ...rest,
+      bafoegWirkung: {
+        personId: person.id,
+        // Ohne moegliches BAföG (Teilzeit, Betrieb, Schule bei den Eltern) aendert der Beginn nichts
+        abBeginn:
+          a.ausbildungsart !== 'betrieblich' &&
+          !ausschluss.wohngeld &&
+          beginntSpaeter(a, eingabe.haushalt.pruefungsStichtag),
+        mindestensCent: foerderung[0],
+        hoechstensCent: foerderung[1],
+        zuschussanteil: istHochschule(a.ausbildungsart) ? 0.5 : 1,
+        ausschluss,
+      },
       berechnung: { ...berechnung, betrifftPersonId: person.id },
       begruendung: person.istHauptantragsteller
         ? begruendung
@@ -159,11 +178,75 @@ export const bafoegModul: Regelmodul = {
   },
 };
 
+const beginntSpaeter = (a: BafoegAntworten, stichtag: string) =>
+  !!a.beginn && a.beginn.slice(0, 7) > stichtag.slice(0, 7);
+
+/** Mit einer dieser Luecken steht nicht fest, ob die Ausbildung dem Grunde nach gefoerdert wird */
+const ZUGANG_OFFEN: readonly string[] = [
+  LUECKE_ANGABEN,
+  LUECKE_STAATSANGEHOERIGKEIT,
+  LUECKE_AB_45,
+  LUECKE_NICHT_REGULAER,
+  LUECKE_SCHULE_AUSWAERTS,
+];
+
+/**
+ * § 20 Abs. 2 WoGG, § 7 Abs. 5 und 6 SGB II, § 22 SGB XII — je Person, unabhaengig vom Betrag.
+ * Leer: Die Antworten entscheiden nichts (betriebliche Ausbildung, spaeterer Beginn).
+ */
+function ausschlussDurchAusbildung(
+  person: Haushaltsmitglied,
+  a: BafoegAntworten,
+  datenluecken: readonly string[],
+  { haushalt, konstanten }: Berechnungseingabe,
+): BafoegWirkung['ausschluss'] {
+  const art = a.ausbildungsart;
+  const ueberall = (wert: BafoegAusschluss) => ({
+    wohngeld: wert,
+    buergergeld: wert,
+    grundsicherung: wert,
+  });
+  const eigeneWohnung = !person.istKind && a.wohnen === 'eigene';
+  if (art === 'betrieblich') return {};
+  // § 2 Abs. 5 BAföG; § 2 Abs. 1a BAföG mit § 7 Abs. 6 Nr. 1 SGB II, § 22 Abs. 2 Nr. 1 SGB XII
+  if (
+    art === 'teilzeit' ||
+    (art === 'schuleAllgemein' && (person.istKind || a.wohnen === 'beiEltern'))
+  ) {
+    return ueberall('nicht');
+  }
+  if (beginntSpaeter(a, haushalt.pruefungsStichtag)) return {};
+  if (
+    datenluecken.some((l) => ZUGANG_OFFEN.includes(l)) ||
+    a.staatsangehoerigkeit !== 'deutsch' ||
+    (istHochschule(art) && a.regulaer !== 'ja')
+  ) {
+    return ueberall('offen');
+  }
+  if (
+    a.beginn &&
+    alterAmStichtag(person.geburtsdatum, a.beginn) >= konstanten.bafoeg.hoechstalterBeiBeginnJahre
+  ) {
+    // § 20 WoGG fragt nach der Person. § 7 Abs. 5 SGB II und § 22 SGB XII fragen nach der
+    // Ausbildung, das Alter hilft dort nur bei Abendschulen (Abs. 6 Nr. 3, Abs. 2 Nr. 3).
+    return { wohngeld: 'nicht', buergergeld: 'offen', grundsicherung: 'offen' };
+  }
+  return {
+    wohngeld: 'ausgeschlossen',
+    // § 7 Abs. 6 Nr. 2 nimmt alles aus ausser § 13 Abs. 1 Nr. 2 mit Abs. 2 Nr. 2: Hochschule, eigene Wohnung
+    buergergeld: istHochschule(art) && eigeneWohnung ? 'ausgeschlossen' : 'mitAntrag',
+    // § 22 Abs. 2 Nr. 2 nimmt nur § 12 Abs. 1 Nr. 1 aus: Berufsfachschule, bei den Eltern
+    grundsicherung:
+      art === 'berufsfachschuleMitAbschluss' && !eigeneWohnung ? 'nicht' : 'ausgeschlossen',
+  };
+}
+
+/** `foerderung`: [mindestens, hoechstens] ohne § 14b, fuer die Anrechnung bei anderen Leistungen */
 function rechne(
   person: Haushaltsmitglied,
   a: BafoegAntworten,
   { haushalt, konstanten }: Berechnungseingabe,
-): Modulausgabe {
+): Modulausgabe & { foerderung?: Grenzen } {
   const k = konstanten.bafoeg;
   const stichtag = haushalt.pruefungsStichtag;
   const art = a.ausbildungsart;
@@ -253,10 +336,13 @@ function rechne(
     ...(person.einkommen.arten.renteCent > 0 ? [LUECKE_RENTE] : []),
   ];
   if (datenluecken.length > 0) {
-    return nichtPruefbar(datenluecken, [
-      `Zur Orientierung: Höchstens wären es ${euroText(hoechstbedarf)} im Monat. Eigenes Einkommen und Vermögen und meist auch das Einkommen der Eltern werden davon abgezogen.`,
-      ...starthilfe,
-    ]);
+    return {
+      ...nichtPruefbar(datenluecken, [
+        `Zur Orientierung: Höchstens wären es ${euroText(hoechstbedarf)} im Monat. Eigenes Einkommen und Vermögen und meist auch das Einkommen der Eltern werden davon abgezogen.`,
+        ...starthilfe,
+      ]),
+      foerderung: [0, hoechstbedarf - kinderbetreuung],
+    };
   }
 
   // --- Anrechnung, § 11 Abs. 2 -----------------------------------------------
@@ -322,7 +408,8 @@ function rechne(
   const knappVerfehlt = bisCent === 0 && hoechstens + steuerHoechstens > -schwelleCent;
   const zugangOffen =
     a.staatsangehoerigkeit === 'eu' || (istHochschule(art) && a.regulaer !== 'ja');
-  const darlehen = istHochschule(art) ? Math.max(0, vonCent - kinderbetreuung) / 2 : 0;
+  const ohneKinderbetreuung = (cent: number) => Math.max(0, cent - kinderbetreuung);
+  const darlehen = istHochschule(art) ? ohneKinderbetreuung(vonCent) / 2 : 0;
 
   const erfuellt: string[] = [];
   const nichtErfuellt: string[] = [];
@@ -352,6 +439,7 @@ function rechne(
   if (person.einkommen.arten.erwerbstaetigkeitCent > 0) {
     haupt.push(
       'Zahlst du Lohnsteuer, kann das BAföG etwas höher sein. Ist dein Lohn die Vergütung aus einem Pflichtpraktikum oder dualen Studium, gilt der Freibetrag nicht und es gibt weniger (§ 23 Abs. 3 BAföG).',
+      'Steckt in dem Einkommen, das du eingetragen hast, schon BAföG? Dann nimm es dort heraus. Sonst zählt es doppelt, auch bei den anderen Leistungen.',
     );
   }
   if (vermoegen > 0) {
@@ -395,7 +483,7 @@ function rechne(
       'Ob dein Studium gefördert wird, steht noch nicht fest. Es kommt darauf an, ob es deine erste Ausbildung ist, ob du das Fach gewechselt hast und ob du in der Regelstudienzeit bist (§§ 7 und 15 BAföG).',
     );
   }
-  if (a.beginn.slice(0, 7) > stichtag.slice(0, 7) && bisCent > 0) {
+  if (beginntSpaeter(a, stichtag) && bisCent > 0) {
     erfuellt.push('Das Geld gibt es ab dem Monat, in dem deine Ausbildung beginnt.');
   }
   if (bisCent > 0) {
@@ -403,7 +491,7 @@ function rechne(
       istHochschule(art)
         ? `Die Hälfte ist geschenkt, die andere Hälfte ein zinsloses Darlehen${kinderbetreuung > 0 ? ' (der Zuschlag für Kinder ist ganz geschenkt)' : ''}. Zurückzahlen musst du erst fünf Jahre nach dem Ende der Förderungshöchstdauer, mindestens 130 Euro im Monat. Nach 77 Raten wird der Rest erlassen (§ 18 BAföG).`
         : 'An dieser Schule ist BAföG ein reiner Zuschuss. Du musst nichts zurückzahlen (§ 17 BAföG).',
-      'BAföG zählt beim Wohngeld und bei der Neuen Grundsicherung als Einkommen. In den Beträgen, die wir dafür zeigen, ist es noch nicht eingerechnet.',
+      'BAföG zählt beim Wohngeld, bei der Neuen Grundsicherung, beim Kinderzuschlag und bei der Grundsicherung als Einkommen. Hast du eine dieser Leistungen ausgewählt und ändert BAföG dort etwas, steht es bei dieser Leistung.',
     );
     if (k.erhoehungGeplant) {
       erfuellt.push(
@@ -426,6 +514,7 @@ function rechne(
       teilbetraege: [{ personId: person.id, betragCent: vonCent }],
     },
     begruendung: { erfuellteKriterien: erfuellt, nichtErfuellteKriterien: nichtErfuellt },
+    foerderung: [zugangOffen ? 0 : ohneKinderbetreuung(vonCent), ohneKinderbetreuung(bisCent)],
     ...(istSpanne ? { spanne: { vonCent, bisCent } } : {}),
     ...(istHochschule(art) ? {} : { betragsart: 'zuschuss' as const }),
   };

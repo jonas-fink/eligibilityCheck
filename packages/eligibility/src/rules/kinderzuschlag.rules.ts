@@ -1,7 +1,8 @@
 import { alterAmStichtag, type Einkommen, type Haushaltsmitglied } from '@eligibilitycheck/shared';
 import type { Konstanten, KinderzuschlagKonstanten } from '../constants/typen.js';
-import type { Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type { BafoegImHaushalt, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
 import {
+  bafoegAbsetzbetragCent,
   DATENLUECKE_SELBSTSTAENDIG,
   erwerbstaetigenfreibetragCent,
   mehrbedarfAlleinerziehendSatz,
@@ -168,7 +169,8 @@ export const kinderzuschlagModul: Regelmodul = {
     let kindergeldUeberschussCent = 0;
     const kindErgebnisse: KindErgebnis[] = kizKinder.map((kind) => {
       const anrechnungCent =
-        kindeseinkommenCent(kind, konstanten) * k.minderungssatzKindeseinkommen;
+        kindeseinkommenCent(kind, konstanten, eingabe.bafoegImHaushalt) *
+        k.minderungssatzKindeseinkommen;
       const bedarfKindCent = regelbedarfCent(kind, haushalt, konstanten.regelbedarf) + kopfteilCent;
       // DA-KiZ B.3 Abs. 2 Satz 5–8 (Stand 20.02.2026): reichen 45 % des Kindeseinkommens
       // und das Kindergeld fuer den Bedarf, gehoert das Kind nicht zur KiZ-BG; der nicht
@@ -243,8 +245,10 @@ export const kinderzuschlagModul: Regelmodul = {
       // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro nur ohne Erwerbseinkommen (sonst im
       // Grundabsetzbetrag enthalten). Nur vom eigenen Einkommen absetzbar, deshalb je
       // Person nicht unter 0.
-      const pauschaleCent =
-        bruttoErwerbCent > 0 ? 0 : konstanten.buergergeld.versicherungspauschaleCent;
+      const pauschaleCent = Math.max(
+        bruttoErwerbCent > 0 ? 0 : konstanten.buergergeld.versicherungspauschaleCent,
+        bafoegAbsetzbetragCent(elternteil, konstanten.buergergeld, eingabe.bafoegImHaushalt),
+      );
       const eigenesAnderesCent = Math.max(
         0,
         netto.anderesCent + (elternteil.unterhaltErhaltenCent ?? 0) - pauschaleCent,
@@ -361,7 +365,11 @@ export const kinderzuschlagModul: Regelmodul = {
  * Ferienjobs von Schuelern bleiben frei. Beides bildet das Modul nicht ab — der KiZ
  * faellt hier eher zu niedrig aus; die Begruendung weist darauf hin.
  */
-function kindeseinkommenCent(kind: Haushaltsmitglied, konstanten: Konstanten): number {
+function kindeseinkommenCent(
+  kind: Haushaltsmitglied,
+  konstanten: Konstanten,
+  bafoeg?: BafoegImHaushalt,
+): number {
   const netto = teileNettoAuf(kind.einkommen);
   const freibetragCent = erwerbstaetigenfreibetragCent(
     kind.einkommen.arten.erwerbstaetigkeitCent,
@@ -370,7 +378,8 @@ function kindeseinkommenCent(kind: Haushaltsmitglied, konstanten: Konstanten): n
   );
   return (
     (kind.unterhaltErhaltenCent ?? 0) +
-    netto.anderesCent +
+    netto.anderesCent -
+    bafoegAbsetzbetragCent(kind, konstanten.buergergeld, bafoeg) +
     Math.max(0, netto.erwerbCent - freibetragCent)
   );
 }

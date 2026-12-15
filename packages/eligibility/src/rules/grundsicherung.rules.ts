@@ -4,7 +4,7 @@ import type {
   Konstanten,
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
-import type { Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type { BafoegImHaushalt, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
 import {
   DATENLUECKE_SELBSTSTAENDIG,
   erfuelltPauschaleAlleinerziehend,
@@ -101,6 +101,7 @@ interface Kontext {
   readonly haushalt: Haushalt;
   readonly ngAntworten: unknown;
   readonly konstanten: Konstanten;
+  readonly bafoeg?: BafoegImHaushalt;
 }
 
 function bedarfCent(m: Haushaltsmitglied, { haushalt, ngAntworten, konstanten }: Kontext): number {
@@ -241,7 +242,7 @@ function rechne(
       kindergeldUeberschuss += kindergeld;
       continue;
     }
-    const k = rechnePersonNachSgb2(kind, haushalt, ngAntworten, konstanten);
+    const k = rechnePersonNachSgb2(kind, haushalt, ngAntworten, konstanten, kontext.bafoeg);
     const offen = Math.max(0, k.bedarfCent - k.eigenesEinkommenCent);
     kindergeldUeberschuss += Math.max(0, kindergeld - offen);
     offenerBedarfKinder += Math.max(0, offen - kindergeld);
@@ -265,7 +266,7 @@ function rechne(
      * EIGENE AUSLEGUNG: Das BSG verlangt die Vergleichsberechnung, nennt aber keine Formel. Das
      * Minimum der beiden Ueberschuesse ist unsere Umsetzung (Recherche F6, TV 6c).
      */
-    const p = rechnePersonNachSgb2(partner, haushalt, ngAntworten, konstanten);
+    const p = rechnePersonNachSgb2(partner, haushalt, ngAntworten, konstanten, kontext.bafoeg);
     const nachSgb2 =
       p.eigenesEinkommenCent +
       Math.max(0, kindergeldVon(partner) - Math.max(0, p.pauschaleCent - p.rohesEinkommenCent)) -
@@ -355,12 +356,25 @@ export const grundsicherungModul: Regelmodul = {
   berechne(eingabe: Berechnungseingabe): Modulausgabe {
     const { haushalt, konstanten } = eingabe;
     const ngAntworten = eingabe.systemSpecificAnswers['buergergeld'];
-    const kontext: Kontext = { haushalt, ngAntworten, konstanten };
+    const bafoeg = eingabe.bafoegImHaushalt;
+    const kontext: Kontext = { haushalt, ngAntworten, konstanten, ...(bafoeg ? { bafoeg } : {}) };
     const stichtag = haushalt.pruefungsStichtag;
-    const zugangVon = (m: Haushaltsmitglied) => zugang(m, stichtag, ngAntworten, konstanten);
-
     const erfuellt: string[] = [];
     const nichtErfuellt: string[] = [];
+    // § 22 Abs. 1 SGB XII — in einer BAföG-faehigen Ausbildung, auch bei 0 Euro BAföG
+    const ausgeschlossen = haushalt.mitglieder.find(
+      (m) =>
+        bafoeg?.ausgeschlossen &&
+        bafoeg.personId === m.id &&
+        zugang(m, stichtag, ngAntworten, konstanten) !== 'nein',
+    );
+    if (ausgeschlossen) {
+      nichtErfuellt.push(
+        `${fuerPerson(ausgeschlossen)} gibt es in einer Ausbildung, die mit BAföG gefördert werden kann, keine Grundsicherung. Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist (§ 22 SGB XII). In besonderen Härtefällen kann das Sozialamt trotzdem helfen. Frag dort nach.`,
+      );
+    }
+    const zugangVon = (m: Haushaltsmitglied): Zugang =>
+      m === ausgeschlossen ? 'nein' : zugang(m, stichtag, ngAntworten, konstanten);
     const luecken: { mitglied: Haushaltsmitglied; text: string }[] = haushalt.mitglieder
       .filter((m) => zugangVon(m) === 'ungeklaert')
       .map((mitglied) => ({ mitglied, text: DATENLUECKE_ERWERBSMINDERUNG }));
@@ -431,7 +445,7 @@ export const grundsicherungModul: Regelmodul = {
         'Für eine erwachsene Person, die bei Angehörigen wohnt, fehlt uns der Anteil an der Miete. Das Amt berechnet ihn aus örtlichen Werten (§ 42a Abs. 3 SGB XII). Was hier steht, ist deshalb ein Mindestbetrag. Einkommen und Ersparnisse der Eltern zählen nicht.',
       );
     }
-    for (const m of haushalt.mitglieder.filter(istElternteil)) {
+    for (const m of haushalt.mitglieder.filter((p) => istElternteil(p) && p !== ausgeschlossen)) {
       const hinweis = hinweisVorAltersgrenze(m, zugangVon(m), stichtag, konstanten);
       if (hinweis) haupt.push(hinweis);
     }

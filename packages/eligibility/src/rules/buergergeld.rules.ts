@@ -11,6 +11,7 @@ import type {
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
 import type {
+  BafoegImHaushalt,
   Begruendung,
   Berechnungseingabe,
   Modulausgabe,
@@ -282,6 +283,23 @@ interface PersonNachSgb2 {
 }
 
 /**
+ * § 11b Abs. 2b Satz 4, 5 SGB II — vom BAföG gehen mindestens 100 Euro ab, "wenn die Absetzung
+ * nicht bereits" beim Lohn erfolgt ist. EIGENE AUSLEGUNG: Bei weniger als 100 Euro Lohn bleibt der
+ * Rest der 100 Euro fuer das BAföG (wie in § 11b Abs. 2 bei mehreren Einnahmen).
+ */
+export function bafoegAbsetzbetragCent(
+  mitglied: Haushaltsmitglied,
+  k: BuergergeldKonstanten,
+  bafoeg?: BafoegImHaushalt,
+): number {
+  if (bafoeg?.personId !== mitglied.id) return 0;
+  return Math.min(
+    bafoeg.einkommenCent,
+    Math.max(0, k.bafoegAbsetzbetragCent - mitglied.einkommen.arten.erwerbstaetigkeitCent),
+  );
+}
+
+/**
  * Bedarf und eigenes Einkommen EINER Person nach dem SGB II. Auch die Grundsicherung (SGB XII)
  * braucht das, wenn der Partner erwerbsfaehig ist (Vergleichsberechnung, Recherche F6).
  */
@@ -290,6 +308,7 @@ export function rechnePersonNachSgb2(
   haushalt: Haushalt,
   antworten: unknown,
   konstanten: Konstanten,
+  bafoeg?: BafoegImHaushalt,
 ): PersonNachSgb2 {
   const k = konstanten.buergergeld;
   const alter = (m: Haushaltsmitglied) =>
@@ -323,10 +342,13 @@ export function rechnePersonNachSgb2(
   // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro Versicherungspauschale fuer Volljaehrige ohne
   // Erwerbseinkommen (bei Erwerb steckt sie im Grundfreibetrag). Nur vom eigenen
   // Einkommen absetzbar, deshalb nicht unter 0.
-  const pauschale =
+  // Beim BAföG tritt der hoehere Absetzbetrag an ihre Stelle.
+  const pauschale = Math.max(
     alter(mitglied) >= k.volljaehrigAbJahre && mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
       ? k.versicherungspauschaleCent
-      : 0;
+      : 0,
+    bafoegAbsetzbetragCent(mitglied, k, bafoeg),
+  );
   // § 11b Abs. 1 Satz 1 Nr. 7 SGB II — titulierter oder notariell vereinbarter
   // Unterhalt, den die Person tatsaechlich zahlt, hoechstens der festgelegte Betrag
   // (den kappt schon der Wizard-Hinweis). Ohne Titel kein Abzug (FW Rz. 11.162 f.).
@@ -365,11 +387,18 @@ function istAltersrentner(
   );
 }
 
+const istWegenStudiumAusgeschlossen = (m: Haushaltsmitglied, bafoeg?: BafoegImHaushalt) =>
+  !!bafoeg?.ausgeschlossen && bafoeg.personId === m.id;
+
+const STUDIUM_AUSGESCHLOSSEN =
+  'gibt es im Studium keine Neue Grundsicherung. Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist (§ 7 Abs. 5 SGB II). Möglich bleiben ein Mehrbedarf in der Schwangerschaft oder für Alleinerziehende und bei besonderer Härte ein Darlehen (§ 27 SGB II). Das rechnen wir hier nicht. Frag das Jobcenter.';
+
 function rechne(
   haushalt: Haushalt,
   antworten: unknown,
   konstanten: Konstanten,
   sgb12EmpfaengerIds: readonly string[],
+  bafoeg?: BafoegImHaushalt,
 ): Rechnung {
   const kduJePerson = haushalt.warmmieteCent / haushalt.anzahlPersonen;
 
@@ -380,8 +409,8 @@ function rechne(
   let kindergeldUeberschuss = 0;
   // Was von der 30-Euro-Pauschale der kindergeldberechtigten Person ungenutzt bleibt
   let restPauschaleBerechtigte = 0;
-  // Fall B: Einkommen minus Bedarf des Altersrentners, kann negativ sein
-  let altersrentner: { istBerechtigte: boolean; saldoCent: number } | undefined;
+  // Fall B und Studierende: Einkommen minus Bedarf der ausgeschlossenen Person, kann negativ sein
+  const ausgeschlossene: { istBerechtigte: boolean; saldoCent: number }[] = [];
 
   for (const mitglied of haushalt.mitglieder) {
     /*
@@ -399,7 +428,7 @@ function rechne(
       continue;
     }
 
-    const person = rechnePersonNachSgb2(mitglied, haushalt, antworten, konstanten);
+    const person = rechnePersonNachSgb2(mitglied, haushalt, antworten, konstanten, bafoeg);
     const { bedarfCent: bedarfDerPerson, eigenesEinkommenCent: eigenesEinkommen } = person;
     if (mitglied.istHauptantragsteller) {
       restPauschaleBerechtigte = Math.max(0, person.pauschaleCent - person.rohesEinkommenCent);
@@ -412,10 +441,14 @@ function rechne(
      * Verwaltung; vom BSG offengelassen).
      * Alle uebrigen (Fall C, z. B. dauerhaft erwerbsgemindert ohne SGB-XII-Anspruch) rechnen
      * unten normal mit (§ 19 Abs. 1 Satz 2 SGB II, BSG B 4 AS 46/17 R).
+     *
+     * Ebenso, wer nach § 7 Abs. 5 SGB II wegen des Studiums ausgeschlossen ist. EIGENE AUSLEGUNG:
+     * Das Gesetz regelt nicht, wie sein Einkommen bei den anderen zaehlt; wir uebertragen Fall B.
      */
     if (
-      !mitglied.istKind &&
-      istAltersrentner(mitglied, haushalt.pruefungsStichtag, konstanten.regelaltersgrenze)
+      istWegenStudiumAusgeschlossen(mitglied, bafoeg) ||
+      (!mitglied.istKind &&
+        istAltersrentner(mitglied, haushalt.pruefungsStichtag, konstanten.regelaltersgrenze))
     ) {
       const merkzeichenG =
         mitglied.hatMerkzeichenG === true
@@ -423,10 +456,10 @@ function rechne(
             regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf)
           : 0;
       bedarf -= kduJePerson;
-      altersrentner = {
+      ausgeschlossene.push({
         istBerechtigte: mitglied.istHauptantragsteller,
         saldoCent: eigenesEinkommen - bedarfDerPerson - merkzeichenG,
-      };
+      });
       continue;
     }
 
@@ -476,10 +509,9 @@ function rechne(
   )
     ? 0
     : Math.max(0, kindergeldUeberschuss - restPauschaleBerechtigte);
-  if (altersrentner?.istBerechtigte) {
-    einkommen += Math.max(0, altersrentner.saldoCent + kindergeldDerBerechtigten);
-  } else {
-    einkommen += kindergeldDerBerechtigten + Math.max(0, altersrentner?.saldoCent ?? 0);
+  if (!ausgeschlossene.some((a) => a.istBerechtigte)) einkommen += kindergeldDerBerechtigten;
+  for (const a of ausgeschlossene) {
+    einkommen += Math.max(0, a.saldoCent + (a.istBerechtigte ? kindergeldDerBerechtigten : 0));
   }
 
   /*
@@ -528,6 +560,20 @@ export const buergergeldModul: Regelmodul = {
     const antworten = eingabe.systemSpecificAnswers['buergergeld'];
     const stichtag = haushalt.pruefungsStichtag;
     const sgb12EmpfaengerIds = eingabe.sgb12ImHaushalt?.empfaengerIds ?? [];
+    const bafoeg = eingabe.bafoegImHaushalt;
+    const studierend = haushalt.mitglieder.find((m) => istWegenStudiumAusgeschlossen(m, bafoeg));
+    // Bleibt niemand uebrig, dem die Leistung zustehen kann, ist das Ergebnis eine Absage
+    if (
+      studierend &&
+      haushalt.mitglieder.every(
+        (m) =>
+          m === studierend ||
+          sgb12EmpfaengerIds.includes(m.id) ||
+          (!m.istKind && istAltersrentner(m, stichtag, konstanten.regelaltersgrenze)),
+      )
+    ) {
+      return keinAnspruch(`${fuerPerson(studierend)} ${STUDIUM_AUSGESCHLOSSEN}`);
+    }
 
     // § 7 Abs. 1 Nr. 1 und 2, § 8 SGB II — mindestens eine erwachsene Person der
     // Bedarfsgemeinschaft ist erwerbsfaehig und im erwerbsfaehigen Alter.
@@ -594,7 +640,7 @@ export const buergergeldModul: Regelmodul = {
       };
     }
 
-    const r = rechne(haushalt, antworten, konstanten, sgb12EmpfaengerIds);
+    const r = rechne(haushalt, antworten, konstanten, sgb12EmpfaengerIds, bafoeg);
 
     // buergergeld.md 3, Schritt 5
     const bedarfslueckeCent = r.bedarfCent - r.anrechenbaresEinkommenCent;
@@ -603,7 +649,16 @@ export const buergergeldModul: Regelmodul = {
     // SPEC.md 6.3.1 — knapp verfehlt: Abstand kleiner als max(50 Euro, 5 % des Bedarfs)
     const schwelle = konstanten.schwellenwertVielleicht;
     const schwelleCent = Math.max(schwelle.absolutCent, schwelle.relativZumBedarf * r.bedarfCent);
-    const imGrenzbereich = betragCent === 0 && -bedarfslueckeCent < schwelleCent;
+    // Bedarf 0: Uebrig sind nur Kinder, die ihren Bedarf selbst decken
+    const imGrenzbereich =
+      betragCent === 0 && r.bedarfCent > 0 && -bedarfslueckeCent < schwelleCent;
+    const begruendung = begruende(betragCent, r, haushalt, eingabe.sgb12ImHaushalt);
+    const studiumText = studierend
+      ? [
+          `${fuerPerson(studierend)} ${STUDIUM_AUSGESCHLOSSEN}`,
+          'Dieses Ergebnis gilt nur für die anderen im Haushalt. Vom Einkommen der studierenden Person zählt dabei nur, was über ihren eigenen Bedarf hinausgeht.',
+        ]
+      : [];
 
     return {
       berechnung: {
@@ -617,7 +672,16 @@ export const buergergeldModul: Regelmodul = {
         imGrenzbereich,
         datenluecken: [],
       },
-      begruendung: begruende(betragCent, r, haushalt, eingabe.sgb12ImHaushalt),
+      begruendung:
+        betragCent > 0
+          ? {
+              ...begruendung,
+              erfuellteKriterien: [...begruendung.erfuellteKriterien, ...studiumText],
+            }
+          : {
+              ...begruendung,
+              nichtErfuellteKriterien: [...begruendung.nichtErfuellteKriterien, ...studiumText],
+            },
     };
   },
 };

@@ -5,8 +5,8 @@ import {
   type HaushaltWire,
   type SystemKey,
 } from '@eligibilitycheck/shared';
-import { pruefe } from '../orchestrator.js';
-import { LEERER_REFERENZDATEN_PORT } from '../ports/referenzdaten.js';
+import { berechneAusgaben, pruefe } from '../orchestrator.js';
+import { LEERER_REFERENZDATEN_PORT, type ReferenzdatenPort } from '../ports/referenzdaten.js';
 
 /** Testfaelle aus bafoeg-recherche-2026-12.md. Betraege im Wire-Format: Euro. */
 
@@ -84,7 +84,12 @@ const STUDIUM: BafoegAntwortenWire = {
   eltern: ohneAnrechnung,
 };
 
-function ergebnisse(
+const kiel: ReferenzdatenPort = {
+  agsFuerPlz: () => ['01002000'],
+  mietstufeFuerAgs: () => 4,
+};
+
+function eingabeFuer(
   antworten: Partial<BafoegAntwortenWire> | null,
   mitglieder: MitgliedWire[] = [person('ich')],
   systeme: SystemKey[] = ['bafoeg'],
@@ -108,14 +113,18 @@ function ergebnisse(
     interessierendeSysteme: systeme,
     ...(antworten ? { systemSpecificAnswers: { bafoeg: { ...STUDIUM, ...antworten } } } : {}),
   });
-  return pruefe({
+  return {
     haushalt: anfrage.haushalt,
     interessierendeSysteme: anfrage.interessierendeSysteme,
-    systemSpecificAnswers: anfrage.systemSpecificAnswers ?? {},
+    systemSpecificAnswers: {
+      ...anfrage.systemSpecificAnswers,
+      wohngeld: { gemeindeschluessel: '01002000' },
+    },
     referenzdaten: LEERER_REFERENZDATEN_PORT,
     rechtsstandVersion: version,
-  });
+  };
 }
+const ergebnisse = (...args: Parameters<typeof eingabeFuer>) => pruefe(eingabeFuer(...args));
 
 function bafoeg(...args: Parameters<typeof ergebnisse>) {
   const e = ergebnisse(...args).find((x) => x.system === 'bafoeg')!;
@@ -134,7 +143,7 @@ describe('BAföG — Testfaelle der Recherche', () => {
   it('TV 1: Hoechstsatz 475 + 380 + 102 + 35 = 992', () => {
     const e = bafoeg({});
     expect(e).toMatchObject(halbeHalbe(992));
-    expect(e.text).toMatch(/zählt beim Wohngeld und bei der Neuen Grundsicherung als Einkommen/);
+    expect(e.text).toMatch(/zählt beim Wohngeld, bei der Neuen Grundsicherung, .* als Einkommen/);
     expect(e.text).toMatch(/Nach 77 Raten/);
   });
 
@@ -427,15 +436,324 @@ describe('BAföG — Studienstarthilfe und andere Leistungen', () => {
     );
   });
 
-  it('Stufe 1: BAföG aendert kein Ergebnis einer anderen Leistung', () => {
-    const haushalt = [person('ich', { lohn: '500' }), person('kind')];
-    const ohne = ergebnisse(null, haushalt, ['wohngeld']);
-    const mit = ergebnisse({}, haushalt, ['wohngeld', 'bafoeg']);
-    expect(ohne.some((e) => e.system === 'bafoeg')).toBe(false);
-    expect(mit.filter((e) => e.system !== 'bafoeg')).toEqual(ohne);
-  });
-
   it('die API-Grenze lehnt eine Person ab, die nicht im Haushalt lebt', () => {
     expect(() => ergebnisse({ personId: 'fremd' })).toThrow(/wer die Ausbildung macht/);
+  });
+});
+
+/**
+ * Wirkung auf die anderen Leistungen (orchestrator.md 5.3, 6.5). Warmmiete 500 Euro, Regelbedarf
+ * 2026: Stufe 1 563, Stufe 2 506, Stufe 3 451, Stufe 4 471, Stufe 6 357; Kindergeld 259.
+ */
+describe('BAföG und andere Leistungen', () => {
+  /** `ng` in Cent, `status` und `text` wie im Report */
+  function alle(
+    antworten: Partial<BafoegAntwortenWire> | null,
+    mitglieder: MitgliedWire[],
+    port: ReferenzdatenPort = LEERER_REFERENZDATEN_PORT,
+    systeme: SystemKey[] = ['wohngeld', 'bafoeg'],
+  ) {
+    const eingabe = { ...eingabeFuer(antworten, mitglieder, systeme), referenzdaten: port };
+    const report = pruefe(eingabe);
+    const { ausgaben } = berechneAusgaben(eingabe);
+    return (system: SystemKey) => {
+      const e = report.find((x) => x.system === system)!;
+      return {
+        status: e.eligible,
+        cent: ausgaben[system]!.berechnung.betragCent,
+        lueckeCent: ausgaben[system]!.berechnung.bedarfslueckeCent,
+        text: [...e.begruendung.erfuellteKriterien, ...e.begruendung.nichtErfuellteKriterien].join(
+          ' ',
+        ),
+      };
+    };
+  }
+  const partner = (o: Parameters<typeof person>[1] = {}) =>
+    person('partner', { geburtsdatum: '2000-01-10', ...o });
+  const kindergeld = { kindergeldWirdBezogen: true };
+  const elternUnbekannt = { eltern: eltern('verheiratetZusammen', [unbekannt, unbekannt]) };
+
+  describe('nicht ausgewaehlt oder ohne Aussage: alles wie vorher', () => {
+    const haushalte = [
+      [person('ich', { lohn: '500' })],
+      [person('ich', { lohn: '500' }), partner()],
+      [person('ich', { lohn: '500' }), person('kind', kindergeld)],
+    ];
+    it('Antworten ohne ausgewaehltes BAföG aendern nichts', () => {
+      for (const mitglieder of haushalte) {
+        const ohne = ergebnisse(null, mitglieder, ['wohngeld']);
+        expect(ohne.some((e) => e.system === 'bafoeg')).toBe(false);
+        expect(ergebnisse({}, mitglieder, ['wohngeld'])).toEqual(ohne);
+      }
+    });
+    it('betriebliche Ausbildung: BAföG entscheidet nichts', () => {
+      for (const mitglieder of haushalte) {
+        const ohne = ergebnisse(null, mitglieder, ['wohngeld']);
+        const mit = ergebnisse({ ausbildungsart: 'betrieblich' }, mitglieder, [
+          'wohngeld',
+          'bafoeg',
+        ]);
+        expect(mit.filter((e) => e.system !== 'bafoeg')).toEqual(ohne);
+      }
+    });
+  });
+
+  describe('als Einkommen', () => {
+    it('Wohngeld (TV 7): Haelfte des Zuschusses ohne § 14b: 1.088 / 2 / 2 = 272 Euro', () => {
+      // Mit Lohn, sonst verdeckt der Hoechstbetrag des Wohngeldes den Unterschied
+      const mutter = { geburtsdatum: '1995-03-01', lohn: '1200' };
+      const kind = person('kind', kindergeld);
+      const tv7 = { krankenversicherung: 'freiwillig', vorherGearbeitet: 'nein' } as const;
+      const mit = alle(tv7, [person('ich', mutter), kind], kiel);
+      expect(mit('bafoeg').cent).toBe(euro(1248));
+      expect(mit('wohngeld').text).toMatch(/mit 272 Euro im Monat als Einkommen eingerechnet/);
+      const von = alle(null, [person('ich', { ...mutter, sonstiges: '272' }), kind], kiel, [
+        'wohngeld',
+      ]);
+      expect(mit('wohngeld').cent).toBe(von('wohngeld').cent);
+      const ohne = alle(null, [person('ich', mutter), kind], kiel, ['wohngeld']);
+      expect(mit('wohngeld').cent).toBeGreaterThan(0);
+      expect(mit('wohngeld').cent).toBeLessThan(ohne('wohngeld').cent);
+    });
+
+    it('Neue Grundsicherung und KiZ des Elternteils (TV 7): nur das Kind bleibt, 607 − 259 − 227 UVG = 121', () => {
+      // Mutter: 1.088 − 100 = 988, Bedarf 563 + 202,68 + 250 = 1.015,68 -> kein Ueberschuss.
+      // KiZ: 1.088 ueber dem Mindesteinkommen; 297 − 45 % × 227 = 194,85 decken die 121
+      const e = alle({ krankenversicherung: 'freiwillig' }, [
+        person('ich', { geburtsdatum: '1995-03-01' }),
+        person('kind', kindergeld),
+      ]);
+      expect(e('buergergeld')).toMatchObject({ status: 'nachrangig', lueckeCent: euro(121) });
+      expect(e('buergergeld').text).toMatch(/Dieses Ergebnis gilt nur für die anderen/);
+      expect(e('kinderzuschlag')).toMatchObject({ status: 'ja', cent: euro(195) });
+    });
+
+    // Schuelerin, 18 (kein Unterhaltsvorschuss mehr), Berufsfachschule, BAföG 276, Elternteil mit Lohn
+    const schuelerin = (lohn: string) =>
+      alle(
+        {
+          personId: 'kind',
+          ausbildungsart: 'berufsfachschuleMitAbschluss',
+          krankenversicherung: 'familie',
+        },
+        [
+          person('ich', { geburtsdatum: '1980-01-10', erwerbsstatusPrimaer: 'angestellt', lohn }),
+          person('kind', {
+            ...kindergeld,
+            geburtsdatum: '2008-01-10',
+            erwerbsstatusPrimaer: 'schulisch',
+          }),
+        ],
+      );
+    it('NG: 276 − 100 = 176 Einkommen des Kindes, kein Ausschluss bei den Eltern', () => {
+      // (563 + 250) + (451 + 250) = 1.514; Lohn 1.000 − 328 = 672; 176; Kindergeld 259
+      const e = schuelerin('1000');
+      expect(e('bafoeg').cent).toBe(euro(276));
+      expect(e('buergergeld')).toMatchObject({ status: 'ja', cent: euro(407) });
+      expect(e('buergergeld').text).toMatch(/BAföG-Antrag deshalb gleich mit/);
+      expect(e('buergergeld').text).toMatch(/Das BAföG deines Kindes ist hier mit 276 Euro/);
+    });
+    it('KiZ: 297 − 45 % × 176 = 217,80; Lohn 1.400: − 45 % × 104 = 171', () => {
+      // Elternteil: 563 + 77 % × 500 = 948; 1.400 − 348 = 1.052
+      const e = schuelerin('1400');
+      expect(e('kinderzuschlag')).toMatchObject({ status: 'ja', cent: euro(171) });
+      expect(e('buergergeld').lueckeCent).toBe(euro(27));
+    });
+
+    it('Studentin mit Partner: nur der Ueberschuss zaehlt, 756 − (992 − 100 − 756) = 620', () => {
+      const e = alle({}, [person('ich'), partner()]);
+      expect(e('buergergeld')).toMatchObject({ status: 'ja', cent: euro(620) });
+      expect(e('buergergeld').text).toMatch(/Für dich gibt es im Studium keine/);
+      // Mit Lohn 300: 300 − 140 + 992 = 1.152 (die 100 Euro sind schon im Lohn) -> 756 − 396
+      expect(alle({}, [person('ich', { lohn: '300' }), partner()])('buergergeld').cent).toBe(
+        euro(360),
+      );
+      // 60 Euro Lohn: davon bleibt 0, vom BAföG gehen noch 40 ab -> 756 − (952 − 756)
+      expect(alle({}, [person('ich', { lohn: '60' }), partner()])('buergergeld').cent).toBe(
+        euro(560),
+      );
+    });
+
+    it('SGB XII: BAföG der Partnerin zaehlt ueber ihrem Bedarf: 756 − 300 − 136 = 320', () => {
+      const rentner = partner({ geburtsdatum: '1950-01-10', erwerbsstatusPrimaer: 'rente' });
+      rentner.einkommen = {
+        bruttoMonatlichCent: '300',
+        nettoMonatlichCent: '300',
+        arten: {
+          erwerbstaetigkeitCent: '0',
+          renteCent: '300',
+          kapitalertraegeCent: '0',
+          sonstigeCent: '0',
+        },
+      };
+      const e = alle({}, [person('ich'), rentner]);
+      expect(e('grundsicherung')).toMatchObject({ status: 'ja', cent: euro(320) });
+      expect(e('grundsicherung').text).toMatch(/§ 83 SGB XII/);
+      expect(e('buergergeld').status).toBe('nein'); // niemand uebrig
+    });
+
+    it('spaeterer Beginn: heute zaehlt nichts, der Hinweis steht dabei', () => {
+      const mitglieder = [person('ich'), partner()];
+      const ohne = alle(null, mitglieder, undefined, ['wohngeld'])('buergergeld');
+      const mit = alle({ beginn: '2027-04-01' }, mitglieder)('buergergeld');
+      expect(mit).toMatchObject({ status: ohne.status, cent: ohne.cent });
+      expect(mit.text).toMatch(/nur, bis die Ausbildung beginnt/);
+    });
+
+    it('nennt das doppelte Zaehlen, wenn Lohn eingetragen ist', () => {
+      expect(bafoeg({}, [person('ich', { lohn: '500' })]).text).toMatch(/zählt es doppelt/);
+      expect(bafoeg({}).text).not.toMatch(/zählt es doppelt/);
+    });
+  });
+
+  describe('offener Betrag: nichts Geratenes', () => {
+    it('kippt nichts: "ja" ohne BAföG gerechnet, mit dem moeglichen Betrag', () => {
+      const e = alle(elternUnbekannt, [person('ich'), partner()])('buergergeld');
+      expect(e).toMatchObject({ status: 'ja', cent: euro(756) });
+      expect(e.text).toMatch(/noch nicht eingerechnet.*\(992 Euro im Monat\).*etwa 620 Euro/);
+    });
+    it('kippt: 756 − 602 = 154 ohne, 18 mit BAföG -> "vielleicht"', () => {
+      const e = alle(elternUnbekannt, [
+        person('ich'),
+        partner({ erwerbsstatusPrimaer: 'angestellt', lohn: '900' }),
+      ])('buergergeld');
+      expect(e).toMatchObject({ status: 'vielleicht', cent: euro(154) });
+      expect(e.text).toMatch(/etwa 18 Euro/);
+    });
+    it('privat versichert: 855 sind sicher und zaehlen, bis 992 nur als Hinweis', () => {
+      // 756 − (855 − 100 − 756 < 0) = 756; mit 992: 620
+      const e = alle({ krankenversicherung: 'privat' }, [person('ich'), partner()])('buergergeld');
+      expect(e).toMatchObject({ status: 'ja', cent: euro(756) });
+      expect(e.text).toMatch(/Gerechnet haben wir mit dem, was es mindestens gibt.*620/);
+    });
+    it('KiZ: erst das moegliche BAföG hebt ueber das Mindesteinkommen -> "vielleicht"', () => {
+      const e = alle({ ...elternUnbekannt }, [person('ich'), person('kind', kindergeld)]);
+      expect(e('kinderzuschlag').status).toBe('vielleicht');
+    });
+  });
+
+  describe('Ausschluss dem Grunde nach', () => {
+    const allein = (a: Partial<BafoegAntwortenWire>, o: Parameters<typeof person>[1] = {}) =>
+      alle(a, [person('ich', { lohn: '500', ...o })], kiel);
+
+    it('Studentin allein: Wohngeld und NG "nein", auch bei 0 Euro oder offenem BAföG', () => {
+      const reich = { eltern: eltern('verheiratetZusammen', [teil(4000), teil(4000)]) };
+      for (const a of [{}, reich, elternUnbekannt]) {
+        const e = allein(a);
+        expect(e('wohngeld').status).toBe('nein');
+        expect(e('wohngeld').text).toMatch(/§ 20 Abs\. 2 WoGG/);
+        expect(e('buergergeld').status).toBe('nein');
+        expect(e('buergergeld').text).toMatch(/§ 7 Abs\. 5 SGB II.*§ 27 SGB II/);
+      }
+      expect(allein(reich)('bafoeg').status).toBe('nein');
+    });
+
+    it('offener Zugang bleibt "vielleicht", nie ja oder nein', () => {
+      const ab45 = { geburtsdatum: '1980-01-10' };
+      const faelle: [Partial<BafoegAntwortenWire>, Parameters<typeof person>[1]?][] = [
+        [{ staatsangehoerigkeit: 'eu' }],
+        [{ staatsangehoerigkeit: 'andere' }],
+        [{ regulaer: 'nein' }],
+        [{ regulaer: 'unsicher' }],
+        [{ ausnahmeAb45: 'unsicher' }, ab45],
+        [{ ausnahmeAb45: 'ja' }, ab45],
+        [
+          { ausbildungsart: 'schuleAllgemein', schulwegOderEheFrueher: 'unsicher' },
+          { erwerbsstatusPrimaer: 'schulisch' },
+        ],
+      ];
+      for (const [a, o] of faelle) {
+        const e = allein(a, o);
+        expect([a, e('wohngeld').status, e('buergergeld').status]).toEqual([
+          a,
+          'vielleicht',
+          'vielleicht',
+        ]);
+      }
+    });
+
+    it('Teilzeit: kein Ausschluss; ab 45 ohne Ausnahme nur beim Wohngeld keiner', () => {
+      const teilzeit = allein({ ausbildungsart: 'teilzeit' });
+      expect(teilzeit('buergergeld').status).toBe('ja');
+      expect(teilzeit('wohngeld').status).toBe('nachrangig');
+
+      const zuAlt = allein({ ausnahmeAb45: 'nein' }, { geburtsdatum: '1980-01-10' });
+      expect(zuAlt('wohngeld').status).toBe('ja');
+      expect(zuAlt('buergergeld').status).toBe('vielleicht');
+    });
+
+    it('Schule mit BAföG, eigene Wohnung (§ 7 Abs. 6 Nr. 2 SGB II): NG moeglich, Wohngeld nicht', () => {
+      // 666 Euro BAföG (TV 9): 563 + 500 − (666 − 100) = 497
+      const e = alle(
+        {
+          ausbildungsart: 'schuleAllgemein',
+          schulwegOderEheFrueher: 'ja',
+          krankenversicherung: 'familie',
+        },
+        [person('ich', { erwerbsstatusPrimaer: 'schulisch' })],
+        kiel,
+      );
+      expect(e('bafoeg').cent).toBe(euro(666));
+      expect(e('buergergeld')).toMatchObject({ status: 'ja', cent: euro(497) });
+      expect(e('wohngeld').status).toBe('nachrangig'); // die NG geht vor
+      expect(e('wohngeld').text).toMatch(/§ 20 Abs\. 2 WoGG/);
+    });
+
+    it('Wohngeld: alle im Haushalt muessen betroffen sein', () => {
+      const ueberNg = { vermoegenCent: '50000' };
+      const mit = (zweite: MitgliedWire) =>
+        alle(
+          { eltern: eltern('verheiratetZusammen', [teil(4000), teil(4000)]) },
+          [person('ich', { lohn: '500', ...ueberNg }), zweite],
+          kiel,
+        )('wohngeld').status;
+      expect(mit(partner({ erwerbsstatusPrimaer: 'angestellt', lohn: '900' }))).toBe('ja');
+      expect(mit(partner({ erwerbsstatusPrimaer: 'studium', lohn: '900' }))).toBe('vielleicht');
+      expect(mit(person('kind'))).toBe('ja');
+    });
+
+    it('Studium bei den Eltern: NG bleibt, 813 − 672 + 701 − 434 − 259 = 149', () => {
+      // Kind, 20: Bedarf 451 + 250; BAföG 475 + 59 = 534, davon 100 frei
+      const e = alle({ personId: 'kind', krankenversicherung: 'familie' }, [
+        person('ich', {
+          geburtsdatum: '1975-01-10',
+          erwerbsstatusPrimaer: 'angestellt',
+          lohn: '1000',
+        }),
+        person('kind', {
+          ...kindergeld,
+          geburtsdatum: '2006-01-10',
+          erwerbsstatusPrimaer: 'studium',
+        }),
+      ]);
+      expect(e('buergergeld')).toMatchObject({ status: 'ja', cent: euro(149) });
+    });
+
+    it('SGB XII (§ 22): im Studium keine, an der Berufsfachschule bei den Eltern doch', () => {
+      const dauerhaft = { erwerbsfaehigkeit: 'neinDauerhaft' } as const;
+      const studium = alle({}, [person('ich', dauerhaft)])('grundsicherung');
+      expect(studium.status).toBe('nein');
+      expect(studium.text).toMatch(/§ 22 SGB XII/);
+
+      const haushalt = [
+        person('ich', { geburtsdatum: '1975-01-10', erwerbsstatusPrimaer: 'angestellt' }),
+        person('kind', {
+          ...dauerhaft,
+          geburtsdatum: '2006-01-10',
+          erwerbsstatusPrimaer: 'schulisch',
+        }),
+      ];
+      const ohne = alle(null, haushalt, undefined, ['wohngeld'])('grundsicherung').cent;
+      const mit = alle(
+        {
+          personId: 'kind',
+          ausbildungsart: 'berufsfachschuleMitAbschluss',
+          krankenversicherung: 'familie',
+        },
+        haushalt,
+      )('grundsicherung');
+      expect(mit.status).toBe('ja');
+      expect(ohne - mit.cent).toBe(euro(276)); // § 82 Abs. 1 SGB XII: voll, ohne Freibetrag
+    });
   });
 });

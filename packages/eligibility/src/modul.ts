@@ -32,6 +32,38 @@ export interface Berechnungseingabe {
    * (orchestrator.md 6.4). Fehlt es, rechnet das Modul alle Personen mit.
    */
   readonly sgb12ImHaushalt?: Sgb12ImHaushalt;
+  /** Das BAföG einer Person im Haushalt, wenn die Fragen dazu beantwortet sind (orchestrator.md 6.5) */
+  readonly bafoegImHaushalt?: BafoegImHaushalt;
+}
+
+export interface BafoegImHaushalt {
+  readonly personId: string;
+  /** ohne § 14b, mit Darlehen; steckt schon in `einkommen.arten.sonstigeCent` der Person */
+  readonly einkommenCent: number;
+  /** Die Person bekommt DIESE Leistung wegen ihrer Ausbildung sicher nicht */
+  readonly ausgeschlossen: boolean;
+}
+
+/**
+ * Ausschluss wegen einer Ausbildung, die dem Grunde nach gefoerdert wird:
+ *  - 'mitAntrag': § 7 Abs. 6 Nr. 2 SGB II — kein Ausschluss, solange BAföG beantragt ist, gezahlt
+ *    wird oder nur am Einkommen oder Vermoegen scheitert
+ *  - 'offen': Ob die Ausbildung gefoerdert wird, steht nach den Antworten nicht fest
+ */
+export type BafoegAusschluss = 'ausgeschlossen' | 'nicht' | 'mitAntrag' | 'offen';
+
+/** Was die anderen Leistungen vom BAföG-Ergebnis wissen muessen (orchestrator.md 5.3, 6.5) */
+export interface BafoegWirkung {
+  readonly personId: string;
+  /** Die Ausbildung beginnt erst in einem spaeteren Monat: heute zaehlt noch nichts */
+  readonly abBeginn: boolean;
+  /** Foerderung ohne Kinderbetreuungszuschlag (§ 14b Abs. 2 BAföG); ungleich, wenn etwas offen ist */
+  readonly mindestensCent: number;
+  readonly hoechstensCent: number;
+  /** 1/2 an Hochschulen, sonst 1 (§ 17 BAföG) */
+  readonly zuschussanteil: number;
+  /** Fehlt ein System, gilt die Regel ohne BAföG-Antworten (`markiereAusbildung`) */
+  readonly ausschluss: Partial<Record<SystemKey, BafoegAusschluss>>;
 }
 
 export interface Sgb12ImHaushalt {
@@ -81,6 +113,8 @@ export interface Modulausgabe {
   readonly spanne?: { readonly vonCent: number; readonly bisCent: number };
   /** nur BAföG: Schulen bekommen einen reinen Zuschuss, abweichend von `Regelmodul.betragsart` */
   readonly betragsart?: Betragsart;
+  /** nur BAföG */
+  readonly bafoegWirkung?: BafoegWirkung;
   /** nur Kinderzuschlag */
   readonly erweiterterZugang?: ErweiterterZugang;
   /**

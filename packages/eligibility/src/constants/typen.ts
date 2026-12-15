@@ -291,6 +291,12 @@ export interface BuergergeldKonstanten {
    */
   readonly versicherungspauschaleCent: number;
 
+  /**
+   * § 11b Abs. 2b Satz 4, 5 SGB II — von BAföG mindestens abzusetzen (statt der Pauschale), wenn
+   * der Grundabsetzbetrag nicht schon vom Lohn abgezogen ist
+   */
+  readonly bafoegAbsetzbetragCent: number;
+
   /** § 21 SGB II — Mehrbedarfe, als Anteil des Regelbedarfs */
   readonly mehrbedarf: {
     /** § 21 Abs. 2 — nach der 12. Schwangerschaftswoche */

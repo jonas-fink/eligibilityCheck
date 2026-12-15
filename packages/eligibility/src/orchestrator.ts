@@ -13,6 +13,7 @@ import {
 import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/index.js';
 import { berechneSpanne, toResult } from './ergebnis.js';
 import type {
+  BafoegWirkung,
   Modulausgabe,
   NeueGrundsicherungFuerUvg,
   Regelmodul,
@@ -21,7 +22,7 @@ import type {
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { bafoegModul } from './rules/bafoeg.rules.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
-import { fuerPerson } from './rules/gemeinsam.js';
+import { euroText, fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
@@ -101,24 +102,47 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   ): { ausgaben: Ausgaben; wahlrecht: boolean } => {
     const ausgaben: Ausgaben = {};
     for (const modul of reihenfolge) {
-      const ausgabe = modul.berechne({
-        // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
-        haushalt: mitAnrechnung(haushalt, modul.system, ausgaben, ANRECHNUNGS_RULES),
-        konstanten,
-        referenzdaten: eingabe.referenzdaten,
-        systemSpecificAnswers: eingabe.systemSpecificAnswers ?? {},
-        ...(neueGrundsicherungFuerUvg ? { neueGrundsicherungFuerUvg } : {}),
-        ...(modul.system === 'buergergeld' && ausgaben.grundsicherung
-          ? { sgb12ImHaushalt: sgb12ImHaushalt(ausgaben.grundsicherung.berechnung, konstanten) }
-          : {}),
-      });
+      const bafoeg = ausgaben.bafoeg?.bafoegWirkung;
+      const rechneMit = (bafoegCent: number) =>
+        modul.berechne({
+          // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
+          haushalt: mitAnrechnung(
+            haushalt,
+            modul.system,
+            mitBafoegBetrag(ausgaben, modul.system, bafoegCent),
+            ANRECHNUNGS_RULES,
+          ),
+          konstanten,
+          referenzdaten: eingabe.referenzdaten,
+          systemSpecificAnswers: eingabe.systemSpecificAnswers ?? {},
+          ...(neueGrundsicherungFuerUvg ? { neueGrundsicherungFuerUvg } : {}),
+          ...(modul.system === 'buergergeld' && ausgaben.grundsicherung
+            ? { sgb12ImHaushalt: sgb12ImHaushalt(ausgaben.grundsicherung.berechnung, konstanten) }
+            : {}),
+          ...(bafoeg
+            ? {
+                bafoegImHaushalt: {
+                  personId: bafoeg.personId,
+                  einkommenCent: bafoegCent,
+                  ausgeschlossen: bafoeg.ausschluss[modul.system] === 'ausgeschlossen',
+                },
+              }
+            : {}),
+        });
+      const ausgabe = rechneMit(bafoeg && !bafoeg.abBeginn ? bafoeg.mindestensCent : 0);
       // Sofort, nicht erst nach der Schleife: Die NG muss erfahren, dass eine
       // Grundsicherung (SGB XII) unsicher ist
-      ausgaben[modul.system] = markiereAusbildung(
+      const markiert = markiereAusbildung(
         ausgabe,
         haushalt,
         ausgaben.grundsicherung?.berechnung,
+        bafoeg,
       );
+      ausgaben[modul.system] = bafoeg
+        ? erklaereBafoeg(markiert, ausgabe, haushalt, bafoeg, rechneMit, (a) =>
+            reichtSpanneBisNull(a.berechnung, modul.unschaerfe?.(konstanten)),
+          )
+        : markiert;
     }
 
     // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
@@ -242,6 +266,39 @@ export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
     beschreibung:
       '§ 21 Abs. 3 Nr. 4 BAföG, § 1 Nr. 7 BAföG-EinkommensV — Einkommen der auszubildenden Person; Freibetrag rechnet das BAföG-Modul',
   },
+  // BAföG immer ohne § 14b (§ 14b Abs. 2 BAföG); Grundlage der Anteile: `mitBafoegBetrag`
+  {
+    id: 'bafoeg-als-einkommen-wohngeld',
+    quelle: 'bafoeg',
+    ziel: 'wohngeld',
+    anteil: 0.5,
+    beschreibung:
+      '§ 14 Abs. 2 Nr. 27 Buchst. a WoGG — die Haelfte des Zuschusses, nichts vom Darlehen',
+  },
+  {
+    id: 'bafoeg-als-einkommen-neue-grundsicherung',
+    quelle: 'bafoeg',
+    ziel: 'buergergeld',
+    anteil: 1,
+    beschreibung:
+      '§ 11a Abs. 3 Satz 2 Nr. 3 SGB II — voll, mit Darlehen; die 100 Euro nach § 11b Abs. 2b rechnet das NG-Modul',
+  },
+  {
+    id: 'bafoeg-als-einkommen-kinderzuschlag',
+    quelle: 'bafoeg',
+    ziel: 'kinderzuschlag',
+    anteil: 1,
+    beschreibung:
+      '§ 6a Abs. 3 Satz 1, Abs. 5 Satz 1 BKGG i.V.m. §§ 11 bis 11b SGB II — Einkommen des Kindes oder des Elternteils',
+  },
+  {
+    id: 'bafoeg-als-einkommen-grundsicherung',
+    quelle: 'bafoeg',
+    ziel: 'grundsicherung',
+    anteil: 1,
+    beschreibung:
+      '§ 82 Abs. 1 SGB XII — in der Liste der Ausnahmen fehlt BAföG; § 83 Abs. 1 (anderer Zweck) nur als Hinweis',
+  },
 ];
 
 /**
@@ -320,6 +377,93 @@ export function mitAnrechnung(
       };
     }),
   });
+}
+
+/**
+ * Die Regeln rechnen mit `teilbetraege`. Beim BAföG steht dort, was ausgezahlt wird; anrechenbar ist
+ * weniger: nie § 14b, beim Wohngeld nur der Zuschuss. `foerderungCent` ist schon ohne § 14b.
+ */
+function mitBafoegBetrag(ausgaben: Ausgaben, ziel: SystemKey, foerderungCent: number): Ausgaben {
+  const { bafoeg } = ausgaben;
+  const wirkung = bafoeg?.bafoegWirkung;
+  if (!bafoeg || !wirkung) return ausgaben;
+  const betragCent = ziel === 'wohngeld' ? foerderungCent * wirkung.zuschussanteil : foerderungCent;
+  const teilbetraege = [{ personId: wirkung.personId, betragCent }];
+  return { ...ausgaben, bafoeg: { ...bafoeg, berechnung: { ...bafoeg.berechnung, teilbetraege } } };
+}
+
+/**
+ * orchestrator.md 6.5 — sagt bei jeder anderen Leistung, was BAföG dort aendert. Gerechnet ist sie
+ * mit dem Betrag, der mindestens sicher ist (oft 0). Ist mehr moeglich, rechnet `rechneMit` das
+ * Hoechste nach: Kippt die Aussage, wird sie ein Grenzbereich, sonst steht dort der Hinweis.
+ * ponytail: nur die beiden Enden; dazwischen koennte ein KiZ ueber dem Mindesteinkommen liegen.
+ */
+function erklaereBafoeg(
+  ausgabe: Modulausgabe,
+  roh: Modulausgabe,
+  haushalt: Haushalt,
+  bafoeg: BafoegWirkung,
+  rechneMit: (bafoegCent: number) => Modulausgabe,
+  unscharfBisNull: (a: Modulausgabe) => boolean,
+): Modulausgabe {
+  const { system } = roh.berechnung;
+  const regel = ANRECHNUNGS_RULES.find((r) => r.quelle === 'bafoeg' && r.ziel === system);
+  if (!regel || (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, bafoeg))) {
+    return ausgabe;
+  }
+  const person = haushalt.mitglieder.find((m) => m.id === bafoeg.personId)!;
+  const deins = person.istHauptantragsteller
+    ? 'Dein BAföG'
+    : person.istKind
+      ? 'Das BAföG deines Kindes'
+      : 'Das BAföG deiner Partnerin oder deines Partners';
+  const gleich = (a: Modulausgabe, b: Modulausgabe) =>
+    JSON.stringify(a.berechnung) === JSON.stringify(b.berechnung);
+  const istOffen = (a: Modulausgabe) => a.berechnung.betragCent > 0 || a.berechnung.imGrenzbereich;
+  const { mindestensCent, hoechstensCent } = bafoeg;
+
+  if (bafoeg.abBeginn) {
+    if (!istOffen(roh)) return ausgabe;
+    return ergaenze(
+      ausgabe,
+      'Dieses Ergebnis gilt nur, bis die Ausbildung beginnt. Danach zählt BAföG hier als Einkommen. Der Betrag kann sich dann ändern oder ganz wegfallen.',
+    );
+  }
+
+  let ergebnis = ausgabe;
+  if (mindestensCent > 0 && !gleich(roh, rechneMit(0))) {
+    const anteil = regel.anteil * (system === 'wohngeld' ? bafoeg.zuschussanteil : 1);
+    const zusatz = {
+      wohngeld: ' Es zählt nur die Hälfte von dem, was geschenkt ist (§ 14 WoGG).',
+      grundsicherung:
+        ' Einen Teil davon kann das Amt frei lassen, wenn er nur für die Ausbildung gedacht ist (§ 83 SGB XII).',
+    }[system as string];
+    const text = `${deins} ist hier mit ${euroText(Math.round(mindestensCent * anteil))} im Monat als Einkommen eingerechnet, bevor Freibeträge abgehen.${zusatz ?? ''}`;
+    ergebnis = istOffen(ausgabe)
+      ? ergaenze(ergebnis, text)
+      : {
+          ...ergebnis,
+          begruendung: {
+            ...ergebnis.begruendung,
+            nichtErfuellteKriterien: [...ergebnis.begruendung.nichtErfuellteKriterien, text],
+          },
+        };
+  }
+  if (hoechstensCent <= mindestensCent) return ergebnis;
+
+  const mehr = rechneMit(hoechstensCent);
+  if (gleich(roh, mehr) || !(istOffen(roh) || istOffen(mehr))) return ergebnis;
+  const hoechstes = `Beim höchsten möglichen BAföG (${euroText(hoechstensCent)} im Monat)`;
+  const text =
+    `${deins} zählt hier als Einkommen. Wie viel es wird, steht noch nicht fest. ` +
+    (mindestensCent > 0
+      ? 'Gerechnet haben wir mit dem, was es mindestens gibt. '
+      : 'In diesem Ergebnis ist es noch nicht eingerechnet. ') +
+    (mehr.berechnung.betragCent > 0
+      ? `${hoechstes} wären es hier etwa ${euroText(Math.round(mehr.berechnung.betragCent / 100) * 100)}.`
+      : `${hoechstes} gäbe es hier nichts mehr.`);
+  const sicher = (a: Modulausgabe) => istAnspruchsberechtigt(a.berechnung) && !unscharfBisNull(a);
+  return sicher(roh) === sicher(mehr) ? ergaenze(ergebnis, text) : alsGrenzbereich(ergebnis, text);
 }
 
 /**
@@ -440,13 +584,21 @@ function istFraglich(calc?: ModuleCalculation): boolean {
  */
 const AUSBILDUNG_AB_JAHREN = 15;
 
+/**
+ * § 20 Abs. 2 WoGG verlangt, dass ALLE im Haushalt in einer foerderungsfaehigen Ausbildung sind.
+ * Die Antworten gelten einer Person; leben dort weitere, bleibt es beim Grenzbereich.
+ */
+const istWohngeldAusgeschlossen = (haushalt: Haushalt, bafoeg?: BafoegWirkung) =>
+  haushalt.mitglieder.length === 1 && bafoeg?.ausschluss.wohngeld === 'ausgeschlossen';
+
 const istImStudium = (m: Haushaltsmitglied) => m.isStudent || m.erwerbsstatusPrimaer === 'studium';
 
 /**
  * orchestrator.md 5.3 — Ausschluss wegen einer Ausbildung, die dem Grunde nach mit BAföG oder
- * Berufsausbildungsbeihilfe gefoerdert wird. Ob sie das ist, fragen wir nicht (Teilzeit, Alter,
- * Zweitstudium, Staatsangehoerigkeit). Deshalb nie eine Absage, sondern Grenzbereich, der auch
- * nichts anderes verdraengt.
+ * Berufsausbildungsbeihilfe gefoerdert wird. Ohne BAföG-Antworten wissen wir das nicht (Teilzeit,
+ * Alter, Zweitstudium, Staatsangehoerigkeit). Deshalb dann nie eine Absage, sondern Grenzbereich,
+ * der auch nichts anderes verdraengt. Mit Antworten entscheidet `bafoeg.ausschluss` fuer EINE
+ * Person; die Absage bei NG und SGB XII rechnet deren Modul.
  *  - Wohngeld, § 20 Abs. 2 WoGG: nur wenn ALLE im Haushalt in Ausbildung sind.
  *  - Neue Grundsicherung, § 7 Abs. 5 SGB II: je Person. Studierende Kinder bei den Eltern sind
  *    ausgenommen (Abs. 6 Nr. 2), betriebliche Ausbildungen gar nicht erfasst.
@@ -457,16 +609,39 @@ function markiereAusbildung(
   ausgabe: Modulausgabe,
   haushalt: Haushalt,
   gs?: ModuleCalculation,
+  bafoeg?: BafoegWirkung,
 ): Modulausgabe {
   const { system } = ausgabe.berechnung;
-  if (!istAnspruchsberechtigt(ausgabe.berechnung)) return ausgabe;
   const { mitglieder, pruefungsStichtag } = haushalt;
+  const urteil = (m: Haushaltsmitglied) =>
+    m.id === bafoeg?.personId ? bafoeg.ausschluss[system] : undefined;
+  if (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, bafoeg)) {
+    return {
+      berechnung: {
+        system,
+        berechnungsart: ausgabe.berechnung.berechnungsart,
+        voraussetzungenErfuellt: false,
+        betragCent: 0,
+        imGrenzbereich: false,
+        datenluecken: [],
+      },
+      begruendung: {
+        erfuellteKriterien: [],
+        nichtErfuellteKriterien: [
+          'Wer allein wohnt und eine Ausbildung macht, die mit BAföG gefördert werden kann, bekommt kein Wohngeld (§ 20 Abs. 2 WoGG). Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist. Wurde dir Wohngeld schon vorher bewilligt, läuft es bis zum Ende des Bescheids weiter.',
+        ],
+      },
+    };
+  }
+  if (!istAnspruchsberechtigt(ausgabe.berechnung)) return ausgabe;
 
   if (system === 'wohngeld') {
     const alleInAusbildung = mitglieder.every(
       (m) =>
-        alterAmStichtag(m.geburtsdatum, pruefungsStichtag) >= AUSBILDUNG_AB_JAHREN &&
-        (istImStudium(m) || ['ausbildung', 'schulisch'].includes(m.erwerbsstatusPrimaer)),
+        (urteil(m) ?? 'nicht') !== 'nicht' ||
+        (urteil(m) !== 'nicht' &&
+          alterAmStichtag(m.geburtsdatum, pruefungsStichtag) >= AUSBILDUNG_AB_JAHREN &&
+          (istImStudium(m) || ['ausbildung', 'schulisch'].includes(m.erwerbsstatusPrimaer))),
     );
     if (!alleInAusbildung) return ausgabe;
     return alsGrenzbereich(
@@ -481,12 +656,22 @@ function markiereAusbildung(
   const enthalten = mitglieder.filter((m) =>
     system === 'grundsicherung'
       ? ausgabe.berechnung.teilbetraege?.some((t) => t.personId === m.id && t.betragCent > 0)
-      : !bekommtSgb12(m),
+      : !bekommtSgb12(m) && urteil(m) !== 'ausgeschlossen',
   );
-  const studierende = enthalten.filter(
-    (m) => istImStudium(m) && (system === 'grundsicherung' || !m.istKind),
-  );
+  if (system === 'buergergeld' && enthalten.some((m) => urteil(m) === 'mitAntrag')) {
+    ausgabe = ergaenze(
+      ausgabe,
+      'Während der Ausbildung gibt es die Neue Grundsicherung hier nur, wenn auch BAföG beantragt ist, schon gezahlt wird oder nur am Einkommen oder Vermögen scheitert (§ 7 Abs. 6 SGB II). Stell den BAföG-Antrag deshalb gleich mit.',
+    );
+  }
+  const studierende = enthalten.filter((m) => {
+    const u = urteil(m);
+    return u ? u === 'offen' : istImStudium(m) && (system === 'grundsicherung' || !m.istKind);
+  });
   if (studierende.length === 0) return ausgabe;
+  const [wann, was] = studierende.every(istImStudium)
+    ? ['im Studium', 'das Studium']
+    : ['während der Ausbildung', 'die Ausbildung'];
   const wer = studierende
     .map(fuerPerson)
     .map((text, i) => (i === 0 ? text : text.replace(/^F/, 'f')))
@@ -499,13 +684,13 @@ function markiereAusbildung(
   if (system === 'buergergeld') {
     return alsGrenzbereich(
       ausgabe,
-      `${wer} ist die Neue Grundsicherung im Studium meist ausgeschlossen (§ 7 Abs. 5 SGB II). Zuerst kommt BAföG. Das gilt auch, wenn es kein BAföG gibt, weil die Eltern zu viel verdienen. Es gilt nicht, wenn das Studium selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit, und meist auch nicht für Studierende, die noch bei den Eltern wohnen.${andere} Frag das Studierendenwerk oder das Jobcenter.`,
+      `${wer} ist die Neue Grundsicherung ${wann} meist ausgeschlossen (§ 7 Abs. 5 SGB II). Zuerst kommt BAföG. Das gilt auch, wenn es kein BAföG gibt, weil die Eltern zu viel verdienen. Es gilt nicht, wenn ${was} selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit, und meist auch nicht für Studierende, die noch bei den Eltern wohnen.${andere} Frag das Studierendenwerk oder das Jobcenter.`,
     );
   }
   if (system === 'grundsicherung') {
     return alsGrenzbereich(
       ausgabe,
-      `${wer} ist die Grundsicherung im Studium meist ausgeschlossen (§ 22 SGB XII). Zuerst kommt BAföG. Das kann auch gelten, wenn es kein BAföG gibt, etwa wegen des Einkommens der Eltern oder wegen des Alters. Es gilt nicht, wenn das Studium selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit oder als Gasthörerin oder Gasthörer.${andere} Frag das Studierendenwerk oder das Sozialamt.`,
+      `${wer} ist die Grundsicherung ${wann} meist ausgeschlossen (§ 22 SGB XII). Zuerst kommt BAföG. Das kann auch gelten, wenn es kein BAföG gibt, etwa wegen des Einkommens der Eltern oder wegen des Alters. Es gilt nicht, wenn ${was} selbst nicht mit BAföG gefördert werden kann, zum Beispiel in Teilzeit oder als Gasthörerin oder Gasthörer.${andere} Frag das Studierendenwerk oder das Sozialamt.`,
     );
   }
   return ausgabe;

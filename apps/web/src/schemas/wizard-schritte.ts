@@ -5,6 +5,7 @@ import {
   type Bundesland,
   type ErwerbsstatusPrimaer,
   type HaushaltWire,
+  type Unterhaltsempfaenger,
 } from '@eligibilitycheck/shared';
 import type {
   PersonEingaben,
@@ -32,7 +33,20 @@ export type Schritt = (typeof SCHRITTE)[number];
  */
 const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   haushalt: ['geburtsdatum', 'erwerbsstatusPrimaer'],
-  einkommen: ['bruttoMonatlich', 'nettoMonatlich', 'vermoegen', 'unterhaltErhalten'],
+  einkommen: [
+    'bruttoMonatlich',
+    'nettoMonatlich',
+    'vermoegen',
+    'unterhaltErhalten',
+    'unterhaltGezahlt',
+  ],
+  wohnen: [],
+  auswahl: [],
+};
+/** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
+const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
+  haushalt: [],
+  einkommen: ['unterhaltEmpfaenger'],
   wohnen: [],
   auswahl: [],
 };
@@ -113,7 +127,11 @@ export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehl
     const feld =
       letztes === 'erwerbstaetigkeitCent' || letztes === 'renteCent'
         ? 'bruttoMonatlich'
-        : letztes.replace(/(Cent|Qm)$/, '');
+        : teile[2] === 'unterhaltGezahlt'
+          ? letztes === 'empfaenger'
+            ? 'unterhaltEmpfaenger'
+            : 'unterhaltGezahlt'
+          : letztes.replace(/(Cent|Qm)$/, '');
     const schluessel = teile[0] === 'mitglieder' && teile[1] ? `${teile[1]}.${feld}` : feld;
     // Pfade ohne Formularfeld (etwa Rollenfehler auf `mitglieder`) verhindert die UI selbst
     if (schrittVonSchluessel(schluessel) >= 0) fehler[schluessel] ??= meldung;
@@ -126,7 +144,9 @@ function schrittVonSchluessel(schluessel: string): number {
   const istPerson = schluessel.includes('.');
   return SCHRITTE.findIndex((schritt) =>
     istPerson
-      ? (PERSONENFELDER[schritt] as readonly string[]).includes(feld)
+      ? [...PERSONENFELDER[schritt], ...BEDINGTE_PERSONENFELDER[schritt]].includes(
+          feld as PersonFeld,
+        )
       : (WOHNFELDER[schritt] as readonly string[]).includes(feld),
   );
 }
@@ -262,7 +282,29 @@ function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number
           unterhaltErhaltenCent: person.unterhaltErhalten ?? '0',
         }
       : {}),
+    /*
+     * Erwachsene: gezahlter Unterhalt (§ 18 WoGG, § 11b Abs. 1 Satz 1 Nr. 7 SGB II). Nur bei
+     * einem Betrag ueber 0; ein leerer Empfaenger faellt im Server als Feldfehler auf.
+     */
+    ...(zahltUnterhalt(person)
+      ? {
+          unterhaltGezahlt: {
+            betragMonatlichCent: person.unterhaltGezahlt,
+            empfaenger: person.unterhaltEmpfaenger as Unterhaltsempfaenger,
+            festgelegt: person.unterhaltFestgelegt ?? false,
+          },
+        }
+      : {}),
   };
+}
+
+/**
+ * Zahlt die Person Unterhalt? Nur fuer die Anzeige von Empfaenger und Titel-Haekchen und
+ * fuer die Entscheidung, ob die Zahlung mitgeschickt wird — gerechnet wird nicht: Eine
+ * Ziffer ausser 0 heisst "mehr als 0" (Format prueft der Server).
+ */
+export function zahltUnterhalt(person: PersonEingaben): boolean {
+  return person.rolle !== 'kind' && /[1-9]/.test(person.unterhaltGezahlt ?? '');
 }
 
 /**

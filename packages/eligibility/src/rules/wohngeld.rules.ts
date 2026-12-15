@@ -296,7 +296,9 @@ export const wohngeldModul: Regelmodul = {
         }),
         ...zahlungsarten(mitglied.erwerbsstatusPrimaer, mitglied.id, antworten),
       })),
-      freibetraegeJahrCent(haushalt, antworten, k),
+      // § 13 Abs. 1 WoGG — abzueglich der Freibetraege (§ 17) und der Abzugsbetraege fuer
+      // Unterhaltsleistungen (§ 18)
+      freibetraegeJahrCent(haushalt, antworten, k) + unterhaltsabzugJahrCent(haushalt, k),
       k,
     );
     const yCent = Math.round(yJahrCent / 12);
@@ -466,6 +468,28 @@ function freibetraegeJahrCent(
     summe += Math.min(jahresErwerbseinkommen, f.kindeseinkommenHoechstensCent);
   }
 
+  return summe;
+}
+
+/**
+ * § 18 WoGG — Aufwendungen zur Erfuellung gesetzlicher Unterhaltspflichten, als
+ * Jahresbetrag (offene-rechtsfragen-recherche-2026-12.md Q3a). Ohne Titel die zu
+ * erwartende Zahlung, gedeckelt je Empfaenger (Satz 1 Nr. 2 bis 4). Mit notarieller
+ * Vereinbarung, Unterhaltstitel oder Bescheid "bis zu dem darin festgelegten Betrag"
+ * (Satz 2) — der Deckel aus Satz 1 gilt dann nicht. Der eingegebene Betrag ist laut
+ * Wizard-Hinweis schon hoechstens der festgelegte; deshalb genuegt 12 × Monatsbetrag.
+ * Nr. 1 (auswaerts wohnendes Haushaltsmitglied in Ausbildung) bildet das Modell nicht ab.
+ */
+export function unterhaltsabzugJahrCent(haushalt: Haushalt, k: WohngeldKonstanten): number {
+  let summe = 0;
+  for (const mitglied of haushalt.mitglieder) {
+    const zahlung = mitglied.unterhaltGezahlt;
+    if (!zahlung) continue;
+    const jahrCent = zahlung.betragMonatlichCent * 12;
+    summe += zahlung.festgelegt
+      ? jahrCent
+      : Math.min(jahrCent, k.unterhaltsabzugHoechstensJahrCent[zahlung.empfaenger]);
+  }
   return summe;
 }
 

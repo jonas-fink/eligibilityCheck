@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { neuePerson, type WizardEingaben } from '../context/wizard-context.js';
-import { baueHaushalt, baueSystemAnswers } from './wizard-schritte.js';
+import { baueHaushalt, baueSystemAnswers, feldFehler } from './wizard-schritte.js';
 
 describe('baueHaushalt', () => {
   // Nur die Personenangaben zaehlen hier; die Wohnfelder sind fuer den Test egal
@@ -33,6 +33,63 @@ describe('baueHaushalt', () => {
     expect(ich).not.toHaveProperty('unterhaltErhaltenCent');
     // Standard bei neuen Kindern: 0
     expect(neuePerson('kind', 'k2').unterhaltErhalten).toBe('0');
+  });
+});
+
+describe('gezahlter Unterhalt (Recherche Q3)', () => {
+  const mitglieder = (...personen: WizardEingaben['personen']) =>
+    baueHaushalt({ personen, wohnflaeche: '' } as WizardEingaben, '2026-12-14').mitglieder;
+
+  it('schickt die Zahlung nur bei Erwachsenen mit einem Betrag ueber 0', () => {
+    const [ich, kind] = mitglieder(
+      {
+        ...neuePerson('ich', 'p1'),
+        unterhaltGezahlt: '450,50',
+        unterhaltEmpfaenger: 'exPartner',
+        unterhaltFestgelegt: true,
+      },
+      { ...neuePerson('kind', 'k1'), unterhaltGezahlt: '100' },
+    );
+    expect(ich?.unterhaltGezahlt).toEqual({
+      betragMonatlichCent: '450,50',
+      empfaenger: 'exPartner',
+      festgelegt: true,
+    });
+    expect(kind).not.toHaveProperty('unterhaltGezahlt');
+    // Standard 0: keine Zahlung, kein Empfaenger noetig
+    expect(neuePerson('ich', 'p1').unterhaltGezahlt).toBe('0');
+    expect(
+      mitglieder({ ...neuePerson('ich', 'p1'), unterhaltGezahlt: '0,00' })[0],
+    ).not.toHaveProperty('unterhaltGezahlt');
+  });
+
+  it('ohne Empfaenger steht der Fehler am Auswahlfeld der Person', () => {
+    const fehler = feldFehler(
+      {
+        personen: [
+          {
+            ...neuePerson('ich', 'p1'),
+            geburtsdatum: '1990-01-01',
+            bruttoMonatlich: '1000',
+            nettoMonatlich: '800',
+            unterhaltGezahlt: '200',
+          },
+        ],
+        plz: '24113',
+        wohnort: 'Kiel',
+        gemeindeschluessel: '',
+        bundesland: 'SH',
+        wohnverhaeltnis: 'miete',
+        kaltmiete: '500',
+        nebenkosten: '0',
+        heizkosten: '0',
+        wohnflaeche: '50',
+      },
+      '2026-12-14',
+    );
+    expect(fehler).toEqual({
+      '0.unterhaltEmpfaenger': 'Bitte wähle aus, an wen du Unterhalt zahlst',
+    });
   });
 });
 

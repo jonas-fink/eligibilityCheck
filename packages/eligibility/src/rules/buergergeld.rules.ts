@@ -154,6 +154,19 @@ export function erwerbstaetigenfreibetragCent(
   return freibetrag;
 }
 
+/**
+ * § 11b Abs. 1 Satz 1 Nr. 7 SGB II — Aufwendungen zur Erfuellung gesetzlicher
+ * Unterhaltspflichten "bis zu dem in einem Unterhaltstitel oder in einer notariell
+ * beurkundeten Unterhaltsvereinbarung festgelegten Betrag". Ohne Titel 0 (FW Rz. 11.162,
+ * 11.163: Jugendamtsurkunde zaehlt). Auch der Kinderzuschlag nimmt den Abzug (§ 6a Abs. 5
+ * Satz 1 BKGG), deshalb hier exportiert. Der Betrag ist laut Wizard-Hinweis schon die
+ * tatsaechliche Zahlung, hoechstens der festgelegte Betrag, ohne Rueckstaende.
+ */
+export function unterhaltsabzugNr7Cent(mitglied: Haushaltsmitglied): number {
+  const zahlung = mitglied.unterhaltGezahlt;
+  return zahlung?.festgelegt ? zahlung.betragMonatlichCent : 0;
+}
+
 // ---------------------------------------------------------------------------
 // § 12 SGB II — Vermoegen
 // ---------------------------------------------------------------------------
@@ -227,9 +240,6 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
       konstanten,
     );
 
-    bedarf += regelbedarf + mehrbedarf;
-    mehrbedarfGesamt += mehrbedarf;
-
     // § 11b SGB II — Netto abzueglich des am Brutto bemessenen Freibetrags
     // (buergergeld.md 3, Schritt 2). Rente und Sonstiges stecken im Netto und
     // werden nicht begünstigt.
@@ -246,20 +256,48 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
       mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
         ? k.versicherungspauschaleCent
         : 0;
+    // § 11b Abs. 1 Satz 1 Nr. 7 SGB II — titulierter oder notariell vereinbarter
+    // Unterhalt, den die Person tatsaechlich zahlt, hoechstens der festgelegte Betrag
+    // (den kappt schon der Wizard-Hinweis). Ohne Titel kein Abzug (FW Rz. 11.162 f.).
+    // Nur vom eigenen Einkommen, deshalb wie die Pauschale nicht unter 0.
+    const unterhaltsabzug = unterhaltsabzugNr7Cent(mitglied);
     const rohesEinkommen =
       Math.max(0, mitglied.einkommen.nettoMonatlichCent - freibetrag) +
       (mitglied.unterhaltErhaltenCent ?? 0);
-    const eigenesEinkommen = Math.max(0, rohesEinkommen - pauschale);
-    einkommen += eigenesEinkommen;
+    const eigenesEinkommen = Math.max(0, rohesEinkommen - pauschale - unterhaltsabzug);
     if (mitglied.istHauptantragsteller) {
       restPauschaleBerechtigte = Math.max(0, pauschale - rohesEinkommen);
     }
+
+    /*
+     * § 7 Abs. 3 Nr. 4, § 9 Abs. 2 Satz 2 SGB II — ein Kind, das seinen Bedarf (Regel-
+     * bedarf, Mehrbedarf, Kopfteil der Unterkunft) schon aus eigenem Einkommen OHNE
+     * Kindergeld deckt, gehoert nicht zur Bedarfsgemeinschaft. Sein Bedarf und sein
+     * Einkommen bleiben draussen; ein Ueberschuss mindert die Luecke der Eltern nicht.
+     * Sein Kindergeld ist dann ganz Einkommen der kindergeldberechtigten Person
+     * (FW-SGB II Rz. 11.40 Abs. 3). Fuer den Mehrbedarf Alleinerziehender (§ 21 Abs. 3:
+     * "zusammenleben") und den hoeheren Erwerbstaetigenfreibetrag (§ 11b Abs. 3 Satz 3:
+     * "mindestens ein minderjaehriges Kind haben") zaehlt das Kind weiter mit.
+     * UVG steckt hier schon im Einkommen des Kindes (Orchestrator, orchestrator.md 6).
+     */
+    const bedarfDerPerson = regelbedarf + mehrbedarf + kduJePerson;
+    if (mitglied.istKind && eigenesEinkommen >= bedarfDerPerson) {
+      bedarf -= kduJePerson;
+      if (mitglied.kindergeldWirdBezogen === true) {
+        kindergeldUeberschuss += konstanten.kindergeldMonatlichCent;
+      }
+      continue;
+    }
+
+    bedarf += regelbedarf + mehrbedarf;
+    mehrbedarfGesamt += mehrbedarf;
+    einkommen += eigenesEinkommen;
 
     // § 11 Abs. 1 Satz 5 SGB II — Kindergeld ist Einkommen des Kindes, soweit es
     // dort zur Sicherung des Lebensunterhalts benoetigt wird. Den Ueberschuss rechnet
     // FW-SGB II Rz. 11.40 der kindergeldberechtigten Person zu.
     if (mitglied.istKind && mitglied.kindergeldWirdBezogen === true) {
-      const restbedarf = Math.max(0, regelbedarf + mehrbedarf + kduJePerson - eigenesEinkommen);
+      const restbedarf = Math.max(0, bedarfDerPerson - eigenesEinkommen);
       const beimKind = Math.min(konstanten.kindergeldMonatlichCent, restbedarf);
       kindergeldGesamt += beimKind;
       kindergeldUeberschuss += konstanten.kindergeldMonatlichCent - beimKind;

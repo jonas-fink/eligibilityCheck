@@ -112,6 +112,33 @@ export const EinkommenEingabeSchema = z
   });
 export type Einkommen = z.infer<typeof EinkommenEingabeSchema>;
 
+// --- Gezahlter Unterhalt -----------------------------------------------------
+
+/**
+ * An wen ein Haushaltsmitglied Unterhalt zahlt. Die Deckel des § 18 Satz 1 WoGG haengen
+ * daran: 3.000 Euro im Jahr fuer ein Kind ausserhalb des Haushalts (Nr. 2, 4) und eine
+ * sonstige Person (Nr. 4, z. B. Ex-Partner·in ohne Ehe), 6.000 Euro fuer frueheren oder
+ * dauernd getrennt lebenden Ehe- oder eingetragenen Lebenspartner (Nr. 3).
+ */
+export const UNTERHALTSEMPFAENGER = ['kind', 'exPartner', 'andere'] as const;
+export type Unterhaltsempfaenger = (typeof UNTERHALTSEMPFAENGER)[number];
+
+/**
+ * Unterhalt, den ein Mitglied fuer eine gesetzliche Unterhaltspflicht zahlt
+ * (offene-rechtsfragen-recherche-2026-12.md Q3). Wirkt bei Wohngeld (§ 18 WoGG), Neuer
+ * Grundsicherung und Kinderzuschlag (§ 11b Abs. 1 Satz 1 Nr. 7 SGB II, nur mit Titel).
+ */
+export const UnterhaltszahlungSchema = z.object({
+  /** tatsaechlich gezahlt, ohne Rueckstaende; bei Titel hoechstens der festgelegte Betrag */
+  betragMonatlichCent: EuroAlsCentSchema.pipe(CentSchema),
+  empfaenger: z.enum(UNTERHALTSEMPFAENGER, {
+    error: 'Bitte wähle aus, an wen du Unterhalt zahlst',
+  }),
+  /** Urteil, Beschluss, Vergleich, Jugendamtsurkunde, notarielle Vereinbarung oder Bescheid */
+  festgelegt: z.boolean(),
+});
+export type Unterhaltszahlung = z.infer<typeof UnterhaltszahlungSchema>;
+
 // --- Haushaltsmitglied -------------------------------------------------------
 
 export const HaushaltsmitgliedEingabeSchema = z
@@ -136,7 +163,14 @@ export const HaushaltsmitgliedEingabeSchema = z
     vermoegenCent: EuroAlsCentSchema.pipe(CentSchema),
 
     unterhaltErhaltenCent: EuroAlsCentSchema.pipe(CentSchema).optional(),
-    unterhaltGezahltCent: EuroAlsCentSchema.pipe(CentSchema).optional(),
+    /*
+     * ponytail: eine Zahlung je Person. Wer an mehrere Empfaenger zahlt (Kind und
+     * Ex-Ehegatte), verliert beim Wohngeld den getrennten Deckel je Empfaenger. Ausbau:
+     * eine Liste `unterhaltszahlungen: Unterhaltszahlung[]`; die Module summieren dann
+     * ueber die Eintraege. Ersetzt das nie abgefragte `unterhaltGezahltCent`; altes
+     * Wire-Format bleibt gueltig, weil unbekannte Felder verworfen werden.
+     */
+    unterhaltGezahlt: UnterhaltszahlungSchema.optional(),
 
     /** nur relevant wenn istKind === true (SPEC.md 6.2.5) */
     kindergeldWirdBezogen: z.boolean().optional(),

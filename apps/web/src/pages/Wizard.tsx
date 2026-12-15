@@ -2,7 +2,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { BERECHNETE_SYSTEME, SYSTEM_KEYS, type SystemKey } from '@eligibilitycheck/shared';
+import {
+  BERECHNETE_SYSTEME,
+  SYSTEM_KEYS,
+  UNTERHALTSEMPFAENGER,
+  type SystemKey,
+} from '@eligibilitycheck/shared';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
 import { useGemeinden } from '../hooks/use-gemeinden.js';
@@ -17,6 +22,7 @@ import {
   schrittMitFehler,
   schrittVollstaendig,
   fehlerSchluessel,
+  zahltUnterhalt,
   type FeldFehler,
   type Schritt,
 } from '../schemas/wizard-schritte.js';
@@ -236,7 +242,7 @@ export function Wizard() {
             )}
             {(person.rolle === 'kind'
               ? (['bruttoMonatlich', 'nettoMonatlich', 'vermoegen', 'unterhaltErhalten'] as const)
-              : (['bruttoMonatlich', 'nettoMonatlich', 'vermoegen'] as const)
+              : (['bruttoMonatlich', 'nettoMonatlich', 'vermoegen', 'unterhaltGezahlt'] as const)
             ).map((feld) => {
               const gewinn =
                 person.erwerbsstatusPrimaer === 'selbststaendig' && feld !== 'vermoegen';
@@ -251,8 +257,8 @@ export function Wizard() {
                    */
                   label={t(gewinn ? `wizard.selbststaendig.${feld}` : `wizard.felder.${feld}`)}
                   {...(gewinn ? { hinweis: t(`wizard.selbststaendig.${feld}Hinweis`) } : {})}
-                  {...(feld === 'unterhaltErhalten'
-                    ? { hinweis: t('wizard.felder.unterhaltErhaltenHinweis') }
+                  {...(feld === 'unterhaltErhalten' || feld === 'unterhaltGezahlt'
+                    ? { hinweis: t(`wizard.felder.${feld}Hinweis`) }
                     : {})}
                   // Session-Eintraege von vor dem Unterhaltsfeld haben es nicht
                   wert={person[feld] ?? '0'}
@@ -263,6 +269,32 @@ export function Wizard() {
                 />
               );
             })}
+            {/* Recherche Q3 — an wen und ob tituliert, nur wenn wirklich gezahlt wird */}
+            {zahltUnterhalt(person) && (
+              <>
+                <Auswahl
+                  label={t('wizard.felder.unterhaltEmpfaenger')}
+                  wert={person.unterhaltEmpfaenger ?? ''}
+                  onChange={(wert) => setzePerson(index, 'unterhaltEmpfaenger', wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, 'unterhaltEmpfaenger')])}
+                  optionen={UNTERHALTSEMPFAENGER.map((empfaenger) => ({
+                    wert: empfaenger,
+                    text: t(`wizard.unterhaltEmpfaenger.${empfaenger}`),
+                  }))}
+                />
+                <label className="bedienbar flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={person.unterhaltFestgelegt ?? false}
+                    onChange={(event) =>
+                      setzePerson(index, 'unterhaltFestgelegt', event.target.checked)
+                    }
+                    className="size-6 shrink-0 accent-[var(--color-brand)]"
+                  />
+                  {t('wizard.person.unterhaltFestgelegt')}
+                </label>
+              </>
+            )}
           </PersonKarte>
         ))}
 

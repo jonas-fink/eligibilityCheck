@@ -7,6 +7,7 @@ import {
   mehrbedarfAlleinerziehendSatz,
   mehrbedarfCent,
   regelbedarfCent,
+  unterhaltsabzugNr7Cent,
 } from './buergergeld.rules.js';
 import { euroText, leseBoolean, leseIdListe } from './gemeinsam.js';
 
@@ -127,7 +128,8 @@ export const kinderzuschlagModul: Regelmodul = {
 
     // 1. Mindesteinkommen — § 6a Abs. 1 Nr. 2 BKGG: brutto, alle Einkunftsarten, ohne
     // § 11b-Abzuege. Unterhalt der Eltern zaehlt (Ehegattenunterhalt), Kindesunterhalt
-    // nicht — der liegt im Kernmodell beim Kind (DA-KiZ C.1 Abs. 2).
+    // nicht — der liegt im Kernmodell beim Kind (DA-KiZ C.1 Abs. 2). Gezahlter Unterhalt
+    // mindert hier nicht: Er ist ein Betrag nach § 11b Abs. 1 Satz 1 Nr. 7 SGB II.
     const mindestBruttoCent = summe(
       eltern.map((m) => m.einkommen.bruttoMonatlichCent + (m.unterhaltErhaltenCent ?? 0)),
     );
@@ -168,9 +170,11 @@ export const kinderzuschlagModul: Regelmodul = {
       const anrechnungCent =
         kindeseinkommenCent(kind, konstanten) * k.minderungssatzKindeseinkommen;
       const bedarfKindCent = regelbedarfCent(kind, haushalt, konstanten.regelbedarf) + kopfteilCent;
-      // DA-KiZ B.3 Abs. 2 Satz 5–7 (nach Recherche): reichen 45 % des Kindeseinkommens
+      // DA-KiZ B.3 Abs. 2 Satz 5–8 (Stand 20.02.2026): reichen 45 % des Kindeseinkommens
       // und das Kindergeld fuer den Bedarf, gehoert das Kind nicht zur KiZ-BG; der nicht
-      // benoetigte Teil des Kindergeldes wird Einkommen der Eltern (C.3.2.1.1 Abs. 3).
+      // benoetigte Teil des Kindergeldes wird Einkommen der Eltern (C.3.2.1.1 Abs. 3
+      // Satz 3–5). Das volle Einkommen (§ 7 Abs. 3 Nr. 4 SGB II) gilt nur fuer die
+      // Hilfebeduerftigkeitspruefung — die rechnet das NG-Modul (B.3 Abs. 2 Satz 13).
       if (anrechnungCent + konstanten.kindergeldMonatlichCent >= bedarfKindCent) {
         kindergeldUeberschussCent += Math.max(
           0,
@@ -235,15 +239,26 @@ export const kinderzuschlagModul: Regelmodul = {
       );
       absetzbetraegeErwerbCent += freibetragCent;
       const netto = teileNettoAuf(elternteil.einkommen);
-      erwerbCent += Math.max(0, netto.erwerbCent - freibetragCent);
+      const eigenerErwerbCent = Math.max(0, netto.erwerbCent - freibetragCent);
       // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro nur ohne Erwerbseinkommen (sonst im
       // Grundabsetzbetrag enthalten). Nur vom eigenen Einkommen absetzbar, deshalb je
       // Person nicht unter 0.
       const pauschaleCent =
         bruttoErwerbCent > 0 ? 0 : konstanten.buergergeld.versicherungspauschaleCent;
-      anderesCent += Math.max(
+      const eigenesAnderesCent = Math.max(
         0,
         netto.anderesCent + (elternteil.unterhaltErhaltenCent ?? 0) - pauschaleCent,
+      );
+      // § 6a Abs. 5 Satz 1 BKGG i.V.m. § 11b Abs. 1 Satz 1 Nr. 7 SGB II — titulierter
+      // Unterhalt, den der Elternteil zahlt (DA-KiZ C.3.2.1.1 Abs. 11 Satz 3). Von welchem
+      // Teil er abgeht, regeln weder Gesetz noch DA. ANNAHME (Recherche Q3c): zuerst vom
+      // Erwerb, der Rest vom anderen Einkommen — so faellt der KiZ nie hoeher aus als bei
+      // jeder anderen Aufteilung. Nur vom eigenen Einkommen, nicht unter 0.
+      const unterhaltsabzugCent = unterhaltsabzugNr7Cent(elternteil);
+      erwerbCent += Math.max(0, eigenerErwerbCent - unterhaltsabzugCent);
+      anderesCent += Math.max(
+        0,
+        eigenesAnderesCent - Math.max(0, unterhaltsabzugCent - eigenerErwerbCent),
       );
     }
     anderesCent += kindergeldUeberschussCent;

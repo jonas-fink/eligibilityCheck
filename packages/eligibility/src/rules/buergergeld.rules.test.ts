@@ -339,6 +339,88 @@ describe('Neue Grundsicherung — ganze Haushalte (buergergeld.md 3)', () => {
     expect(berechne(h).berechnung.anrechenbaresEinkommenCent).toBe(133100);
   });
 
+  describe('§ 7 Abs. 3 Nr. 4 SGB II — Kind deckt seinen Bedarf ohne Kindergeld selbst (Recherche Q1-NB)', () => {
+    /** Alleinerziehend ohne Einkommen, Kind 4, 700 Euro warm: Bedarf des Kindes 357 + 350 = 707 */
+    const mitUnterhalt = (euro: string) =>
+      berechne(
+        haushalt(
+          [
+            person('p1', { geburtsdatum: '1995-06-01' }),
+            kind('k1', '2021-08-01', { unterhaltErhaltenCent: euro }),
+          ],
+          { kalt: 550, neben: 100, heiz: 50 },
+        ),
+      ).berechnung;
+
+    it('Unterhalt genau 707 Euro: Kind nicht in der BG, ganzes Kindergeld beim Elternteil', () => {
+      /*
+       * Bedarf ohne Kind: 563 + 202,68 (Mehrbedarf 36 %, das Kind lebt weiter im Haushalt)
+       * + 700 − 350 (Kopfteil des Kindes) = 1.115,68
+       * Einkommen: Kindergeld 259 an den Elternteil − 30 Pauschale (ohne eigenes Einkommen)
+       * = 229; Luecke 1.115,68 − 229 = 886,68
+       */
+      const r = mitUnterhalt('707');
+      expect(r.bedarfCent).toBe(111568);
+      expect(r.anrechenbaresEinkommenCent).toBe(22900);
+      expect(r.betragCent).toBe(88668);
+    });
+
+    it('Unterhalt 706,99 Euro: Kind bleibt in der BG, Kindergeld bis zum Restbedarf', () => {
+      /*
+       * Bedarf 1.822,68 wie oben. Restbedarf Kind 707 − 706,99 = 0,01 -> 0,01 Kindergeld beim
+       * Kind; Ueberschuss 258,99 − 30 = 228,99 beim Elternteil.
+       * Einkommen 706,99 + 0,01 + 228,99 = 935,99; Luecke 1.822,68 − 935,99 = 886,69
+       */
+      const r = mitUnterhalt('706.99');
+      expect(r.bedarfCent).toBe(182268);
+      expect(r.anrechenbaresEinkommenCent).toBe(93599);
+      expect(r.betragCent).toBe(88669);
+    });
+
+    it('Unterhalt 800 Euro: der Ueberschuss von 93 Euro senkt die Luecke der Eltern nicht', () => {
+      /*
+       * Wie bei 707 Euro: Luecke 886,68. Vorher zaehlte der Unterhalt in der BG-Summe:
+       * 1.822,68 − (800 + 229) = 793,68 — 93 Euro zu wenig.
+       */
+      const r = mitUnterhalt('800');
+      expect(r.bedarfCent).toBe(111568);
+      expect(r.betragCent).toBe(88668);
+    });
+  });
+
+  describe('§ 11b Abs. 1 Satz 1 Nr. 7 SGB II — gezahlter Unterhalt (Recherche Q3b)', () => {
+    /** Allein, 1.500 brutto / 1.200 netto, 450 Euro warm; zahlt 400 Euro fuer ein Kind */
+    const zahlt = (festgelegt: boolean, nettoEuro = 1200) =>
+      berechne(
+        haushalt(
+          [
+            person('p1', {
+              ...angestellt(1500, nettoEuro),
+              unterhaltGezahlt: { betragMonatlichCent: '400', empfaenger: 'kind', festgelegt },
+            }),
+          ],
+          { kalt: 350, neben: 60, heiz: 40 },
+        ),
+      ).berechnung;
+
+    it('mit Titel: 400 Euro vom Einkommen der zahlenden Person', () => {
+      /*
+       * Freibetrag 100 + 0,2 × 420 + 0,3 × 480 + 0,1 × 200 = 348 (ohne minderjaehriges Kind
+       * im Haushalt bis 1.200); 1.200 − 348 − 400 = 452
+       */
+      expect(zahlt(true).anrechenbaresEinkommenCent).toBe(45200);
+    });
+
+    it('ohne Titel: kein Abzug', () => {
+      // 1.200 − 348 = 852
+      expect(zahlt(false).anrechenbaresEinkommenCent).toBe(85200);
+    });
+
+    it('nie unter 0: 600 netto − 348 = 252 < 400 -> 0', () => {
+      expect(zahlt(true, 600).anrechenbaresEinkommenCent).toBe(0);
+    });
+  });
+
   it('Paar mit zwei Kindern (10, 15), ein Einkommen 2.000 brutto / 1.500 netto -> 1.233 Euro', () => {
     /*
      * Bedarf     = 2 × 506 + 390 + 471 + 1.000 = 2.873

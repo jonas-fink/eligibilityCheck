@@ -57,6 +57,13 @@ export interface PersonEingaben {
    * andere Elternteil deiner Kinder. Ohne Häkchen gibt es keinen Unterhaltsvorschuss.
    */
   neuerPartner: boolean;
+  /*
+   * Nur bei Erwachsenen — Unterhalt, den die Person zahlt (Recherche Q3): Betrag (Euro,
+   * Rohtext), an wen (`Unterhaltsempfaenger` oder leer) und ob er tituliert ist.
+   */
+  unterhaltGezahlt: string;
+  unterhaltEmpfaenger: string;
+  unterhaltFestgelegt: boolean;
 }
 
 export type PersonFeld = Exclude<keyof PersonEingaben, 'id' | 'rolle'>;
@@ -103,6 +110,9 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
     // Für alle Personen gesetzt, damit die Weiter-Sperre nicht an Erwachsenen hängt
     unterhaltErhalten: '0',
     neuerPartner: false,
+    unterhaltGezahlt: '0',
+    unterhaltEmpfaenger: '',
+    unterhaltFestgelegt: false,
   };
 }
 

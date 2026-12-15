@@ -64,7 +64,15 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   const module = MODULE.filter((modul) => zuRechnen.has(modul.system));
   const reihenfolge = ordneNachAnrechnung(module, ANRECHNUNGS_RULES);
 
-  const durchlauf = (neueGrundsicherungFuerUvg?: NeueGrundsicherungFuerUvg): Ausgaben => {
+  /**
+   * Ein Lauf ueber alle Module. `kizWegVerneint`: Der Weg ueber den Kinderzuschlag ist
+   * schon im ersten Lauf (mit UVG) gescheitert; der zweite Lauf ohne UVG darf ihn nicht
+   * neu oeffnen (§ 6a Abs. 3 Satz 4 BKGG, siehe unten).
+   */
+  const durchlauf = (
+    neueGrundsicherungFuerUvg?: NeueGrundsicherungFuerUvg,
+    kizWegVerneint = false,
+  ): { ausgaben: Ausgaben; wahlrecht: boolean } => {
     const ausgaben: Ausgaben = {};
     for (const modul of reihenfolge) {
       ausgaben[modul.system] = modul.berechne({
@@ -90,18 +98,43 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
       }
     }
 
-    loeseVorrangAuf(ausgaben);
-    return ausgaben;
+    const wahlrecht = loeseVorrangAuf(ausgaben, kizWegVerneint);
+    return { ausgaben, wahlrecht };
   };
 
   const erster = durchlauf();
   // orchestrator.md 6.2 — § 1 Abs. 1a UVG: Haengt der Zugang eines Kindes ab 12 am
-  // NG-Bezug, entscheidet das NG-Ergebnis des ersten Laufs. Genau ein zweiter Lauf, keine
-  // Iteration: Die Entscheidung ist monoton (wer mit UVG hilfebeduerftig ist, ist es ohne
-  // erst recht), und die HOEHE des UVG haengt an keiner anderen Leistung.
-  const ausgaben = erster.unterhaltsvorschuss?.zugangHaengtAnNeuerGrundsicherung
-    ? durchlauf(neueGrundsicherungFuerUvg(erster.buergergeld?.berechnung))
-    : erster;
+  // NG-Bezug, entscheidet das Ergebnis des ersten Laufs. Hoechstens zwei weitere Laeufe,
+  // keine Iteration: Die UVG-Entscheidung ist monoton (wer mit UVG hilfebeduerftig ist,
+  // ist es ohne erst recht), und die HOEHE des UVG haengt an keiner anderen Leistung.
+  if (!erster.ausgaben.unterhaltsvorschuss?.zugangHaengtAnNeuerGrundsicherung) {
+    return { module, ausgaben: erster.ausgaben, konstanten };
+  }
+
+  if (erster.wahlrecht) {
+    /*
+     * § 6a Abs. 1a BKGG (offene-rechtsfragen-recherche-2026-12.md Q2): Der erste Lauf IST
+     * der Weg ueber den Kinderzuschlag. Auf ihm bezieht niemand Neue Grundsicherung
+     * (Abs. 1a Nr. 3), also hat das Kind nach § 1 Abs. 1a Satz 1 Nr. 1 Alt. 1 UVG Zugang —
+     * und muss den UVG sogar beantragen (§ 6a Abs. 3 Satz 4 BKGG). Der Lauf mit 'keinAnspruch'
+     * rechnet dieselben Betraege wie der erste, nur mit bestaetigtem UVG.
+     * Die Alternative: Neue Grundsicherung OHNE den UVG dieser Kinder. Aus dem Lauf ohne
+     * UVG zaehlt nur ihr Betrag; KiZ, Wohngeld und UVG dieses Laufs entfallen auf dem Weg.
+     */
+    const kizWeg = durchlauf('keinAnspruch').ausgaben;
+    const ngWeg = durchlauf('anspruch', true).ausgaben.buergergeld;
+    return { module, ausgaben: alsWahlrechtMitUvg(kizWeg, ngWeg), konstanten };
+  }
+
+  const ng = neueGrundsicherungFuerUvg(erster.ausgaben.buergergeld?.berechnung);
+  /*
+   * Greift die NG (Fall c der Recherche Q2), rechnet der zweite Lauf ohne UVG. Dort darf
+   * die Vermeidungspruefung NICHT neu entscheiden: Der KiZ-Weg wurde mit UVG geprueft und
+   * verneint; einen KiZ ohne den moeglichen UVG gibt es nicht (§ 6a Abs. 3 Satz 4 BKGG).
+   * Ohne UVG steigt die NG-Luecke um den vollen UVG, der KiZ nur um 45 % davon — dass der
+   * zweite Lauf den KiZ-Weg "oeffnet", ist selten, waere aber ein Widerspruch.
+   */
+  const ausgaben = durchlauf(ng, ng === 'anspruch').ausgaben;
   return { module, ausgaben, konstanten };
 }
 
@@ -260,8 +293,10 @@ export type Ausgaben = Partial<Record<SystemKey, Modulausgabe>>;
  * werden. Umgekehrt fiele Wohngeld weg, bevor geklaert ist, ob es die
  * Beduerftigkeit gerade vermeidet.
  */
-export function loeseVorrangAuf(ausgaben: Ausgaben): void {
-  const wahlrecht = wendeVermeidungspruefungAn(ausgaben);
+export function loeseVorrangAuf(ausgaben: Ausgaben, kizWegVerneint = false): boolean {
+  const wahlrecht = kizWegVerneint
+    ? stelleKinderzuschlagZurueck(ausgaben)
+    : wendeVermeidungspruefungAn(ausgaben);
   // § 6a Abs. 1a BKGG: Wer den Weg ueber den Kinderzuschlag waehlt, bezieht keine
   // Neue Grundsicherung — dann schliesst § 7 WoGG das Wohngeld auch nicht aus.
   wendePrecedenceRulesAn(
@@ -273,6 +308,7 @@ export function loeseVorrangAuf(ausgaben: Ausgaben): void {
       : PRECEDENCE_RULES,
   );
   markiereUnklarenVorrang(ausgaben);
+  return wahlrecht;
 }
 
 /**
@@ -393,15 +429,60 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): boolean {
       return true;
     }
     // Luecke bleibt offen: NG greift, KiZ tritt zurueck
-    ausgaben.kinderzuschlag = alsNachrangig(
-      kiz,
-      ['buergergeld'],
-      'vermeidung',
-      'Kinderzuschlag und Wohngeld reichen nicht, um deinen Bedarf zu decken. Deshalb greift die Neue Grundsicherung.',
-    );
+    ausgaben.kinderzuschlag = alsNachrangig(kiz, ['buergergeld'], 'vermeidung', KIZ_REICHT_NICHT);
   }
   return false;
 }
+
+/**
+ * Zweiter UVG-Lauf, wenn der KiZ-Weg im ersten Lauf verneint wurde (orchestrator.md 6.2):
+ * Die NG greift, ein KiZ mit eigenem Anspruch tritt zurueck — ohne neue Vermeidungspruefung.
+ * Gibt wie `wendeVermeidungspruefungAn` zurueck, ob ein Wahlrecht besteht: nie.
+ */
+function stelleKinderzuschlagZurueck(ausgaben: Ausgaben): false {
+  const kiz = ausgaben.kinderzuschlag;
+  if (kiz && istAnspruchsberechtigt(kiz.berechnung)) {
+    ausgaben.kinderzuschlag = alsNachrangig(kiz, ['buergergeld'], 'vermeidung', KIZ_REICHT_NICHT);
+  }
+  return false;
+}
+
+/**
+ * § 6a Abs. 1a BKGG mit Unterhaltsvorschuss ab 12 (offene-rechtsfragen-recherche-2026-12.md
+ * Q2): Der Report zeigt den KiZ-Weg (UVG, Kinderzuschlag, Wohngeld aus `kizWeg`) und die
+ * Neue Grundsicherung als Alternative mit ihrem Betrag OHNE den UVG (`ngWeg`). Keine
+ * Vorauswahl — die Familie waehlt.
+ */
+export function alsWahlrechtMitUvg(kizWeg: Ausgaben, ngWeg?: Modulausgabe): Ausgaben {
+  const ergaenze = (ausgabe: Modulausgabe | undefined, ...texte: string[]) =>
+    ausgabe && {
+      ...ausgabe,
+      begruendung: {
+        ...ausgabe.begruendung,
+        erfuellteKriterien: [...ausgabe.begruendung.erfuellteKriterien, ...texte],
+      },
+    };
+  const ergebnis: Ausgaben = { ...kizWeg };
+  const uvg = ergaenze(
+    kizWeg.unterhaltsvorschuss,
+    'Den Unterhaltsvorschuss für Kinder ab 12 Jahren gibt es auf dem Weg über den Kinderzuschlag, weil dann niemand im Haushalt Neue Grundsicherung bezieht (§ 1 Abs. 1a UVG). Wählst du die Neue Grundsicherung, entfällt er — auch, wenn ihr sie später ergänzend beantragt, ab der nächsten Überprüfung.',
+  );
+  if (uvg) ergebnis.unterhaltsvorschuss = uvg;
+  const kiz = ergaenze(
+    kizWeg.kinderzuschlag,
+    'Dabei haben wir den Unterhaltsvorschuss schon als Einkommen deines Kindes eingerechnet. Wie die Familienkasse einen Vorschuss ansetzt, über den noch nicht entschieden ist, ist nicht geregelt.',
+  );
+  if (kiz) ergebnis.kinderzuschlag = kiz;
+  const ng = ergaenze(
+    ngWeg,
+    'Du kannst stattdessen die Neue Grundsicherung wählen. Dann gibt es keinen Kinderzuschlag, kein Wohngeld (§ 7 WoGG) und für Kinder ab 12 keinen Unterhaltsvorschuss (§ 1 Abs. 1a UVG); der Betrag hier ist schon ohne den Vorschuss gerechnet.',
+  );
+  if (ng) ergebnis.buergergeld = ng;
+  return ergebnis;
+}
+
+const KIZ_REICHT_NICHT =
+  'Kinderzuschlag und Wohngeld reichen nicht, um deinen Bedarf zu decken. Deshalb greift die Neue Grundsicherung.';
 
 /**
  * § 6a Abs. 1a BKGG — erweiterter Zugang: Kinderzuschlag trotz verbleibender

@@ -431,3 +431,72 @@ describe('Bausteine', () => {
     expect(wohnanteilEltern(11, false, k.kinderzuschlag)).toBe(0.31);
   });
 });
+
+describe('§ 11b Abs. 1 Satz 1 Nr. 7 SGB II — Unterhalt, den ein Elternteil zahlt (Recherche Q3c)', () => {
+  const zahlung = (euro: number, festgelegt = true) => ({
+    unterhaltGezahlt: {
+      betragMonatlichCent: String(euro),
+      empfaenger: 'kind' as const,
+      festgelegt,
+    },
+  });
+  /** TV 3 mit Zahlungen: A 3.200/2.300 Erwerb, B 400 Arbeitslosengeld, Kinder 2, 10, 15 */
+  const tv3 = (a: Partial<PersonWire> = {}, b: Partial<PersonWire> = {}) =>
+    berechne(
+      haushalt(
+        [
+          person('p1', { ...angestellt(3200, 2300), ...a }),
+          person('p2', {
+            erwerbsstatusPrimaer: 'arbeitslos',
+            isUnemployed: true,
+            einkommen: einkommen(400, 400, 'sonstige'),
+            ...b,
+          }),
+          kind('k1', 2),
+          kind('k2', 10),
+          kind('k3', 15),
+        ],
+        1100,
+      ),
+    ).berechnung;
+
+  it('A zahlt 500 Euro mit Titel: vom Erwerb, KiZ 622 -> 847 Euro', () => {
+    /*
+     * E = 192200 − 50000 = 142200, S = 37000, G = 169400.
+     * Minderung 0,45 · (142200 + 37000 − 169400) = 0,45 · 9800 = 4410.
+     * 89100 − 4410 = 84690 -> 846,90 -> 847 Euro (§ 11 Abs. 2 BKGG).
+     */
+    const r = tv3(zahlung(500));
+    expect(r.anrechenbaresEinkommenCent).toBe(142200 + 37000);
+    expect(r.betragCent).toBe(84700);
+  });
+
+  it('ohne Titel kein Abzug: 622 Euro wie TV 3', () => {
+    expect(tv3(zahlung(500, false)).betragCent).toBe(62200);
+  });
+
+  it('B ohne Erwerb zahlt 450 Euro mit Titel: Rest vom anderen Einkommen, nicht unter 0', () => {
+    /*
+     * B: Erwerb 0, also alles vom anderen Einkommen: max(0, 37000 − 45000) = 0.
+     * E = 192200, S = 0. Minderung 0,45 · (192200 − 169400) = 0,45 · 22800 = 10260.
+     * 89100 − 10260 = 78840 -> 788,40 -> 788 Euro.
+     */
+    const r = tv3({}, zahlung(450));
+    expect(r.anrechenbaresEinkommenCent).toBe(192200);
+    expect(r.betragCent).toBe(78800);
+  });
+
+  it('nicht beim Mindesteinkommen: 700 brutto, 200 Unterhalt mit Titel -> trotzdem >= 600', () => {
+    /*
+     * Alleinerziehend, Kind 5, 600 Euro warm. Freibetrag 100 + 84 + 0,3 · 180 = 238;
+     * E = 600 − 238 − 200 = 162. Kind 25900 < 35700 + 30000 -> bleibt, 29700.
+     * G = 56300 + 20268 (36 %, Kind unter 7) + 0,77 · 60000 = 122768 > E -> 297 Euro.
+     */
+    const a = berechne(
+      haushalt([person('p1', { ...angestellt(700, 600), ...zahlung(200) }), kind('k1', 5)], 600),
+    ).berechnung;
+    expect(a.voraussetzungenErfuellt).toBe(true);
+    expect(a.anrechenbaresEinkommenCent).toBe(16200);
+    expect(a.betragCent).toBe(29700);
+  });
+});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BERECHNETE_SYSTEME,
   HaushaltEingabeSchema,
@@ -884,6 +884,144 @@ describe('Unterhaltsvorschuss im Gesamtablauf', () => {
       expect(uvg.eligible).toBe('ja');
       expect(uvg.geschaetzterBetragCent).toBe(39400);
     });
+  });
+});
+
+describe('§ 6a Abs. 1a BKGG und UVG ab 12 (offene-rechtsfragen-recherche-2026-12.md Q2)', () => {
+  /*
+   * Beispiel Q2: Mutter (Minijob 400/400) + unverheirateter Partner (1.800/1.350, nicht
+   * Vater des Kindes) + Kind 13, 900 Euro warm, kein Unterhalt vom Vater.
+   * UVG 65300 − 25900 = 39400. Alt. C: 40000 < 60000 nein. Alt. B1: 39400 + 25900 = 65300
+   * < 39000 + 30000 = 69000 nein -> Zugang haengt an der NG.
+   * § 11b Mutter 10000 + 0,2 · 30000 = 16000 -> 24000; Partner 37800 -> 97200.
+   * NG-Bedarf 2 · 50600 + 39000 + 90000 = 230200.
+   * Lauf 1 (mit UVG): Einkommen 24000 + 97200 + 39400 + 25900 = 186500, Luecke 43700.
+   *   KiZ: 0,45 · 39400 = 17730; 17730 + 25900 < 69000 -> Kind bleibt; 29700 − 17730 = 11970;
+   *   G = 101200 + 0,83 · 90000 = 175900 > E 121200 -> keine Minderung -> 12000.
+   * Lauf 2 (ohne UVG): Luecke 230200 − (24000 + 97200 + 25900) = 83100; KiZ 29700.
+   * Wohngeld ist eine Annahme der Recherche (kein Handrechenweg) und hier gemockt.
+   */
+  const haushaltQ2 = (): HaushaltEingabe => {
+    const basis = eingabeWire.mitglieder[0]!;
+    const einkommen = (brutto: string, netto: string) => ({
+      bruttoMonatlichCent: brutto,
+      nettoMonatlichCent: netto,
+      arten: { ...basis.einkommen.arten, erwerbstaetigkeitCent: brutto },
+    });
+    return HaushaltEingabeSchema.parse({
+      ...eingabeWire,
+      pruefungsStichtag: '2026-09-01',
+      mitglieder: [
+        { ...basis, einkommen: einkommen('400', '400'), vermoegenCent: '0' },
+        {
+          ...basis,
+          id: 'p2',
+          geburtsdatum: '1988-01-01',
+          istHauptantragsteller: false,
+          istPartnerDesHauptantragstellers: true,
+          einkommen: einkommen('1800', '1350'),
+          vermoegenCent: '0',
+        },
+        {
+          ...basis,
+          id: 'k1',
+          geburtsdatum: '2013-03-01',
+          istHauptantragsteller: false,
+          istKind: true,
+          erwerbsstatusPrimaer: 'schulisch' as const,
+          isEmployed: false,
+          einkommen: einkommen('0', '0'),
+          vermoegenCent: '0',
+          kindergeldWirdBezogen: true,
+        },
+      ],
+      wohnsituation: {
+        ...eingabeWire.wohnsituation,
+        kaltmieteCent: '900',
+        nebenkostenCent: '0',
+        heizkostenCent: '0',
+      },
+    });
+  };
+
+  /** Wohngeld gemockt: `mitUvg`, wenn der UVG beim Kind als Einkommen ankommt, sonst `ohneUvg` */
+  const mitWohngeld = (mitUvgCent: number, ohneUvgCent: number) => {
+    vi.spyOn(wohngeldModul, 'berechne').mockImplementation(({ haushalt }) => {
+      const kind = haushalt.mitglieder.find((m) => m.id === 'k1')!;
+      return {
+        berechnung: {
+          system: 'wohngeld',
+          berechnungsart: 'bedarfsdeckung',
+          voraussetzungenErfuellt: true,
+          betragCent: kind.einkommen.arten.sonstigeCent > 0 ? mitUvgCent : ohneUvgCent,
+          imGrenzbereich: false,
+          datenluecken: [],
+        },
+        begruendung: { erfuellteKriterien: [], nichtErfuellteKriterien: [] },
+      };
+    });
+    const eingabe = {
+      haushalt: haushaltQ2(),
+      interessierendeSysteme: ['unterhaltsvorschuss'] as SystemKey[],
+      systemSpecificAnswers: { unterhaltsvorschuss: { partnerWederEhegatteNochElternteil: true } },
+      referenzdaten: LEERER_REFERENZDATEN_PORT,
+      rechtsstandVersion: '2026-01',
+    };
+    const ergebnisse = pruefe(eingabe);
+    const ergebnis = (system: SystemKey) => ergebnisse.find((e) => e.system === system)!;
+    /** Die NG ist ein grobes Modul: im Report nur als Spanne, der Punktbetrag steht hier */
+    const ngCent = berechneAusgaben(eingabe).ausgaben.buergergeld!.berechnung.betragCent;
+    return Object.assign(ergebnis, { ngCent });
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('TV-Q2: Wahlrecht — KiZ-Weg mit UVG 394 + KiZ 120 + WG 300, NG-Weg 831 ohne UVG', () => {
+    // Paket 12000 + 30000 = 42000; Fehlbetrag 43700 − 42000 = 1700 <= 10000,
+    // Absetzbetraege 16000 + 37800 = 53800 >= 10000 -> § 6a Abs. 1a
+    const ergebnis = mitWohngeld(30000, 38000);
+    const uvg = ergebnis('unterhaltsvorschuss');
+    const kiz = ergebnis('kinderzuschlag');
+    const wg = ergebnis('wohngeld');
+    const ng = ergebnis('buergergeld');
+
+    expect(uvg.eligible).toBe('ja');
+    expect(uvg.geschaetzterBetragCent).toBe(39400);
+    expect(uvg.begruendung.erfuellteKriterien.join(' ')).toMatch(/Weg über den Kinderzuschlag/);
+    expect(kiz.eligible).toBe('ja');
+    expect(kiz.geschaetzterBetragCent).toBe(12000);
+    expect(kiz.begruendung.erfuellteKriterien.join(' ')).toMatch(/§ 6a Abs. 1a/);
+    expect(wg.eligible).toBe('ja');
+    expect(wg.geschaetzterBetragCent).toBe(30000);
+    // Die Alternative: NG aus dem Lauf ohne UVG, nicht die Luecke 43700 des ersten Laufs
+    expect(ng.eligible).toBe('ja');
+    expect(ergebnis.ngCent).toBe(83100);
+    expect(ng.begruendung.erfuellteKriterien.join(' ')).toMatch(
+      /stattdessen die Neue Grundsicherung/,
+    );
+    // Weg A = 39400 + 12000 + 30000 = 81400; Weg B − Weg A = 1700 = der Fehlbetrag
+  });
+
+  it('kein Abs. 1a (Fehlbetrag 117 Euro): NG ohne UVG, KiZ nachrangig — wie bisher', () => {
+    // Lauf 1: Paket 12000 + 20000 = 32000, Fehlbetrag 11700 > 10000 -> NG greift, UVG nein.
+    // Lauf 2: NG 83100, KiZ 29700 nachrangig, Wohngeld ausgeschlossen (§ 7 WoGG).
+    const ergebnis = mitWohngeld(20000, 38000);
+    expect(ergebnis('unterhaltsvorschuss').eligible).toBe('nein');
+    expect(ergebnis('kinderzuschlag').eligible).toBe('nachrangig');
+    expect(ergebnis('wohngeld').eligible).toBe('nachrangig');
+    expect(ergebnis('buergergeld').eligible).toBe('ja');
+    expect(ergebnis.ngCent).toBe(83100);
+  });
+
+  it('Lauf 2 oeffnet den KiZ-Weg nicht neu, auch wenn KiZ und Wohngeld ohne UVG reichten', () => {
+    // Lauf 1 wie oben verneint. Lauf 2: Paket 29700 + 54000 = 83700 >= 83100 — ohne die
+    // Sperre wuerde die NG verdraengt, obwohl es auf dem KiZ-Weg wieder UVG gaebe.
+    const ergebnis = mitWohngeld(20000, 54000);
+    expect(ergebnis('buergergeld').eligible).toBe('ja');
+    expect(ergebnis.ngCent).toBe(83100);
+    expect(ergebnis('kinderzuschlag').eligible).toBe('nachrangig');
+    expect(ergebnis('wohngeld').eligible).toBe('nachrangig');
+    expect(ergebnis('unterhaltsvorschuss').eligible).toBe('nein');
   });
 });
 

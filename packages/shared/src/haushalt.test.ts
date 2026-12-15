@@ -168,6 +168,26 @@ describe('harte Validierungsregeln (SPEC.md 8.1)', () => {
     }
   });
 
+  it('gezahlter Unterhalt: optional, Betrag in Cent, Empfaenger aus der Liste', () => {
+    const mit = (unterhaltGezahlt: unknown) =>
+      HaushaltEingabeSchema.safeParse(haushalt({ mitglieder: [person({ unterhaltGezahlt })] }));
+    const ok = mit({ betragMonatlichCent: '400', empfaenger: 'exPartner', festgelegt: true });
+    expect(ok.success && ok.data.mitglieder[0]?.unterhaltGezahlt).toEqual({
+      betragMonatlichCent: 40000,
+      empfaenger: 'exPartner',
+      festgelegt: true,
+    });
+    const ohneEmpfaenger = mit({ betragMonatlichCent: '400', empfaenger: '', festgelegt: false });
+    expect(ohneEmpfaenger.error?.issues[0]?.message).toBe(
+      'Bitte wähle aus, an wen du Unterhalt zahlst',
+    );
+    // Altes Wire-Format mit dem nie abgefragten Einzelbetrag bleibt gueltig
+    const alt = HaushaltEingabeSchema.parse(
+      haushalt({ mitglieder: [person({ unterhaltGezahltCent: '100' })] }),
+    );
+    expect(alt.mitglieder[0]?.unterhaltGezahlt).toBeUndefined();
+  });
+
   it('lehnt eine Wohnflaeche von 0 ab', () => {
     const kaputt = haushalt({
       wohnsituation: { ...haushalt().wohnsituation, wohnflaecheQm: 0 },

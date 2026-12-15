@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { Haushaltsmitglied } from '@eligibilitycheck/shared';
+import {
+  HaushaltEingabeSchema,
+  leiteHaushaltAb,
+  type Haushalt,
+  type Haushaltsmitglied,
+  type Unterhaltszahlung,
+} from '@eligibilitycheck/shared';
 import { ladeKonstanten } from '../constants/index.js';
+import { LEERER_REFERENZDATEN_PORT } from '../ports/referenzdaten.js';
 import {
   jahreseinkommenCent,
+  unterhaltsabzugJahrCent,
+  wohngeldModul,
   vermoegensgrenzeCent,
   berechneHoechstbetragCent,
   berechneNachAnlage3,
@@ -351,5 +360,117 @@ describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a E
 
   it('macht kleine Einkuenfte nicht negativ (§ 9a Satz 2 EStG)', () => {
     expect(jahreseinkommenCent(mitglied('ausbildung', 50), pauschbetrag)).toBe(0);
+  });
+});
+
+describe('§ 18 WoGG — gezahlter Unterhalt (offene-rechtsfragen-recherche-2026-12.md Q3a)', () => {
+  const zahler = (...zahlungen: Unterhaltszahlung[]) =>
+    ({ mitglieder: zahlungen.map((unterhaltGezahlt) => ({ unterhaltGezahlt })) }) as Haushalt;
+  const z = (
+    euroMonat: number,
+    empfaenger: Unterhaltszahlung['empfaenger'],
+    festgelegt: boolean,
+  ): Unterhaltszahlung => ({ betragMonatlichCent: euroMonat * 100, empfaenger, festgelegt });
+
+  it('Kind mit Jugendamtsurkunde, 400 Euro gezahlt: 4.800 Euro, ueber dem Deckel (Satz 2)', () => {
+    expect(euro(unterhaltsabzugJahrCent(zahler(z(400, 'kind', true)), k.wohngeld))).toBe(4_800);
+  });
+
+  it('dasselbe ohne Titel: gedeckelt auf 3.000 Euro (Satz 1 Nr. 4)', () => {
+    expect(euro(unterhaltsabzugJahrCent(zahler(z(400, 'kind', false)), k.wohngeld))).toBe(3_000);
+  });
+
+  it('frueherer Ehegatte ohne Titel, 600 Euro im Monat: Deckel 6.000 Euro (Nr. 3)', () => {
+    expect(euro(unterhaltsabzugJahrCent(zahler(z(600, 'exPartner', false)), k.wohngeld))).toBe(
+      6_000,
+    );
+  });
+
+  it('sonstige Person ohne Titel unter dem Deckel: die tatsaechliche Zahlung', () => {
+    // 200 Euro × 12 = 2.400 < 3.000
+    expect(euro(unterhaltsabzugJahrCent(zahler(z(200, 'andere', false)), k.wohngeld))).toBe(2_400);
+  });
+
+  it('je Zahler einzeln gedeckelt und summiert; ohne Zahlung 0', () => {
+    // 3.000 (Kind, gedeckelt) + 6.000 (Ex, gedeckelt) = 9.000
+    expect(
+      euro(
+        unterhaltsabzugJahrCent(
+          zahler(z(400, 'kind', false), z(700, 'exPartner', false)),
+          k.wohngeld,
+        ),
+      ),
+    ).toBe(9_000);
+    expect(unterhaltsabzugJahrCent({ mitglieder: [{}] } as Haushalt, k.wohngeld)).toBe(0);
+  });
+
+  it('die Deckel gelten 2027 unveraendert (BT-Drs. 21/9694 aendert § 18 nicht)', () => {
+    expect(ladeKonstanten('2027-01').wohngeld.unterhaltsabzugHoechstensJahrCent).toEqual(
+      k.wohngeld.unterhaltsabzugHoechstensJahrCent,
+    );
+  });
+
+  it('im Modul: Y sinkt um ein Zwoelftel des Abzugs (§ 13 Abs. 1 WoGG)', () => {
+    /*
+     * Allein, angestellt 2.000 brutto, Mietstufe IV, 600 Euro kalt.
+     * § 14: 24.000 − 1.230 = 22.770; § 16 30 %: 15.939 Euro im Jahr -> Y = 1.328,25.
+     * Mit Titel, 400 Euro: 15.939 − 4.800 = 11.139 -> Y = 928,25.
+     * Ohne Titel: 15.939 − 3.000 = 12.939 -> Y = 1.078,25.
+     */
+    const y = (unterhaltGezahlt?: { betragMonatlichCent: string; festgelegt: boolean }) =>
+      wohngeldModul.berechne({
+        haushalt: leiteHaushaltAb(
+          HaushaltEingabeSchema.parse({
+            pruefungsStichtag: '2026-03-15',
+            mitglieder: [
+              {
+                id: 'p1',
+                geburtsdatum: '1990-05-14',
+                istHauptantragsteller: true,
+                istPartnerDesHauptantragstellers: false,
+                istKind: false,
+                erwerbsstatusPrimaer: 'angestellt',
+                isEmployed: true,
+                isSelfEmployed: false,
+                isStudent: false,
+                isRetired: false,
+                isUnemployed: false,
+                hasDisability: false,
+                einkommen: {
+                  bruttoMonatlichCent: '2000',
+                  nettoMonatlichCent: '1400',
+                  arten: {
+                    erwerbstaetigkeitCent: '2000',
+                    renteCent: '0',
+                    kapitalertraegeCent: '0',
+                    sonstigeCent: '0',
+                  },
+                },
+                vermoegenCent: '0',
+                ...(unterhaltGezahlt
+                  ? { unterhaltGezahlt: { ...unterhaltGezahlt, empfaenger: 'kind' } }
+                  : {}),
+              },
+            ],
+            wohnsituation: {
+              plz: '24113',
+              wohnort: 'Kiel',
+              bundesland: 'SH',
+              wohnverhaeltnis: 'miete',
+              kaltmieteCent: '600',
+              nebenkostenCent: '0',
+              heizkostenCent: '0',
+              wohnflaecheQm: 50,
+            },
+          }),
+        ),
+        konstanten: k,
+        referenzdaten: LEERER_REFERENZDATEN_PORT,
+        systemSpecificAnswers: { wohngeld: { mietstufe: 4 } },
+      }).berechnung.anrechenbaresEinkommenCent;
+
+    expect(y()).toBe(132825);
+    expect(y({ betragMonatlichCent: '400', festgelegt: true })).toBe(92825);
+    expect(y({ betragMonatlichCent: '400', festgelegt: false })).toBe(107825);
   });
 });

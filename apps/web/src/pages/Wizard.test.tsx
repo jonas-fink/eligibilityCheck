@@ -450,6 +450,49 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     expect(screen.getByLabelText('Ersparnisse insgesamt')).toBeInTheDocument();
   });
 
+  it('fragt nach gezahltem Unterhalt; Empfaenger und Titel erst bei einem Betrag', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    const unterhalt = screen.getByLabelText('Gezahlter Unterhalt im Monat');
+    expect(unterhalt).toHaveValue('0');
+    expect(unterhalt).toHaveAccessibleDescription(/gesetzliche Pflicht/);
+    expect(screen.queryByLabelText('An wen geht der Unterhalt?')).toBeNull();
+    expect(screen.queryByLabelText(/Jugendamtsurkunde/)).toBeNull();
+
+    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '2000');
+    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '1400');
+    await nutzer.clear(unterhalt);
+    await nutzer.type(unterhalt, '400');
+    // Ohne Empfaenger kein Weiter: der Fehler steht an der Auswahl
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    const empfaenger = screen.getByLabelText('An wen geht der Unterhalt?');
+    expect(empfaenger).toHaveAttribute('aria-invalid', 'true');
+    await nutzer.selectOptions(empfaenger, 'kind');
+    await nutzer.click(screen.getByLabelText(/Jugendamtsurkunde/));
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
+    await waitFor(() => expect(screen.getByLabelText('Bundesland')).toHaveValue('SH'));
+    await nutzer.type(screen.getByLabelText('Kaltmiete im Monat'), '600');
+    await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '0');
+    await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '0');
+    await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '50');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.click(screen.getByLabelText('Wohngeld'));
+    await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
+
+    await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
+    const geparst = HaushaltEingabeSchema.parse(fuehrePruefungDurch.mock.calls[0]![0].haushalt);
+    expect(geparst.mitglieder[0]?.unterhaltGezahlt).toEqual({
+      betragMonatlichCent: 40000,
+      empfaenger: 'kind',
+      festgelegt: true,
+    });
+  });
+
   it('entfernt eine Person, aber nie dich selbst', async () => {
     const nutzer = userEvent.setup();
     zeige();

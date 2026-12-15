@@ -32,6 +32,9 @@
       "vermoegen": "Ersparnisse insgesamt",
       "unterhaltErhalten": "Unterhalt vom anderen Elternteil im Monat",
       "unterhaltErhaltenHinweis": "Was der andere Elternteil regelmäßig für dieses Kind zahlt. Kommt nichts oder nur unregelmäßig etwas, bleibt es bei 0.",
+      "unterhaltGezahlt": "Gezahlter Unterhalt im Monat",
+      "unterhaltGezahltHinweis": "Nur Unterhalt, zu dem eine gesetzliche Pflicht besteht, etwa für ein Kind, das nicht in diesem Haushalt lebt. Trag ein, was jeden Monat tatsächlich gezahlt wird, ohne Nachzahlungen für frühere Monate. Ist ein Betrag festgelegt, höchstens diesen. Sonst bleibt es bei 0.",
+      "unterhaltEmpfaenger": "An wen geht der Unterhalt?",
       "plz": "Postleitzahl",
       "wohnort": "Wohnort",
       "bundesland": "Bundesland",
@@ -43,6 +46,11 @@
       "euro": "Euro",
       "qm": "m²",
       "gemeinde": "In welcher Gemeinde wohnst du?"
+    },
+    "unterhaltEmpfaenger": {
+      "kind": "Kind, das nicht in diesem Haushalt lebt",
+      "exPartner": "Person aus einer früheren Ehe oder eingetragenen Lebenspartnerschaft, auch getrennt lebend",
+      "andere": "Andere Person, zum Beispiel aus einer früheren Beziehung ohne Ehe"
     },
     "wohnverhaeltnis": {
       "miete": "Zur Miete",
@@ -75,6 +83,7 @@
       "schwanger": "Ist schwanger, ab der 13. Woche",
       "kindAusserhalb": "Hat ein minderjähriges Kind, das nicht in diesem Haushalt lebt",
       "neuerPartner": "Ist nicht mit dir verheiratet und nicht der andere Elternteil deiner Kinder",
+      "unterhaltFestgelegt": "Der Betrag ist festgelegt durch Urteil, Jugendamtsurkunde oder notarielle Vereinbarung",
       "kindEinkommenHinweis": "Nur eigenes Einkommen des Kindes, etwa aus einer Ausbildung oder einem Minijob. Kindergeld gehört nicht hierher."
     },
     "selbststaendig": {

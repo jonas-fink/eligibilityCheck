@@ -1,3 +1,5 @@
+import type { Unterhaltsempfaenger } from '@eligibilitycheck/shared';
+
 /**
  * Form eines Konstanten-Sets. Jedes versionierte Set (2026-01.ts, 2026-07.ts …)
  * erfuellt diesen Typ — fehlt beim Fortschreiben ein Wert, ist das ein
@@ -320,6 +322,13 @@ export interface WohngeldKonstanten {
     readonly alleinerziehendCent: number;
     readonly kindeseinkommenHoechstensCent: number;
   };
+
+  /**
+   * § 18 Satz 1 WoGG — Abzug fuer gezahlten Unterhalt ohne Titel, hoechstens je Empfaenger
+   * und Jahr. Mit Titel, notarieller Vereinbarung oder Bescheid gilt der festgelegte
+   * Betrag statt des Deckels (Satz 2).
+   */
+  readonly unterhaltsabzugHoechstensJahrCent: Readonly<Record<Unterhaltsempfaenger, number>>;
 
   /** § 13 WoGV — Bewirtschaftungskosten beim Lastenzuschuss, je Quadratmeter und Jahr */
   readonly bewirtschaftungJeQmJahrCent: number;

@@ -249,6 +249,20 @@ export const set202701: Konstanten = {
       kindeseinkommenHoechstensCent: 120000,
     },
 
+    /**
+     * § 18 Satz 1 WoGG — gezahlter Unterhalt ohne Titel, je Empfaenger und Jahr: Nr. 2 und 4
+     * (Kind beim anderen Elternteil, sonstige Person) 3.000 Euro, Nr. 3 (frueherer oder
+     * dauernd getrennt lebender Ehe- oder Lebenspartner) 6.000 Euro.
+     * Unveraendert 2027: Das WoGG-Vereinfachungsgesetz (BT-Drs. 21/9694, Art. 1) aendert
+     * § 18 nicht (offene-rechtsfragen-recherche-2026-12.md Q3a; gegen die verkuendete
+     * Fassung pruefen).
+     */
+    unterhaltsabzugHoechstensJahrCent: {
+      kind: 300000,
+      exPartner: 600000,
+      andere: 300000,
+    },
+
     /** § 13 WoGV — Bewirtschaftungskosten beim Lastenzuschuss (wohngeld.md 4.7) */
     bewirtschaftungJeQmJahrCent: 3600,
   },

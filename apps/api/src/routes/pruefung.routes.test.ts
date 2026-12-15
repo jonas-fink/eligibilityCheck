@@ -112,8 +112,9 @@ describe('POST /api/v1/pruefung', () => {
     const antwort = await request(erstelleApp(env)).post('/api/v1/pruefung').send(ANFRAGE);
 
     expect(antwort.status).toBe(200);
-    // Die ganze Systemgruppe wird gerechnet (SPEC.md 5.1): Wohngeld und Neue Grundsicherung
-    expect(antwort.body.ergebnisse).toHaveLength(2);
+    // Die ganze Systemgruppe wird gerechnet (SPEC.md 5.1): Wohngeld, Neue Grundsicherung
+    // und Kinderzuschlag
+    expect(antwort.body.ergebnisse).toHaveLength(3);
     const wohngeld = antwort.body.ergebnisse[0];
     expect(wohngeld.system).toBe('wohngeld');
     expect(wohngeld.eligible).toBe('nicht_pruefbar');

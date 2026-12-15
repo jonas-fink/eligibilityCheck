@@ -32,9 +32,26 @@ export interface Begruendung {
   readonly nichtErfuellteKriterien: readonly string[];
 }
 
+/**
+ * § 6a Abs. 1a BKGG (erweiterter Zugang) — was der Orchestrator vom Kinderzuschlag
+ * braucht, um ihn trotz verbleibender Hilfebeduerftigkeit nicht zu verdraengen.
+ * Interne Groesse zwischen Modul und Orchestrator, kein Teil des API-Vertrags
+ * (`ModuleCalculation`); die Schwellen kommen aus dem Konstanten-Set des Moduls.
+ */
+export interface ErweiterterZugang {
+  /** Summe der Absetzbetraege nach § 11b Abs. 2 bis 3 SGB II aus Erwerb der Eltern */
+  readonly erwerbsAbsetzbetraegeCent: number;
+  /** Abs. 1a Nr. 1 — hoechstens so viel darf nach KiZ und Wohngeld fehlen */
+  readonly hoechstensFehlendCent: number;
+  /** Abs. 1a Nr. 2 — mindestens so hoch muessen die Absetzbetraege sein */
+  readonly mindestAbsetzbetragCent: number;
+}
+
 export interface Modulausgabe {
   readonly berechnung: ModuleCalculation;
   readonly begruendung: Begruendung;
+  /** nur Kinderzuschlag */
+  readonly erweiterterZugang?: ErweiterterZugang;
 }
 
 /**

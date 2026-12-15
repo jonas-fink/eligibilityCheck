@@ -53,6 +53,7 @@ export interface Konstanten {
 
   readonly wohngeld: WohngeldKonstanten;
   readonly buergergeld: BuergergeldKonstanten;
+  readonly kinderzuschlag: KinderzuschlagKonstanten;
 }
 
 export interface RegelbedarfKonstanten {
@@ -120,6 +121,14 @@ export interface BuergergeldKonstanten {
     readonly betragCent: number;
   }[];
 
+  /**
+   * § 11b Abs. 1 Satz 1 Nr. 3 SGB II i.V.m. § 6 Abs. 1 Nr. 1 GrusiGV — Pauschale fuer
+   * private Versicherungen bei Volljaehrigen ohne Erwerbseinkommen (bei Erwerbstaetigen
+   * im Grundfreibetrag enthalten). Derzeit nur vom Kinderzuschlag-Modul abgezogen;
+   * die NG-Rechnung zieht sie noch nicht ab (separat verfolgte Luecke).
+   */
+  readonly versicherungspauschaleCent: number;
+
   /** § 21 SGB II — Mehrbedarfe, als Anteil des Regelbedarfs */
   readonly mehrbedarf: {
     /** § 21 Abs. 2 — nach der 12. Schwangerschaftswoche */
@@ -136,6 +145,62 @@ export interface BuergergeldKonstanten {
       readonly pauschalAbKindern: number;
       readonly pauschalBisKindern: number;
     };
+  };
+}
+
+/**
+ * Wohnkostenanteil der Eltern, ein Wert je Kinderzahl 1 bis 10 (Index 0 = 1 Kind).
+ * Anteile, keine Betraege — Dezimalzahlen (docs/konventionen.md 4).
+ */
+export type ProKinderzahl = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+/** docs/module-specs/kinderzuschlag.md 4 — Kinderzuschlag (§ 6a BKGG) */
+export interface KinderzuschlagKonstanten {
+  /** § 6a Abs. 2 BKGG — Hoechstbetrag je Kind einschliesslich Sofortzuschlag (Satz 4) */
+  readonly hoechstbetragJeKindCent: number;
+  /** § 6a Abs. 1 Satz 1 BKGG — Kinder "unter 25 Jahren" */
+  readonly kindUnterJahre: number;
+  /** § 6a Abs. 1 Nr. 2 BKGG — Mindesteinkommen der Eltern, brutto */
+  readonly mindesteinkommenPaarCent: number;
+  readonly mindesteinkommenAlleinerziehendCent: number;
+  /** § 6a Abs. 3 Satz 3 BKGG — Minderung durch Einkommen des Kindes */
+  readonly minderungssatzKindeseinkommen: number;
+  /**
+   * § 6a Abs. 6 Satz 3 BKGG — Minderung durch Erwerbseinkuenfte der Eltern ueber dem
+   * Gesamtbedarf. Anderes Einkommen mindert in voller Hoehe (Satz 4) — das ist
+   * Gesetzeslogik, keine Konstante.
+   */
+  readonly minderungssatzErwerbseinkommen: number;
+  /** § 6a Abs. 3 Satz 5, Abs. 5 Satz 3 BKGG — Vermoegensfreibetrag */
+  readonly vermoegensfreibetragBerechtigteCent: number;
+  readonly vermoegensfreibetragJeWeiteresMitgliedCent: number;
+  /** § 6a Abs. 1a Nr. 1 BKGG — der Bedarfsgemeinschaft fehlen hoechstens ... */
+  readonly erweiterterZugangHoechstensFehlendCent: number;
+  /** § 6a Abs. 1a Nr. 2 BKGG — Absetzbetraege nach § 11b Abs. 2 bis 3 SGB II mindestens ... */
+  readonly erweiterterZugangMindestAbsetzbetragCent: number;
+  /** § 6a Abs. 5 Satz 4 BKGG i.V.m. 12. Existenzminimumbericht — Wohnanteil der Eltern */
+  readonly wohnanteilAlleinerziehend: ProKinderzahl;
+  readonly wohnanteilPaar: ProKinderzahl;
+  /**
+   * 12. Existenzminimumbericht (BT-Drs. 19/5400) Uebersicht 4, Werte 2020, Kosten der
+   * Unterkunft plus Heizkosten, Jahresbetraege. Aus ihnen ist die Tabelle oben
+   * abgeleitet; gebraucht nur fuer mehr als zehn Kinder, wo die DA-KiZ nicht tabelliert.
+   */
+  readonly wohnbedarf12EmbJahrCent: {
+    readonly alleinstehendCent: number;
+    readonly ehepaarCent: number;
+    readonly kindCent: number;
   };
 }
 

@@ -158,8 +158,9 @@ describe('Wizard bis zum Report', () => {
     expect(wohngeld).toHaveAccessibleDescription(/Zuschuss zur Miete/);
 
     // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
+    expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(6);
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(5);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {

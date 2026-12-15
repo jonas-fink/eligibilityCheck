@@ -9,7 +9,13 @@ export {
   type Unschaerfe,
 } from './constants/index.js';
 export { berechneSpanne, statusAusBerechnung, toResult } from './ergebnis.js';
-export type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from './modul.js';
+export type {
+  Begruendung,
+  Berechnungseingabe,
+  ErweiterterZugang,
+  Modulausgabe,
+  Regelmodul,
+} from './modul.js';
 export {
   istAnspruchsberechtigt,
   PRECEDENCE_RULES,
@@ -24,4 +30,5 @@ export {
   type ReferenzdatenPort,
 } from './ports/referenzdaten.js';
 export { buergergeldModul } from './rules/buergergeld.rules.js';
+export { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 export { wohngeldModul } from './rules/wohngeld.rules.js';

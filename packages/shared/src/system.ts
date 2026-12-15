@@ -27,6 +27,7 @@ export const SystemKeySchema = z.enum(SYSTEM_KEYS);
 export const BERECHNETE_SYSTEME = [
   'buergergeld',
   'wohngeld',
+  'kinderzuschlag',
 ] as const satisfies readonly SystemKey[];
 export type SystemKey = z.infer<typeof SystemKeySchema>;
 

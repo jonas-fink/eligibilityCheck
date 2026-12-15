@@ -6,6 +6,7 @@ import type {
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
 import type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import { euroText, leseBoolean, leseIdListe } from './gemeinsam.js';
 
 /**
  * Neue Grundsicherung (SGB II, vormals Buergergeld). Code-Key `buergergeld`.
@@ -102,6 +103,32 @@ export function mehrbedarfAlleinerziehendSatz(
   return Math.max(pauschal ? k.satzPauschal : 0, Math.min(k.satzJeKind * anzahl, k.hoechstsatz));
 }
 
+/**
+ * § 21 SGB II — laufende Mehrbedarfe einer Person (MVP: Alleinerziehung,
+ * Schwangerschaft). Auch der Gesamtbedarf der Eltern beim Kinderzuschlag nimmt sie
+ * (§ 6a Abs. 5 Satz 1 BKGG), deshalb hier und nicht in der NG-Rechnung.
+ *
+ * `alleinerziehendSatz` ist 0 fuer alle ausser der alleinerziehenden Person;
+ * wer alleinerziehend ist, entscheidet der Aufrufer.
+ */
+export function mehrbedarfCent(
+  regelbedarfDerPersonCent: number,
+  alleinerziehendSatz: number,
+  istWerdendeMutter: boolean,
+  konstanten: Konstanten,
+): number {
+  // § 21 Abs. 3 SGB II — Bezugsgroesse ist der Regelbedarf nach § 20 Abs. 2 (Stufe 1)
+  let mehrbedarf = alleinerziehendSatz * konstanten.regelbedarf.stufe1Cent;
+  // § 21 Abs. 2 SGB II — 17 % des massgebenden Regelbedarfs
+  if (istWerdendeMutter) {
+    mehrbedarf += konstanten.buergergeld.mehrbedarf.werdendeMutterSatz * regelbedarfDerPersonCent;
+  }
+  // § 21 Abs. 8 SGB II — die Mehrbedarfe nach Abs. 2 bis 5 hoechstens in Hoehe des
+  // Regelbedarfs. Warmwasser (Abs. 7) faellt nicht darunter; es ist hier ohnehin
+  // nicht abgebildet.
+  return Math.min(mehrbedarf, regelbedarfDerPersonCent);
+}
+
 // ---------------------------------------------------------------------------
 // § 11b SGB II — Erwerbstaetigenfreibetrag
 // ---------------------------------------------------------------------------
@@ -183,23 +210,19 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
   for (const mitglied of haushalt.mitglieder) {
     const regelbedarf = regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf);
 
-    let mehrbedarf = 0;
-    // § 21 Abs. 3 SGB II — Bezugsgroesse ist der Regelbedarf nach § 20 Abs. 2 (Stufe 1)
-    if (mitglied.istHauptantragsteller && haushalt.haushaltstyp === 'alleinerziehend') {
-      const satz = mehrbedarfAlleinerziehendSatz(
-        minderjaehrigeKinder.map(alter),
-        k.mehrbedarf.alleinerziehend,
-      );
-      mehrbedarf += satz * konstanten.regelbedarf.stufe1Cent;
-    }
-    // § 21 Abs. 2 SGB II — 17 % des massgebenden Regelbedarfs
-    if (werdendeMuetter.includes(mitglied.id)) {
-      mehrbedarf += k.mehrbedarf.werdendeMutterSatz * regelbedarf;
-    }
-    // § 21 Abs. 8 SGB II — die Mehrbedarfe nach Abs. 2 bis 5 hoechstens in Hoehe des
-    // Regelbedarfs. Warmwasser (Abs. 7) faellt nicht darunter; es ist hier ohnehin
-    // nicht abgebildet.
-    mehrbedarf = Math.min(mehrbedarf, regelbedarf);
+    const alleinerziehendSatz =
+      mitglied.istHauptantragsteller && haushalt.haushaltstyp === 'alleinerziehend'
+        ? mehrbedarfAlleinerziehendSatz(
+            minderjaehrigeKinder.map(alter),
+            k.mehrbedarf.alleinerziehend,
+          )
+        : 0;
+    const mehrbedarf = mehrbedarfCent(
+      regelbedarf,
+      alleinerziehendSatz,
+      werdendeMuetter.includes(mitglied.id),
+      konstanten,
+    );
 
     bedarf += regelbedarf + mehrbedarf;
     mehrbedarfGesamt += mehrbedarf;
@@ -381,20 +404,4 @@ function keinAnspruch(grund: string): Modulausgabe {
     },
     begruendung: { erfuellteKriterien: [], nichtErfuellteKriterien: [grund] },
   };
-}
-
-function euroText(cent: number): string {
-  return `${(cent / 100).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Euro`;
-}
-
-function leseBoolean(quelle: unknown, feld: string, standard = false): boolean {
-  if (typeof quelle !== 'object' || quelle === null) return standard;
-  const wert = (quelle as Record<string, unknown>)[feld];
-  return typeof wert === 'boolean' ? wert : standard;
-}
-
-function leseIdListe(quelle: unknown, feld: string): readonly string[] {
-  if (typeof quelle !== 'object' || quelle === null) return [];
-  const wert = (quelle as Record<string, unknown>)[feld];
-  return Array.isArray(wert) ? wert.filter((e): e is string => typeof e === 'string') : [];
 }

@@ -14,7 +14,8 @@ import type { Konstanten } from './typen.js';
  *
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
- * wohngeld.vermoegensgrenze. Ein Test sichert, dass
+ * wohngeld.vermoegensgrenze. Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
+ * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
  *
  * Jede Konstante traegt Quelle und Gueltigkeit hier im Set, nicht im Rechenweg
@@ -64,6 +65,21 @@ export const set202701: Konstanten = {
       was:
         'Einkommensteuerreformgesetz 2027 verkuendet? Ja: kindergeldMonatlichCent auf 26700 und ' +
         'arbeitnehmerPauschbetragJahrCent auf 143000 setzen. Nein: beide bleiben.',
+    },
+    {
+      pruefenAb: '2027-01-02', // § 6a Abs. 2 BKGG: der Betrag wird zu Jahresbeginn festgelegt
+      was:
+        'Hoechstbetrag Kinderzuschlag 2027 bei der Familienkasse/dem BMBFSFJ bestaetigen (DA-KiZ-Update, ' +
+        'Merkblatt KiZ 2027). 29700 ist nur die gesetzliche Untergrenze (§ 6a Abs. 2 Satz 3 und 4); nach der ' +
+        'EMB-Rechnung (16. EMB: (6.852 - 396) / 12 = 538 Euro) 297 Euro bei Kindergeld 267, aber 304 Euro ' +
+        'bei Kindergeld 259. Wert in kinderzuschlag.hoechstbetragJeKindCent uebernehmen.',
+    },
+    {
+      pruefenAb: '2026-12-19',
+      was:
+        'Haushaltsbegleitgesetz 2027 verkuendet: pruefen, dass es keinen BKGG-Artikel enthaelt (Streichung ' +
+        'des Sofortzuschlags im Ausschuss entfallen, BT-Drs. 21/9241). Enthaelt es doch einen: ' +
+        'kinderzuschlag.hoechstbetragJeKindCent um 2500 senken.',
     },
   ],
 
@@ -335,6 +351,9 @@ export const set202701: Konstanten = {
       { abAlterJahre: 50, betragCent: 2000000 },
     ],
 
+    /** § 6 Abs. 1 Nr. 1 GrusiGV (vormals Buergergeld-V), 30 Euro */
+    versicherungspauschaleCent: 3000,
+
     /** § 21 Abs. 2 und 3 SGB II, durch die Reform zum 01.07.2026 nicht geaendert */
     mehrbedarf: {
       werdendeMutterSatz: 0.17,
@@ -347,6 +366,45 @@ export const set202701: Konstanten = {
         pauschalAbKindern: 2,
         pauschalBisKindern: 3,
       },
+    },
+  },
+  // ---------------------------------------------------------------------------
+  // Kinderzuschlag (§ 6a BKGG) — docs/module-specs/kinderzuschlag-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  kinderzuschlag: {
+    /**
+     * § 6a Abs. 2 BKGG: 272 Euro (Satz 3, mindestens Vorjahreswert) + 25 Euro
+     * Sofortzuschlag (Satz 4). DA-KiZ C.2.1 Abs. 7 (Stand 20.02.2026): "Seit 01.01.2025
+     * 297". Nachgerechnet mit dem 15. EMB: (6.696 − 348) / 12 − 259 = 270 < 272.
+     */
+    hoechstbetragJeKindCent: 29700, // VORBEHALT Hoechstbetrag 2027 (siehe vorbehalte)
+    kindUnterJahre: 25, // § 6a Abs. 1 Satz 1 BKGG
+    mindesteinkommenPaarCent: 90000, // § 6a Abs. 1 Nr. 2 BKGG
+    mindesteinkommenAlleinerziehendCent: 60000, // § 6a Abs. 1 Nr. 2 BKGG
+    minderungssatzKindeseinkommen: 0.45, // § 6a Abs. 3 Satz 3 BKGG
+    minderungssatzErwerbseinkommen: 0.45, // § 6a Abs. 6 Satz 3 BKGG
+    /**
+     * § 6a Abs. 3 Satz 5 BKGG n.F. (Art. 10 13. SGB-II-AendG, ab 01.07.2026): 40.000 Euro
+     * fuer die berechtigte Person, 15.000 Euro je weiteres Mitglied der
+     * Bedarfsgemeinschaft. Bis 30.06.2026 dieselben Betraege ueber § 12 Abs. 4 SGB II
+     * a.F. (DA-KiZ C.3.2.2.1). NICHT die altersgestaffelten § 12-Freibetraege.
+     */
+    vermoegensfreibetragBerechtigteCent: 4000000,
+    vermoegensfreibetragJeWeiteresMitgliedCent: 1500000,
+    erweiterterZugangHoechstensFehlendCent: 10000, // § 6a Abs. 1a Nr. 1 BKGG
+    erweiterterZugangMindestAbsetzbetragCent: 10000, // § 6a Abs. 1a Nr. 2 BKGG
+    /**
+     * § 6a Abs. 5 Satz 4 BKGG verweist starr auf den 12. Existenzminimumbericht —
+     * die Tabelle aendert sich deshalb nicht mit neuen Berichten. DA-KiZ C.3.1.2
+     * Abs. 1; alle 20 Zellen aus BT-Drs. 19/5400 Uebersicht 4 nachgerechnet.
+     */
+    wohnanteilAlleinerziehend: [0.77, 0.63, 0.53, 0.46, 0.4, 0.36, 0.33, 0.3, 0.27, 0.25],
+    wohnanteilPaar: [0.83, 0.71, 0.62, 0.55, 0.5, 0.45, 0.41, 0.38, 0.35, 0.33],
+    /** 12. EMB Uebersicht 4 (2020): 3.552 + 660, 5.328 + 852, 1.068 + 180 Euro */
+    wohnbedarf12EmbJahrCent: {
+      alleinstehendCent: 421200,
+      ehepaarCent: 618000,
+      kindCent: 124800,
     },
   },
 };

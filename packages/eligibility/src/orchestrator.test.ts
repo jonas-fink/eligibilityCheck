@@ -403,6 +403,67 @@ describe('Vorrangregeln mit vorgegebenen Berechnungen (orchestrator.md 8)', () =
     expect(a.wohngeld!.berechnung.nachrangigGrund).toBe('ausschluss');
   });
 
+  describe('§ 6a Abs. 1a BKGG — erweiterter Zugang', () => {
+    /** KiZ 250 + Wohngeld 200 = Paket 450 Euro; die NG-Luecke steuert den Fehlbetrag */
+    const mitZugang = (lueckeCent: number, absetzbetraegeCent: number) =>
+      nach({
+        buergergeld: calc('buergergeld', 0, {
+          betragCent: lueckeCent,
+          bedarfslueckeCent: lueckeCent,
+        }),
+        kinderzuschlag: {
+          ...calc('kinderzuschlag', 250),
+          erweiterterZugang: {
+            erwerbsAbsetzbetraegeCent: absetzbetraegeCent,
+            hoechstensFehlendCent: 10000,
+            mindestAbsetzbetragCent: 10000,
+          },
+        },
+        wohngeld: calc('wohngeld', 200),
+      });
+
+    it('es fehlen genau 100 Euro und Absetzbetraege genau 100 Euro -> KiZ bleibt, NG bleibt', () => {
+      const a = mitZugang(55000, 10000);
+      expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(a.kinderzuschlag!.berechnung.betragCent).toBe(25000);
+      expect(a.kinderzuschlag!.begruendung.erfuellteKriterien.join(' ')).toMatch(/§ 6a Abs. 1a/);
+      // Die Luecke ist nicht gedeckt: Die Neue Grundsicherung wird nicht verdraengt
+      expect(a.buergergeld!.berechnung.nachrangigDurch).toBeUndefined();
+      // Wahlrecht: Wohngeld gehoert zum KiZ-Weg und faellt nicht unter § 7 WoGG
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(a.wohngeld!.berechnung.betragCent).toBe(20000);
+      expect(a.wohngeld!.begruendung.erfuellteKriterien.join(' ')).toMatch(/§ 7 WoGG/);
+    });
+
+    it('es fehlen 100,01 Euro -> KiZ nachrangig', () => {
+      const a = mitZugang(55001, 37800);
+      expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toEqual(['buergergeld']);
+      expect(a.wohngeld!.berechnung.nachrangigGrund).toBe('ausschluss');
+    });
+
+    it('Absetzbetraege aus Erwerb nur 99,99 Euro -> KiZ nachrangig', () => {
+      const a = mitZugang(55000, 9999);
+      expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toEqual(['buergergeld']);
+    });
+
+    it('ohne Angaben zum erweiterten Zugang -> KiZ nachrangig wie bisher', () => {
+      const a = nach({
+        buergergeld: calc('buergergeld', 500),
+        kinderzuschlag: calc('kinderzuschlag', 450),
+      });
+      expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toEqual(['buergergeld']);
+    });
+  });
+
+  it('KiZ ohne eigenen Anspruch wird nicht als nachrangig ausgewiesen', () => {
+    // Sonst stuende jeder Haushalt ohne Kinder mit "Kinderzuschlag: eine andere Leistung greift" da
+    const a = nach({
+      buergergeld: calc('buergergeld', 500),
+      kinderzuschlag: calc('kinderzuschlag', 0, { voraussetzungenErfuellt: false }),
+    });
+    expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toBeUndefined();
+  });
+
   it('NG mit Betrag 0 (Luecke geschlossen) -> keine Vermeidung, kein Ausschluss (Fall 14)', () => {
     const a = nach({
       buergergeld: calc('buergergeld', 0, { bedarfslueckeCent: -2000 }),
@@ -457,5 +518,93 @@ describe('Vorrangregeln mit vorgegebenen Berechnungen (orchestrator.md 8)', () =
         regel('b', 'wohngeld', 'kinderzuschlag'),
       ]),
     ).toThrow(/wohngeld/);
+  });
+});
+
+describe('Kinderzuschlag im Gesamtablauf', () => {
+  it('TV 1 der KiZ-Recherche: Luecke der NG 1.019 Euro, KiZ 594 Euro reicht nicht -> KiZ nachrangig', () => {
+    /*
+     * Paar, Kinder 4 und 9, 900 Euro warm, A 2.000/1.500 Erwerb. NG-Bedarf
+     * 90000 + 2*50600 + 35700 + 39000 = 265900; Einkommen 150000 - 37800 = 112200
+     * plus Kindergeld 2*25900 -> 164000; Luecke 101900 (Recherche TV 1, Einordnung).
+     * Ohne Wohngeld (keine Mietstufe) fehlen nach KiZ 101900 - 59400 = 42500 > 10000:
+     * kein erweiterter Zugang, der KiZ tritt hinter die NG zurueck.
+     */
+    const elternteil = eingabeWire.mitglieder[0];
+    const ohneEinkommen = {
+      bruttoMonatlichCent: '0',
+      nettoMonatlichCent: '0',
+      arten: {
+        erwerbstaetigkeitCent: '0',
+        renteCent: '0',
+        kapitalertraegeCent: '0',
+        sonstigeCent: '0',
+      },
+    };
+    const kind = (id: string, geburtsdatum: string) => ({
+      ...elternteil,
+      id,
+      geburtsdatum,
+      istHauptantragsteller: false,
+      istKind: true,
+      erwerbsstatusPrimaer: 'schulisch' as const,
+      isEmployed: false,
+      einkommen: ohneEinkommen,
+      vermoegenCent: '0',
+      kindergeldWirdBezogen: true,
+    });
+    const ergebnisse = pruefe({
+      haushalt: HaushaltEingabeSchema.parse({
+        ...eingabeWire,
+        pruefungsStichtag: '2026-09-01',
+        mitglieder: [
+          {
+            ...elternteil,
+            einkommen: {
+              bruttoMonatlichCent: '2000',
+              nettoMonatlichCent: '1500',
+              arten: { ...ohneEinkommen.arten, erwerbstaetigkeitCent: '2000' },
+            },
+            vermoegenCent: '0',
+          },
+          {
+            ...elternteil,
+            id: 'p2',
+            istHauptantragsteller: false,
+            istPartnerDesHauptantragstellers: true,
+            erwerbsstatusPrimaer: 'hausarbeitOderPflege' as const,
+            isEmployed: false,
+            einkommen: ohneEinkommen,
+            vermoegenCent: '0',
+          },
+          kind('k1', '2022-03-01'),
+          kind('k2', '2017-03-01'),
+        ],
+        wohnsituation: {
+          ...eingabeWire.wohnsituation,
+          kaltmieteCent: '900',
+          nebenkostenCent: '0',
+          heizkostenCent: '0',
+        },
+      }),
+      interessierendeSysteme: ['kinderzuschlag'],
+      referenzdaten: LEERER_REFERENZDATEN_PORT,
+      rechtsstandVersion: '2026-01',
+    });
+    const kiz = ergebnisse.find((e) => e.system === 'kinderzuschlag')!;
+    const ng = ergebnisse.find((e) => e.system === 'buergergeld')!;
+    expect(kiz.eligible).toBe('nachrangig');
+    expect(kiz.ausgeschlossenDurch).toEqual(['buergergeld']);
+    expect(ng.eligible).toBe('ja');
+  });
+
+  it('Haushalt ohne Kinder: Kinderzuschlag "nein", nicht "nachrangig"', () => {
+    const kiz = pruefe({
+      haushalt: eingabeHaushalt,
+      interessierendeSysteme: ['kinderzuschlag'],
+      referenzdaten: LEERER_REFERENZDATEN_PORT,
+      rechtsstandVersion: '2026-01',
+    }).find((e) => e.system === 'kinderzuschlag')!;
+    expect(kiz.eligible).toBe('nein');
   });
 });

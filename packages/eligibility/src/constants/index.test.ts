@@ -43,6 +43,8 @@ describe('Konstanten-Sets', () => {
     expect(neu.regelbedarf).toEqual(alt.regelbedarf);
     expect(neu.regelaltersgrenze).toEqual(alt.regelaltersgrenze);
     expect(neu.buergergeld).toEqual(alt.buergergeld);
+    // § 6a BKGG 2027 unveraendert; Hoechstbetrag 297 Euro nur als Untergrenze (Vorbehalt)
+    expect(neu.kinderzuschlag).toEqual(alt.kinderzuschlag);
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
     expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
   });

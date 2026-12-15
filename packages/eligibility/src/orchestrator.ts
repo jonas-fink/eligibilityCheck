@@ -12,6 +12,7 @@ import { berechneSpanne, toResult } from './ergebnis.js';
 import type { Modulausgabe, Regelmodul } from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
+import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 import { wohngeldModul } from './rules/wohngeld.rules.js';
 
 /**
@@ -22,10 +23,10 @@ import { wohngeldModul } from './rules/wohngeld.rules.js';
  * `toResult` aufgerufen: Ein Rule-Modul darf die Vorrangfelder nie selbst
  * setzen (SPEC.md 6.3.1).
  *
- * Stand Modul 3: Die Anrechnungsregeln (orchestrator.md 6) fehlen noch — es gibt
+ * Stand Modul 4: Die Anrechnungsregeln (orchestrator.md 6) fehlen noch — es gibt
  * kein Modul, das als Einkommen eines anderen zaehlt (Unterhaltsvorschuss).
  */
-const MODULE: readonly Regelmodul[] = [wohngeldModul, buergergeldModul];
+const MODULE: readonly Regelmodul[] = [wohngeldModul, buergergeldModul, kinderzuschlagModul];
 
 export interface PruefungsEingabe {
   readonly haushalt: HaushaltEingabe;
@@ -90,8 +91,17 @@ export type Ausgaben = Partial<Record<SystemKey, Modulausgabe>>;
  * Beduerftigkeit gerade vermeidet.
  */
 export function loeseVorrangAuf(ausgaben: Ausgaben): void {
-  wendeVermeidungspruefungAn(ausgaben);
-  wendePrecedenceRulesAn(ausgaben);
+  const wahlrecht = wendeVermeidungspruefungAn(ausgaben);
+  // § 6a Abs. 1a BKGG: Wer den Weg ueber den Kinderzuschlag waehlt, bezieht keine
+  // Neue Grundsicherung — dann schliesst § 7 WoGG das Wohngeld auch nicht aus.
+  wendePrecedenceRulesAn(
+    ausgaben,
+    wahlrecht
+      ? PRECEDENCE_RULES.filter(
+          (r) => !(r.wennBerechtigt === 'buergergeld' && r.dannNachrangig === 'wohngeld'),
+        )
+      : PRECEDENCE_RULES,
+  );
   markiereUnklarenVorrang(ausgaben);
 }
 
@@ -142,18 +152,22 @@ export function alsNachrangig(
  * Hilfebeduerftigkeit vermeiden. Ein Szenarienvergleich ueber drei Systeme,
  * deshalb ein benannter Schritt und keine Zeile in der Regeltabelle.
  */
-export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): void {
+/**
+ * Gibt `true` zurueck, wenn § 6a Abs. 1a greift: Die Familie hat dann die Wahl
+ * zwischen Kinderzuschlag mit Wohngeld und der Neuen Grundsicherung.
+ */
+export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): boolean {
   const ng = ausgaben.buergergeld;
   const kiz = ausgaben.kinderzuschlag;
   const wg = ausgaben.wohngeld;
 
   // Ohne Neue Grundsicherung gibt es nichts zu vermeiden; ebenso ohne KiZ und Wohngeld
-  if (!ng || ng.berechnung.berechnungsart !== 'bedarfsdeckung') return;
-  if (!kiz && !wg) return;
+  if (!ng || ng.berechnung.berechnungsart !== 'bedarfsdeckung') return false;
+  if (!kiz && !wg) return false;
   // NG greift ohnehin nicht (auch: Luecke bereits geschlossen, orchestrator.md 4.1 v3)
-  if (!istAnspruchsberechtigt(ng.berechnung)) return;
+  if (!istAnspruchsberechtigt(ng.berechnung)) return false;
   // Grundlage zu unsicher fuer eine Verdraengung (orchestrator.md 4.3)
-  if (ng.berechnung.imGrenzbereich) return;
+  if (ng.berechnung.imGrenzbereich) return false;
 
   // Die zu schliessende Luecke ist der ungedeckte Bedarf, NICHT der Gesamtbedarf (Befund A1)
   const zuSchliessendeLueckeCent = ng.berechnung.bedarfslueckeCent ?? 0;
@@ -180,7 +194,34 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): void {
       'vermeidung',
       `${verdraengende.map((s) => ANZEIGENAME[s]).join(' und ')} ${verdraengende.length > 1 ? 'decken' : 'deckt'} deinen Bedarf ab. Deshalb brauchst du keine Neue Grundsicherung.`,
     );
-  } else if (kiz) {
+  } else if (kiz && kizBerechtigt) {
+    // Nur ein KiZ mit eigenem Anspruch kann zuruecktreten. Ohne die Bedingung stuende
+    // jeder KiZ ohne Kinder oder unter dem Mindesteinkommen als "nachrangig" im Report.
+    if (greiftErweiterterZugang(kiz, zuSchliessendeLueckeCent - vermeidungspaketCent)) {
+      ausgaben.kinderzuschlag = {
+        ...kiz,
+        begruendung: {
+          ...kiz.begruendung,
+          erfuellteKriterien: [
+            ...kiz.begruendung.erfuellteKriterien,
+            'Kinderzuschlag und Wohngeld decken euren Bedarf fast. Weil höchstens 100 Euro fehlen und ihr aus Arbeit verdient, könnt ihr trotzdem Kinderzuschlag bekommen (§ 6a Abs. 1a BKGG) — oder stattdessen die Neue Grundsicherung beantragen.',
+          ],
+        },
+      };
+      if (wg && wgBerechtigt) {
+        ausgaben.wohngeld = {
+          ...wg,
+          begruendung: {
+            ...wg.begruendung,
+            erfuellteKriterien: [
+              ...wg.begruendung.erfuellteKriterien,
+              'Wohngeld bekommst du zusammen mit dem Kinderzuschlag. Wählst du stattdessen die Neue Grundsicherung, entfällt es (§ 7 WoGG).',
+            ],
+          },
+        };
+      }
+      return true;
+    }
     // Luecke bleibt offen: NG greift, KiZ tritt zurueck
     ausgaben.kinderzuschlag = alsNachrangig(
       kiz,
@@ -189,6 +230,23 @@ export function wendeVermeidungspruefungAn(ausgaben: Ausgaben): void {
       'Kinderzuschlag und Wohngeld reichen nicht, um deinen Bedarf zu decken. Deshalb greift die Neue Grundsicherung.',
     );
   }
+  return false;
+}
+
+/**
+ * § 6a Abs. 1a BKGG — erweiterter Zugang: Kinderzuschlag trotz verbleibender
+ * Hilfebeduerftigkeit, wenn (1) nach Einkommen, KiZ und Wohngeld hoechstens 100 Euro
+ * fehlen und (2) die Absetzbetraege aus Erwerb nach § 11b Abs. 2 bis 3 SGB II mindestens
+ * 100 Euro betragen. Nr. 3 (kein Mitglied bezieht oder beantragt SGB-II-/SGB-XII-
+ * Leistungen) gilt fuer eine Vorabpruefung als erfuellt — die Familie waehlt erst noch.
+ */
+export function greiftErweiterterZugang(kiz: Modulausgabe, fehlbetragCent: number): boolean {
+  const zugang = kiz.erweiterterZugang;
+  return (
+    !!zugang &&
+    fehlbetragCent <= zugang.hoechstensFehlendCent &&
+    zugang.erwerbsAbsetzbetraegeCent >= zugang.mindestAbsetzbetragCent
+  );
 }
 
 const ANZEIGENAME: Partial<Record<SystemKey, string>> = {

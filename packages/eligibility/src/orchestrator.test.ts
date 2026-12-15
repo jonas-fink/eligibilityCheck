@@ -477,6 +477,101 @@ describe('Vorrangregeln mit vorgegebenen Berechnungen (orchestrator.md 8)', () =
     expect(a.kinderzuschlag!.berechnung.nachrangigDurch).toBeUndefined();
   });
 
+  describe('Grundsicherung (SGB XII) und Wohngeld — § 7 Abs. 1 Nr. 5, Abs. 2 Nr. 2 WoGG', () => {
+    const text = (a?: Modulausgabe) => a!.begruendung.erfuellteKriterien.join(' ');
+    const mitWeiteren = { weitereMitgliederOhneAusschluss: true };
+
+    it('Empfaenger und Partner sind der ganze Haushalt -> Wohngeld ausgeschlossen', () => {
+      const a = nach({
+        grundsicherung: calc('grundsicherung', 313),
+        wohngeld: calc('wohngeld', 200),
+      });
+      expect(a.wohngeld!.berechnung).toMatchObject({
+        nachrangigDurch: ['grundsicherung'],
+        nachrangigGrund: 'ausschluss',
+      });
+    });
+
+    it('weitere Mitglieder -> keine Absage, aber auch kein sicherer Betrag', () => {
+      const a = nach({
+        grundsicherung: { ...calc('grundsicherung', 659), ...mitWeiteren },
+        wohngeld: calc('wohngeld', 442),
+      });
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(a.wohngeld!.berechnung).toMatchObject({
+        voraussetzungenErfuellt: false,
+        imGrenzbereich: true,
+        betragCent: 44200,
+      });
+      expect(text(a.wohngeld)).toMatch(/für den ganzen Haushalt gerechnet/);
+    });
+
+    it('weitere Mitglieder: unsicheres Wohngeld verdraengt die NG der Eltern nicht', () => {
+      const a = nach({
+        grundsicherung: { ...calc('grundsicherung', 659), ...mitWeiteren },
+        buergergeld: calc('buergergeld', 300),
+        wohngeld: calc('wohngeld', 442),
+      });
+      expect(a.buergergeld!.berechnung).toMatchObject({ betragCent: 30000 });
+      expect(a.buergergeld!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(text(a.buergergeld)).toMatch(/nicht zusammen/);
+      expect(a.wohngeld!.berechnung.imGrenzbereich).toBe(true);
+    });
+
+    it('weitere Mitglieder: reicht das Wohngeld nicht, greift die NG und schliesst es aus', () => {
+      const a = nach({
+        grundsicherung: { ...calc('grundsicherung', 659), ...mitWeiteren },
+        buergergeld: calc('buergergeld', 800),
+        wohngeld: calc('wohngeld', 442),
+      });
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toEqual(['buergergeld']);
+    });
+
+    it('gemischtes Paar: ausgeschlossenes Wohngeld verdraengt die NG des Partners nicht', () => {
+      // 416 + 60 = 476 > Wohngeld 300. Ohne die Reihenfolge fiele beides weg: erst die NG durch
+      // das Wohngeld, dann das Wohngeld durch die Grundsicherung
+      const a = nach({
+        grundsicherung: calc('grundsicherung', 416),
+        buergergeld: calc('buergergeld', 60),
+        wohngeld: calc('wohngeld', 300),
+      });
+      expect(a.buergergeld!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(a.buergergeld!.berechnung.betragCent).toBe(6000);
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toContain('buergergeld');
+    });
+
+    it('Wohngeld hoeher als die Grundsicherung -> Wahl, beide bleiben (§ 8 Abs. 2 WoGG)', () => {
+      const a = nach({
+        grundsicherung: calc('grundsicherung', 83),
+        wohngeld: calc('wohngeld', 258),
+      });
+      expect(a.wohngeld!.berechnung).toMatchObject({ betragCent: 25800, imGrenzbereich: false });
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toBeUndefined();
+      expect(a.grundsicherung!.berechnung.betragCent).toBe(8300);
+      expect(text(a.wohngeld)).toMatch(/wählen/);
+      expect(text(a.grundsicherung)).toMatch(/Wohngeld wählen/);
+    });
+
+    it('Gleichstand -> keine Wahl, Wohngeld ausgeschlossen', () => {
+      const a = nach({
+        grundsicherung: calc('grundsicherung', 200),
+        wohngeld: calc('wohngeld', 200),
+      });
+      expect(a.wohngeld!.berechnung.nachrangigDurch).toEqual(['grundsicherung']);
+    });
+
+    it('Grundsicherung nur im Grenzbereich -> kein Ausschluss, vorrangUnklar', () => {
+      const a = nach({
+        grundsicherung: calc('grundsicherung', 0, { imGrenzbereich: true }),
+        wohngeld: calc('wohngeld', 200),
+      });
+      expect(a.wohngeld!.berechnung).toMatchObject({
+        betragCent: 20000,
+        vorrangUnklar: ['grundsicherung'],
+      });
+    });
+  });
+
   it('NG mit Betrag 0 (Luecke geschlossen) -> keine Vermeidung, kein Ausschluss (Fall 14)', () => {
     const a = nach({
       buergergeld: calc('buergergeld', 0, { bedarfslueckeCent: -2000 }),
@@ -635,10 +730,11 @@ describe('Anrechnungsregeln (orchestrator.md 6)', () => {
     beschreibung: 'Test',
   });
 
-  it('der Graph der Regeln ist azyklisch: UVG speist NG, KiZ und Wohngeld, haengt an keiner', () => {
+  it('der Graph der Regeln ist azyklisch: UVG speist NG, Grundsicherung, KiZ und Wohngeld, haengt an keiner', () => {
     expect(() => validiereAnrechnungsRules(ANRECHNUNGS_RULES)).not.toThrow();
     expect(ANRECHNUNGS_RULES.map((r) => `${r.quelle}->${r.ziel}`).sort()).toEqual([
       'unterhaltsvorschuss->buergergeld',
+      'unterhaltsvorschuss->grundsicherung',
       'unterhaltsvorschuss->kinderzuschlag',
       'unterhaltsvorschuss->wohngeld',
     ]);

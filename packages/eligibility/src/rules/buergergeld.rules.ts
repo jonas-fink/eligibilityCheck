@@ -1,12 +1,23 @@
-import { alterAmStichtag, type Haushalt, type Haushaltsmitglied } from '@eligibilitycheck/shared';
+import {
+  alterAmStichtag,
+  type Erwerbsfaehigkeit,
+  type Haushalt,
+  type Haushaltsmitglied,
+} from '@eligibilitycheck/shared';
 import type {
   BuergergeldKonstanten,
   Konstanten,
   RegelaltersgrenzeKonstanten,
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
-import type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
-import { euroText, leseBoolean, leseIdListe } from './gemeinsam.js';
+import type {
+  Begruendung,
+  Berechnungseingabe,
+  Modulausgabe,
+  Regelmodul,
+  Sgb12ImHaushalt,
+} from '../modul.js';
+import { euroText, fuerPerson, leseBoolean, leseIdListe } from './gemeinsam.js';
 
 /**
  * Neue Grundsicherung (SGB II, vormals Buergergeld). Code-Key `buergergeld`.
@@ -21,26 +32,76 @@ import { euroText, leseBoolean, leseIdListe } from './gemeinsam.js';
 export const DATENLUECKE_SELBSTSTAENDIG =
   'Bei selbstständigem Einkommen rechnet das Amt mit Durchschnittswerten über mehrere Monate und zieht Betriebsausgaben ab. Das können wir hier noch nicht abbilden.';
 
+export const DATENLUECKE_ERWERBSFAEHIGKEIT =
+  'Ob es die Neue Grundsicherung gibt, hängt davon ab, ob auf absehbare Zeit mindestens 3 Stunden Arbeit am Tag möglich sind. Das müssen das Jobcenter und die Rentenversicherung klären. Stell den Antrag beim Jobcenter trotzdem.';
+
 // ---------------------------------------------------------------------------
-// Alter und Regelaltersgrenze
+// Alter, Regelaltersgrenze und Erwerbsfaehigkeit
 // ---------------------------------------------------------------------------
 
 /**
- * § 7a SGB II — Leistungen bis zum Ablauf des Monats, in dem die Altersgrenze
- * erreicht wird. Die Grenze haengt am Geburtsjahr (§ 235 Abs. 2 SGB VI), deshalb
- * kein Fixwert 67 (grundsicherung.md 5).
+ * Wie viele Kalendermonate liegen noch bis zu dem Monat, in dem die Regelaltersgrenze
+ * erreicht wird? 0 = in diesem Monat, negativ = in einem frueheren. Die Grenze haengt am
+ * Geburtsjahr (§ 7a SGB II, § 41 Abs. 2 SGB XII), deshalb kein Fixwert 67.
+ *
+ * § 187 Abs. 2 Satz 2, § 188 Abs. 2 BGB: Der Tag der Geburt zaehlt mit, das Lebensjahr endet
+ * am Vortag. Wer am Ersten eines Monats geboren ist, vollendet es also schon im Vormonat.
+ * Nur dieser Monat verschiebt sich; die Staffel richtet sich weiter nach dem Geburtsjahr
+ * selbst, auch bei Geburt am 1. Januar. Dass die BGB-Regel auch fuer § 7a SGB II gilt
+ * (§ 26 Abs. 1 SGB X), ist Auslegung (grundsicherung-recherche-2026-12.md F1 a).
  */
+export function monateBisRegelaltersgrenze(
+  geburtsdatum: string,
+  stichtag: string,
+  k: RegelaltersgrenzeKonstanten,
+): number {
+  const [gJahr = 0, gMonat = 0, gTag = 0] = geburtsdatum.split('-').map(Number);
+  const [sJahr = 0, sMonat = 0] = stichtag.split('-').map(Number);
+  const monate = k.staffel.find((s) => gJahr <= s.bisGeburtsjahr)?.monate ?? k.regelMonate;
+  const grenzMonat = gJahr * 12 + gMonat + monate - (gTag === 1 ? 1 : 0);
+  return grenzMonat - (sJahr * 12 + sMonat);
+}
+
+/** § 7a SGB II — Leistungen bis zum Ablauf des Monats, in dem die Grenze erreicht wird */
 export function liegtUnterRegelaltersgrenze(
   geburtsdatum: string,
   stichtag: string,
   k: RegelaltersgrenzeKonstanten,
 ): boolean {
-  const [gJahr = 0, gMonat = 0] = geburtsdatum.split('-').map(Number);
-  const [sJahr = 0, sMonat = 0] = stichtag.split('-').map(Number);
-  const monate = k.staffel.find((s) => gJahr <= s.bisGeburtsjahr)?.monate ?? k.regelMonate;
-  // Monatsindex, in dem die Grenze erreicht wird; dieser Monat zaehlt noch mit
-  const grenzMonat = gJahr * 12 + (gMonat - 1) + monate;
-  return sJahr * 12 + (sMonat - 1) <= grenzMonat;
+  return monateBisRegelaltersgrenze(geburtsdatum, stichtag, k) >= 0;
+}
+
+/**
+ * Je Person gefragt. Ohne Antwort "ja" (§ 8 Abs. 1 SGB II ist als Ausnahme formuliert). Das
+ * alte Wire-Format kannte nur eine Antwort fuer den ganzen Haushalt; ein "nein" dort sagt
+ * nichts ueber die Dauer, deshalb "ungeklaert".
+ */
+export function erwerbsfaehigkeitVon(
+  mitglied: Haushaltsmitglied,
+  ngAntworten: unknown,
+): Erwerbsfaehigkeit {
+  if (mitglied.erwerbsfaehigkeit) return mitglied.erwerbsfaehigkeit;
+  return leseBoolean(ngAntworten, 'kannMindestens3StundenTaeglichArbeiten', true)
+    ? 'ja'
+    : 'neinUngeklaert';
+}
+
+/**
+ * § 7 Abs. 1 Satz 1 Nr. 1 und 2, § 8 SGB II — erwerbsfaehig und im erwerbsfaehigen Alter.
+ * § 7 Abs. 4: Wer eine Rente wegen Alters bezieht, ist ausgeschlossen, auch vor der Grenze.
+ */
+export function istErwerbsfaehigNachSgb2(
+  mitglied: Haushaltsmitglied,
+  stichtag: string,
+  ngAntworten: unknown,
+  konstanten: Konstanten,
+): boolean {
+  return (
+    alterAmStichtag(mitglied.geburtsdatum, stichtag) >= konstanten.buergergeld.mindestalterJahre &&
+    liegtUnterRegelaltersgrenze(mitglied.geburtsdatum, stichtag, konstanten.regelaltersgrenze) &&
+    erwerbsfaehigkeitVon(mitglied, ngAntworten) === 'ja' &&
+    mitglied.rente?.art !== 'altersrente'
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -92,15 +153,25 @@ export function mehrbedarfAlleinerziehendSatz(
   k: BuergergeldKonstanten['mehrbedarf']['alleinerziehend'],
 ): number {
   const anzahl = alterDerMinderjaehrigenKinder.length;
-  if (anzahl === 0) return 0;
+  return Math.max(
+    erfuelltPauschaleAlleinerziehend(alterDerMinderjaehrigenKinder, k) ? k.satzPauschal : 0,
+    Math.min(k.satzJeKind * anzahl, k.hoechstsatz),
+  );
+}
+
+/** § 21 Abs. 3 Nr. 1 SGB II, gleichlautend § 30 Abs. 3 Nr. 1 SGB XII */
+export function erfuelltPauschaleAlleinerziehend(
+  alterDerMinderjaehrigenKinder: readonly number[],
+  k: BuergergeldKonstanten['mehrbedarf']['alleinerziehend'],
+): boolean {
   const unterKleinkindgrenze = alterDerMinderjaehrigenKinder.filter(
     (a) => a < k.kleinkindUnterJahre,
   ).length;
   const unterKindgrenze = alterDerMinderjaehrigenKinder.filter((a) => a < k.kindUnterJahre).length;
-  const pauschal =
+  return (
     unterKleinkindgrenze >= 1 ||
-    (unterKindgrenze >= k.pauschalAbKindern && unterKindgrenze <= k.pauschalBisKindern);
-  return Math.max(pauschal ? k.satzPauschal : 0, Math.min(k.satzJeKind * anzahl, k.hoechstsatz));
+    (unterKindgrenze >= k.pauschalAbKindern && unterKindgrenze <= k.pauschalBisKindern)
+  );
 }
 
 /**
@@ -199,7 +270,27 @@ interface Rechnung {
   readonly kindergeldAngerechnetCent: number;
 }
 
-function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten): Rechnung {
+interface PersonNachSgb2 {
+  readonly mehrbedarfCent: number;
+  /** Regelbedarf, Mehrbedarf und Kopfteil der Unterkunft */
+  readonly bedarfCent: number;
+  /** nach § 11b, aber vor Versicherungspauschale und gezahltem Unterhalt; ohne Kindergeld */
+  readonly rohesEinkommenCent: number;
+  readonly pauschaleCent: number;
+  /** anrechenbar, ohne Kindergeld */
+  readonly eigenesEinkommenCent: number;
+}
+
+/**
+ * Bedarf und eigenes Einkommen EINER Person nach dem SGB II. Auch die Grundsicherung (SGB XII)
+ * braucht das, wenn der Partner erwerbsfaehig ist (Vergleichsberechnung, Recherche F6).
+ */
+export function rechnePersonNachSgb2(
+  mitglied: Haushaltsmitglied,
+  haushalt: Haushalt,
+  antworten: unknown,
+  konstanten: Konstanten,
+): PersonNachSgb2 {
   const k = konstanten.buergergeld;
   const alter = (m: Haushaltsmitglied) =>
     alterAmStichtag(m.geburtsdatum, haushalt.pruefungsStichtag);
@@ -208,11 +299,78 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
   );
   const hatMinderjaehrigesKind =
     minderjaehrigeKinder.length > 0 || leseBoolean(antworten, 'hatMinderjaehrigesKindImHaushalt');
-  const werdendeMuetter = leseIdListe(antworten, 'werdendeMutterIds');
 
-  // Kopfteilprinzip: die Unterkunftskosten je Person — nur fuer den Restbedarf
-  // des Kindes beim Kindergeld gebraucht. In voller Hoehe angesetzt, ohne
-  // Angemessenheitsgrenze (SPEC.md v0.13, grundsicherung.md 5).
+  const regelbedarf = regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf);
+  const alleinerziehendSatz =
+    mitglied.istHauptantragsteller && haushalt.haushaltstyp === 'alleinerziehend'
+      ? mehrbedarfAlleinerziehendSatz(minderjaehrigeKinder.map(alter), k.mehrbedarf.alleinerziehend)
+      : 0;
+  const mehrbedarf = mehrbedarfCent(
+    regelbedarf,
+    alleinerziehendSatz,
+    leseIdListe(antworten, 'werdendeMutterIds').includes(mitglied.id),
+    konstanten,
+  );
+
+  // § 11b SGB II — Netto abzueglich des am Brutto bemessenen Freibetrags
+  // (buergergeld.md 3, Schritt 2). Rente und Sonstiges stecken im Netto und
+  // werden nicht begünstigt.
+  const freibetrag = erwerbstaetigenfreibetragCent(
+    mitglied.einkommen.arten.erwerbstaetigkeitCent,
+    hatMinderjaehrigesKind,
+    k.erwerbstaetigenfreibetrag,
+  );
+  // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro Versicherungspauschale fuer Volljaehrige ohne
+  // Erwerbseinkommen (bei Erwerb steckt sie im Grundfreibetrag). Nur vom eigenen
+  // Einkommen absetzbar, deshalb nicht unter 0.
+  const pauschale =
+    alter(mitglied) >= k.volljaehrigAbJahre && mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
+      ? k.versicherungspauschaleCent
+      : 0;
+  // § 11b Abs. 1 Satz 1 Nr. 7 SGB II — titulierter oder notariell vereinbarter
+  // Unterhalt, den die Person tatsaechlich zahlt, hoechstens der festgelegte Betrag
+  // (den kappt schon der Wizard-Hinweis). Ohne Titel kein Abzug (FW Rz. 11.162 f.).
+  // Nur vom eigenen Einkommen, deshalb wie die Pauschale nicht unter 0.
+  const unterhaltsabzug = unterhaltsabzugNr7Cent(mitglied);
+  const rohesEinkommen =
+    Math.max(0, mitglied.einkommen.nettoMonatlichCent - freibetrag) +
+    (mitglied.unterhaltErhaltenCent ?? 0);
+
+  return {
+    mehrbedarfCent: mehrbedarf,
+    // Kopfteilprinzip. In voller Hoehe angesetzt, ohne Angemessenheitsgrenze
+    // (SPEC.md v0.13, grundsicherung.md 5).
+    bedarfCent: regelbedarf + mehrbedarf + haushalt.warmmieteCent / haushalt.anzahlPersonen,
+    rohesEinkommenCent: rohesEinkommen,
+    pauschaleCent: pauschale,
+    eigenesEinkommenCent: Math.max(0, rohesEinkommen - pauschale - unterhaltsabzug),
+  };
+}
+
+/**
+ * Fall B (grundsicherung-recherche-2026-12.md F6): Bezieht der Partner eine Altersrente, ist er
+ * vom SGB II ausgeschlossen (§ 7 Abs. 4). Ueber der Altersgrenze gilt eine Rente als Altersrente:
+ * Die Rente wegen Erwerbsminderung endet dort (§ 43 Abs. 2 SGB VI).
+ */
+function istAltersrentner(
+  mitglied: Haushaltsmitglied,
+  stichtag: string,
+  k: RegelaltersgrenzeKonstanten,
+): boolean {
+  if (mitglied.rente?.art === 'altersrente') return true;
+  return (
+    mitglied.einkommen.arten.renteCent > 0 &&
+    mitglied.rente?.art !== 'andere' &&
+    !liegtUnterRegelaltersgrenze(mitglied.geburtsdatum, stichtag, k)
+  );
+}
+
+function rechne(
+  haushalt: Haushalt,
+  antworten: unknown,
+  konstanten: Konstanten,
+  sgb12EmpfaengerIds: readonly string[],
+): Rechnung {
   const kduJePerson = haushalt.warmmieteCent / haushalt.anzahlPersonen;
 
   let bedarf = haushalt.warmmieteCent;
@@ -222,51 +380,54 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
   let kindergeldUeberschuss = 0;
   // Was von der 30-Euro-Pauschale der kindergeldberechtigten Person ungenutzt bleibt
   let restPauschaleBerechtigte = 0;
+  // Fall B: Einkommen minus Bedarf des Altersrentners, kann negativ sein
+  let altersrentner: { istBerechtigte: boolean; saldoCent: number } | undefined;
 
   for (const mitglied of haushalt.mitglieder) {
-    const regelbedarf = regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf);
+    /*
+     * Fall A (grundsicherung-recherche-2026-12.md F6, BSG B 14 AS 89/20 R Rn. 22): Wer
+     * tatsaechlich Grundsicherung nach dem SGB XII bekommt, bleibt mit Bedarf UND Einkommen
+     * draussen — sonst wuerde sein Bedarf doppelt bezahlt. Das Kindergeld fuer ein
+     * erwachsenes Kind mit SGB-XII-Leistung ist Einkommen der kindergeldberechtigten Person
+     * (BSG B 8 SO 20/09 R Rn. 14).
+     */
+    if (sgb12EmpfaengerIds.includes(mitglied.id)) {
+      bedarf -= kduJePerson;
+      if (mitglied.istKind && mitglied.kindergeldWirdBezogen === true) {
+        kindergeldUeberschuss += konstanten.kindergeldMonatlichCent;
+      }
+      continue;
+    }
 
-    const alleinerziehendSatz =
-      mitglied.istHauptantragsteller && haushalt.haushaltstyp === 'alleinerziehend'
-        ? mehrbedarfAlleinerziehendSatz(
-            minderjaehrigeKinder.map(alter),
-            k.mehrbedarf.alleinerziehend,
-          )
-        : 0;
-    const mehrbedarf = mehrbedarfCent(
-      regelbedarf,
-      alleinerziehendSatz,
-      werdendeMuetter.includes(mitglied.id),
-      konstanten,
-    );
-
-    // § 11b SGB II — Netto abzueglich des am Brutto bemessenen Freibetrags
-    // (buergergeld.md 3, Schritt 2). Rente und Sonstiges stecken im Netto und
-    // werden nicht begünstigt.
-    const freibetrag = erwerbstaetigenfreibetragCent(
-      mitglied.einkommen.arten.erwerbstaetigkeitCent,
-      hatMinderjaehrigesKind,
-      k.erwerbstaetigenfreibetrag,
-    );
-    // § 6 Abs. 1 Nr. 1 GrusiGV — 30 Euro Versicherungspauschale fuer Volljaehrige ohne
-    // Erwerbseinkommen (bei Erwerb steckt sie im Grundfreibetrag). Nur vom eigenen
-    // Einkommen absetzbar, deshalb nicht unter 0.
-    const pauschale =
-      alter(mitglied) >= k.volljaehrigAbJahre &&
-      mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
-        ? k.versicherungspauschaleCent
-        : 0;
-    // § 11b Abs. 1 Satz 1 Nr. 7 SGB II — titulierter oder notariell vereinbarter
-    // Unterhalt, den die Person tatsaechlich zahlt, hoechstens der festgelegte Betrag
-    // (den kappt schon der Wizard-Hinweis). Ohne Titel kein Abzug (FW Rz. 11.162 f.).
-    // Nur vom eigenen Einkommen, deshalb wie die Pauschale nicht unter 0.
-    const unterhaltsabzug = unterhaltsabzugNr7Cent(mitglied);
-    const rohesEinkommen =
-      Math.max(0, mitglied.einkommen.nettoMonatlichCent - freibetrag) +
-      (mitglied.unterhaltErhaltenCent ?? 0);
-    const eigenesEinkommen = Math.max(0, rohesEinkommen - pauschale - unterhaltsabzug);
+    const person = rechnePersonNachSgb2(mitglied, haushalt, antworten, konstanten);
+    const { bedarfCent: bedarfDerPerson, eigenesEinkommenCent: eigenesEinkommen } = person;
     if (mitglied.istHauptantragsteller) {
-      restPauschaleBerechtigte = Math.max(0, pauschale - rohesEinkommen);
+      restPauschaleBerechtigte = Math.max(0, person.pauschaleCent - person.rohesEinkommenCent);
+    }
+
+    /*
+     * Fall B (BSG B 4 AS 2/26 R Rn. 17): Altersrentner ohne SGB-XII-Leistung. Nur der
+     * Ueberschuss ueber seinen eigenen SGB-II-Bedarf zaehlt; ein eigener Fehlbetrag wird hier
+     * nicht bezahlt. Merkzeichen G erhoeht seinen Bedarf um 17 % (FW § 9, 3.3 Abs. 4 —
+     * Verwaltung; vom BSG offengelassen).
+     * Alle uebrigen (Fall C, z. B. dauerhaft erwerbsgemindert ohne SGB-XII-Anspruch) rechnen
+     * unten normal mit (§ 19 Abs. 1 Satz 2 SGB II, BSG B 4 AS 46/17 R).
+     */
+    if (
+      !mitglied.istKind &&
+      istAltersrentner(mitglied, haushalt.pruefungsStichtag, konstanten.regelaltersgrenze)
+    ) {
+      const merkzeichenG =
+        mitglied.hatMerkzeichenG === true
+          ? konstanten.grundsicherung.merkzeichenGSatz *
+            regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf)
+          : 0;
+      bedarf -= kduJePerson;
+      altersrentner = {
+        istBerechtigte: mitglied.istHauptantragsteller,
+        saldoCent: eigenesEinkommen - bedarfDerPerson - merkzeichenG,
+      };
+      continue;
     }
 
     /*
@@ -280,7 +441,6 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
      * "mindestens ein minderjaehriges Kind haben") zaehlt das Kind weiter mit.
      * UVG steckt hier schon im Einkommen des Kindes (Orchestrator, orchestrator.md 6).
      */
-    const bedarfDerPerson = regelbedarf + mehrbedarf + kduJePerson;
     if (mitglied.istKind && eigenesEinkommen >= bedarfDerPerson) {
       bedarf -= kduJePerson;
       if (mitglied.kindergeldWirdBezogen === true) {
@@ -289,8 +449,8 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
       continue;
     }
 
-    bedarf += regelbedarf + mehrbedarf;
-    mehrbedarfGesamt += mehrbedarf;
+    bedarf += bedarfDerPerson - kduJePerson;
+    mehrbedarfGesamt += person.mehrbedarfCent;
     einkommen += eigenesEinkommen;
 
     // § 11 Abs. 1 Satz 5 SGB II — Kindergeld ist Einkommen des Kindes, soweit es
@@ -309,8 +469,18 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
    * nicht, welcher Elternteil das Kindergeld bezieht. Fuer die Summe der BG ist das
    * gleich; nur die 30-Euro-Pauschale haengt daran: Hatte sie kein eigenes Einkommen,
    * mindert die Pauschale den Ueberschuss (§ 6 Abs. 1 Nr. 1 GrusiGV).
+   * Bekommt sie Grundsicherung nach dem SGB XII (Fall A), zaehlt der Ueberschuss dort.
    */
-  einkommen += Math.max(0, kindergeldUeberschuss - restPauschaleBerechtigte);
+  const kindergeldDerBerechtigten = haushalt.mitglieder.some(
+    (m) => m.istHauptantragsteller && sgb12EmpfaengerIds.includes(m.id),
+  )
+    ? 0
+    : Math.max(0, kindergeldUeberschuss - restPauschaleBerechtigte);
+  if (altersrentner?.istBerechtigte) {
+    einkommen += Math.max(0, altersrentner.saldoCent + kindergeldDerBerechtigten);
+  } else {
+    einkommen += kindergeldDerBerechtigten + Math.max(0, altersrentner?.saldoCent ?? 0);
+  }
 
   /*
    * Hier und nur hier wird auf volle Cent gerundet: Prozentsaetze auf Regelbedarf
@@ -357,39 +527,60 @@ export const buergergeldModul: Regelmodul = {
     const k = konstanten.buergergeld;
     const antworten = eingabe.systemSpecificAnswers['buergergeld'];
     const stichtag = haushalt.pruefungsStichtag;
+    const sgb12EmpfaengerIds = eingabe.sgb12ImHaushalt?.empfaengerIds ?? [];
 
     // § 7 Abs. 1 Nr. 1 und 2, § 8 SGB II — mindestens eine erwachsene Person der
     // Bedarfsgemeinschaft ist erwerbsfaehig und im erwerbsfaehigen Alter.
-    // Ohne Antwort gilt der Regelfall: erwerbsfaehig (§ 8 Abs. 1 als Ausnahme formuliert).
-    const kannArbeiten = leseBoolean(antworten, 'kannMindestens3StundenTaeglichArbeiten', true);
-    const imErwerbsalter = haushalt.mitglieder
-      .filter((m) => m.istHauptantragsteller || m.istPartnerDesHauptantragstellers)
-      .some(
-        (m) =>
-          alterAmStichtag(m.geburtsdatum, stichtag) >= k.mindestalterJahre &&
-          liegtUnterRegelaltersgrenze(m.geburtsdatum, stichtag, konstanten.regelaltersgrenze),
+    const erwachsene = haushalt.mitglieder.filter(
+      (m) => m.istHauptantragsteller || m.istPartnerDesHauptantragstellers,
+    );
+    const hatErwerbsfaehige = erwachsene.some((m) =>
+      istErwerbsfaehigNachSgb2(m, stichtag, antworten, konstanten),
+    );
+    const imErwerbsalter = erwachsene.filter(
+      (m) =>
+        alterAmStichtag(m.geburtsdatum, stichtag) >= k.mindestalterJahre &&
+        liegtUnterRegelaltersgrenze(m.geburtsdatum, stichtag, konstanten.regelaltersgrenze),
+    );
+    const ohneAltersrente = imErwerbsalter.filter((m) => m.rente?.art !== 'altersrente');
+    // Nur die Antwort aus dem neuen Feld: Das alte "nein" des Haushalts blieb immer eine Absage
+    const erwerbsfaehigkeitUngeklaert =
+      !hatErwerbsfaehige && ohneAltersrente.some((m) => m.erwerbsfaehigkeit === 'neinUngeklaert');
+    if (!hatErwerbsfaehige && imErwerbsalter.length > 0 && ohneAltersrente.length === 0) {
+      return keinAnspruch(
+        'Wer schon eine Altersrente bezieht, bekommt keine Neue Grundsicherung (§ 7 Abs. 4 SGB II). Reicht die Rente nicht, kann das Sozialamt bis zur Regelaltersgrenze Hilfe zum Lebensunterhalt zahlen. Frag dort nach.',
       );
-    if (!kannArbeiten) {
+    }
+    if (!hatErwerbsfaehige && imErwerbsalter.length > 0 && !erwerbsfaehigkeitUngeklaert) {
       return keinAnspruch(
         'Die Neue Grundsicherung setzt voraus, dass du mindestens 3 Stunden täglich arbeiten kannst (§ 8 SGB II). Bei voller Erwerbsminderung kommt die Grundsicherung im Alter und bei Erwerbsminderung in Frage.',
       );
     }
-    if (!imErwerbsalter) {
+    if (imErwerbsalter.length === 0) {
       return keinAnspruch(
         `Die Neue Grundsicherung gibt es ab ${k.mindestalterJahre} Jahren bis zur Regelaltersgrenze (§ 7a SGB II). Danach kommt die Grundsicherung im Alter in Frage.`,
       );
     }
 
     // § 12 SGB II — "uebersteigt": genau auf dem Freibetrag noch kein Ausschluss
-    const freibetragCent = vermoegensfreibetragCent(haushalt, k);
-    if (haushalt.vermoegenGesamtCent > freibetragCent) {
+    // Ein erwachsenes Kind mit SGB-XII-Leistung gehoert nicht zur Bedarfsgemeinschaft
+    const bgMitglieder = haushalt.mitglieder.filter(
+      (m) => !(m.istKind && sgb12EmpfaengerIds.includes(m.id)),
+    );
+    const freibetragCent = vermoegensfreibetragCent({ ...haushalt, mitglieder: bgMitglieder }, k);
+    const vermoegenCent = bgMitglieder.reduce((summe, m) => summe + m.vermoegenCent, 0);
+    if (vermoegenCent > freibetragCent) {
       return keinAnspruch(
         `Die Ersparnisse im Haushalt liegen über dem Freibetrag von ${euroText(freibetragCent)} (§ 12 SGB II).`,
       );
     }
 
     // buergergeld.md 6 — lieber ehrlich unvollstaendig als still falsch
-    if (haushalt.mitglieder.some((m) => m.isSelfEmployed)) {
+    const datenluecken = [
+      ...(erwerbsfaehigkeitUngeklaert ? [DATENLUECKE_ERWERBSFAEHIGKEIT] : []),
+      ...(haushalt.mitglieder.some((m) => m.isSelfEmployed) ? [DATENLUECKE_SELBSTSTAENDIG] : []),
+    ];
+    if (datenluecken.length > 0) {
       return {
         berechnung: {
           system: 'buergergeld',
@@ -397,13 +588,13 @@ export const buergergeldModul: Regelmodul = {
           voraussetzungenErfuellt: false,
           betragCent: 0,
           imGrenzbereich: false,
-          datenluecken: [DATENLUECKE_SELBSTSTAENDIG],
+          datenluecken,
         },
         begruendung: { erfuellteKriterien: [], nichtErfuellteKriterien: [] },
       };
     }
 
-    const r = rechne(haushalt, antworten, konstanten);
+    const r = rechne(haushalt, antworten, konstanten, sgb12EmpfaengerIds);
 
     // buergergeld.md 3, Schritt 5
     const bedarfslueckeCent = r.bedarfCent - r.anrechenbaresEinkommenCent;
@@ -426,14 +617,19 @@ export const buergergeldModul: Regelmodul = {
         imGrenzbereich,
         datenluecken: [],
       },
-      begruendung: begruende(betragCent, r),
+      begruendung: begruende(betragCent, r, haushalt, eingabe.sgb12ImHaushalt),
     };
   },
 };
 
 // ---------------------------------------------------------------------------
 
-function begruende(betragCent: number, r: Rechnung): Begruendung {
+function begruende(
+  betragCent: number,
+  r: Rechnung,
+  haushalt: Haushalt,
+  sgb12?: Sgb12ImHaushalt,
+): Begruendung {
   const erfuellt: string[] = [];
   const nichtErfuellt: string[] = [];
   if (betragCent > 0) {
@@ -450,6 +646,16 @@ function begruende(betragCent: number, r: Rechnung): Begruendung {
   } else {
     nichtErfuellt.push(
       `Dein anrechenbares Einkommen von ${euroText(r.anrechenbaresEinkommenCent)} deckt den Bedarf von ${euroText(r.bedarfCent)} im Monat`,
+    );
+  }
+  for (const empfaenger of haushalt.mitglieder.filter((m) => sgb12?.empfaengerIds.includes(m.id))) {
+    (betragCent > 0 ? erfuellt : nichtErfuellt).push(
+      `${fuerPerson(empfaenger)} gibt es stattdessen Grundsicherung im Alter und bei Erwerbsminderung. Bedarf und Einkommen dieser Person sind hier nicht enthalten.`,
+    );
+  }
+  if (sgb12?.unsicher) {
+    (betragCent > 0 ? erfuellt : nichtErfuellt).push(
+      'Ob jemand in eurem Haushalt Grundsicherung im Alter oder bei Erwerbsminderung bekommt, steht noch nicht fest. Davon hängt auch dieses Ergebnis ab.',
     );
   }
   return { erfuellteKriterien: erfuellt, nichtErfuellteKriterien: nichtErfuellt };

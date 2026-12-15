@@ -7,28 +7,37 @@ export function Auswahl({
   onChange,
   optionen,
   fehler,
+  hinweis,
 }: {
   label: string;
   wert: string;
   onChange: (wert: string) => void;
   optionen: readonly { wert: string; text: string }[];
   fehler?: string | undefined;
+  hinweis?: string;
 }) {
   const id = useId();
   const fehlerId = `${id}-fehler`;
+  const hinweisId = `${id}-hinweis`;
+  const beschreibung = [hinweis && hinweisId, fehler && fehlerId].filter(Boolean).join(' ');
 
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>
+      {hinweis && (
+        <span id={hinweisId} className="feld-hinweis">
+          {hinweis}
+        </span>
+      )}
       <div className="feld" data-fehler={fehler ? 'true' : undefined}>
         <select
           id={id}
           value={wert}
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={fehler ? true : undefined}
-          {...(fehler ? { 'aria-describedby': fehlerId } : {})}
+          {...(beschreibung ? { 'aria-describedby': beschreibung } : {})}
           className="w-full bg-transparent outline-none"
         >
           <option value="">–</option>

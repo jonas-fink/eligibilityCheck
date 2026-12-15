@@ -36,6 +36,52 @@ describe('baueHaushalt', () => {
   });
 });
 
+describe('Fragen zur Grundsicherung (SGB XII) je Person', () => {
+  const mitglieder = (...personen: WizardEingaben['personen']) =>
+    baueHaushalt({ personen, wohnflaeche: '' } as WizardEingaben, '2026-12-14').mitglieder;
+
+  it('schickt die Erwerbsfaehigkeit je erwachsener Person, auch bei erwachsenen Kindern', () => {
+    const [ich, partner, gross, klein] = mitglieder(
+      { ...neuePerson('ich', 'p1'), erwerbsfaehigkeit: 'neinUngeklaert' },
+      neuePerson('partner', 'p2'),
+      {
+        ...neuePerson('kind', 'k1'),
+        geburtsdatum: '2001-05-10',
+        erwerbsfaehigkeit: 'neinDauerhaft',
+        merkzeichenG: true,
+      },
+      { ...neuePerson('kind', 'k2'), geburtsdatum: '2015-05-10' },
+    );
+    expect(ich?.erwerbsfaehigkeit).toBe('neinUngeklaert');
+    expect(partner?.erwerbsfaehigkeit).toBe('ja');
+    expect(gross).toMatchObject({ erwerbsfaehigkeit: 'neinDauerhaft', hatMerkzeichenG: true });
+    expect(klein).not.toHaveProperty('erwerbsfaehigkeit');
+    // Wer die Frage nicht sieht, schickt auch keine Antwort
+    expect(ich).not.toHaveProperty('hatMerkzeichenG');
+  });
+
+  it('schickt die Rentenangaben nur bei "In Rente", nicht bei der Waisenrente eines Kindes', () => {
+    const rente = {
+      erwerbsstatusPrimaer: 'rente',
+      rentenart: 'altersrente',
+      grundrentenzeiten33: 'unbekannt',
+      zusatzrente: '160,50',
+    };
+    const [ich, partner, kind] = mitglieder(
+      { ...neuePerson('ich', 'p1'), ...rente },
+      { ...neuePerson('partner', 'p2'), ...rente, erwerbsstatusPrimaer: 'angestellt' },
+      { ...neuePerson('kind', 'k1'), ...rente, geburtsdatum: '2015-05-10' },
+    );
+    expect(ich?.rente).toEqual({
+      art: 'altersrente',
+      grundrentenzeiten33: 'unbekannt',
+      zusatzrenteCent: '160,50',
+    });
+    expect(partner).not.toHaveProperty('rente');
+    expect(kind).not.toHaveProperty('rente');
+  });
+});
+
 describe('gezahlter Unterhalt (Recherche Q3)', () => {
   const mitglieder = (...personen: WizardEingaben['personen']) =>
     baueHaushalt({ personen, wohnflaeche: '' } as WizardEingaben, '2026-12-14').mitglieder;
@@ -102,19 +148,8 @@ describe('baueSystemAnswers', () => {
 
   it('nimmt ohne Angaben den Regelfall an', () => {
     expect(antworten(ich, kind)).toEqual({
-      kannMindestens3StundenTaeglichArbeiten: true,
       werdendeMutterIds: [],
       hatMinderjaehrigesKindImHaushalt: false,
-    });
-  });
-
-  it('ist erwerbsfaehig, solange eine erwachsene Person 3 Stunden arbeiten kann', () => {
-    const krank = { ...ich, unter3Stunden: true };
-    expect(antworten(krank, partner)).toMatchObject({
-      kannMindestens3StundenTaeglichArbeiten: true,
-    });
-    expect(antworten(krank, { ...partner, unter3Stunden: true })).toMatchObject({
-      kannMindestens3StundenTaeglichArbeiten: false,
     });
   });
 

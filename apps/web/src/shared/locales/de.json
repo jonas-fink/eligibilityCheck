@@ -35,6 +35,13 @@
       "unterhaltGezahlt": "Gezahlter Unterhalt im Monat",
       "unterhaltGezahltHinweis": "Nur Unterhalt, zu dem eine gesetzliche Pflicht besteht, etwa für ein Kind, das nicht in diesem Haushalt lebt. Trag ein, was jeden Monat tatsächlich gezahlt wird, ohne Nachzahlungen für frühere Monate. Ist ein Betrag festgelegt, höchstens diesen. Sonst bleibt es bei 0.",
       "unterhaltEmpfaenger": "An wen geht der Unterhalt?",
+      "erwerbsfaehigkeit": "Sind mindestens 3 Stunden Arbeit am Tag möglich?",
+      "erwerbsfaehigkeitHinweis": "Es geht nur um die Gesundheit. Auch wer gerade keine Arbeit hat oder Kinder betreut, wählt „Ja“.",
+      "rentenart": "Welche Rente ist es?",
+      "grundrentenzeiten33": "Mindestens 33 Jahre Grundrentenzeiten?",
+      "grundrentenzeiten33Hinweis": "Das sind vor allem Jahre mit Arbeit, Kindererziehung oder Pflege. Die Zahl steht im Rentenbescheid. Dann bleibt bei der Grundsicherung mehr von der Rente übrig.",
+      "zusatzrente": "Davon Betriebsrente, Riester oder private Rente",
+      "zusatzrenteHinweis": "Brutto im Monat. Der Betrag muss im Bruttoeinkommen oben schon enthalten sein. Gibt es so etwas nicht, bleibt es bei 0.",
       "plz": "Postleitzahl",
       "wohnort": "Wohnort",
       "bundesland": "Bundesland",
@@ -51,6 +58,21 @@
       "kind": "Kind, das nicht in diesem Haushalt lebt",
       "exPartner": "Person aus einer früheren Ehe oder eingetragenen Lebenspartnerschaft, auch getrennt lebend",
       "andere": "Andere Person, zum Beispiel aus einer früheren Beziehung ohne Ehe"
+    },
+    "erwerbsfaehigkeit": {
+      "ja": "Ja",
+      "neinDauerhaft": "Nein, dauerhaft nicht (amtlich festgestellt)",
+      "neinUngeklaert": "Nein, vorübergehend oder noch nicht geklärt"
+    },
+    "rentenart": {
+      "altersrente": "Altersrente",
+      "erwerbsminderung": "Rente wegen Erwerbsminderung",
+      "andere": "Andere, zum Beispiel Witwen- oder Waisenrente"
+    },
+    "grundrentenzeiten33": {
+      "ja": "Ja",
+      "nein": "Nein",
+      "unbekannt": "Weiß ich nicht"
     },
     "wohnverhaeltnis": {
       "miete": "Zur Miete",
@@ -79,7 +101,7 @@
       "kindHinzufuegen": "Kind hinzufügen",
       "entfernen": "{{wer}} entfernen",
       "kindergeld": "Für dieses Kind wird Kindergeld gezahlt",
-      "unter3Stunden": "Kann wegen Krankheit oder Behinderung auf absehbare Zeit weniger als 3 Stunden am Tag arbeiten",
+      "merkzeichenG": "Hat das Merkzeichen G oder aG im Schwerbehindertenausweis oder im Bescheid",
       "schwanger": "Ist schwanger, ab der 13. Woche",
       "kindAusserhalb": "Hat ein minderjähriges Kind, das nicht in diesem Haushalt lebt",
       "neuerPartner": "Ist nicht mit dir verheiratet und nicht der andere Elternteil deiner Kinder",

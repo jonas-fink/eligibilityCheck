@@ -55,6 +55,7 @@ export interface Konstanten {
 
   readonly wohngeld: WohngeldKonstanten;
   readonly buergergeld: BuergergeldKonstanten;
+  readonly grundsicherung: GrundsicherungKonstanten;
   readonly kinderzuschlag: KinderzuschlagKonstanten;
   readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
 }
@@ -149,6 +150,39 @@ export interface BuergergeldKonstanten {
       readonly pauschalBisKindern: number;
     };
   };
+}
+
+/**
+ * docs/module-specs/grundsicherung-recherche-2026-12.md — Grundsicherung im Alter und bei
+ * Erwerbsminderung (SGB XII, 4. Kapitel). Regelbedarf, Altersstaffel und die Saetze fuer
+ * Alleinerziehende und Schwangere stehen schon in `regelbedarf`, `regelaltersgrenze` und
+ * `buergergeld.mehrbedarf`. Deckel sind Anteile der Regelbedarfsstufe 1, keine Betraege:
+ * Sie aendern sich mit ihr.
+ */
+export interface GrundsicherungKonstanten {
+  /** SPEC.md 6.5.2 — grobes Modul, Spanne statt Punktwert */
+  readonly unschaerfe: Unschaerfe;
+  /** § 30 Abs. 1 SGB XII — Anteil der eigenen Regelbedarfsstufe */
+  readonly merkzeichenGSatz: number;
+  /** § 82 Abs. 3 Satz 1 SGB XII — vom Brutto */
+  readonly erwerbsfreibetrag: { readonly satz: number; readonly deckelAnteilStufe1: number };
+  /** § 82a Abs. 1 (gesetzliche Rente) und § 82 Abs. 4 SGB XII (zusaetzliche Vorsorge) */
+  readonly rentenfreibetrag: {
+    readonly sockelCent: number;
+    readonly satz: number;
+    readonly deckelAnteilStufe1: number;
+  };
+  /** § 43 Abs. 2 SGB XII — Kapitalertraege je Kalenderjahr */
+  readonly kapitalertraegeFreiJahrCent: number;
+  /** § 3 Abs. 5 VO zu § 82 SGB XII — monatlich bei Erwerbstaetigkeit */
+  readonly arbeitsmittelCent: number;
+  /** § 1 VO zu § 90 Abs. 2 Nr. 9 SGB XII */
+  readonly vermoegensfreibetrag: {
+    readonly jeErwachsenemCent: number;
+    readonly jeUnterhaltenemCent: number;
+  };
+  /** § 94 Abs. 1a SGB XII — Jahreseinkommen je Kind oder Elternteil, nur Hinweistext */
+  readonly unterhaltsgrenzeJahrCent: number;
 }
 
 /**

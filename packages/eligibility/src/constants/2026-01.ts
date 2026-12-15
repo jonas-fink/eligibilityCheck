@@ -291,6 +291,26 @@ export const set202601: Konstanten = {
     },
   },
   // ---------------------------------------------------------------------------
+  // Grundsicherung im Alter und bei Erwerbsminderung (SGB XII, 4. Kapitel) —
+  // docs/module-specs/grundsicherung-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  grundsicherung: {
+    /** SPEC.md 6.5.2, Tabelle: relativ 0,15, mindestens 30 Euro */
+    unschaerfe: {
+      relativ: 0.15, // Produktentscheidung SPEC.md 6.5.2, kein Rechtswert
+      absolutMinCent: 3000, // Produktentscheidung SPEC.md 6.5.2
+    },
+    merkzeichenGSatz: 0.17, // § 30 Abs. 1 SGB XII
+    erwerbsfreibetrag: { satz: 0.3, deckelAnteilStufe1: 0.5 }, // § 82 Abs. 3 Satz 1 SGB XII
+    /** § 82a Abs. 1, § 82 Abs. 4 SGB XII: 100 Euro + 30 %, hoechstens halbe Stufe 1 (281,50) */
+    rentenfreibetrag: { sockelCent: 10000, satz: 0.3, deckelAnteilStufe1: 0.5 },
+    kapitalertraegeFreiJahrCent: 2600, // § 43 Abs. 2 SGB XII
+    arbeitsmittelCent: 520, // § 3 Abs. 5 VO zur Durchfuehrung des § 82 SGB XII
+    /** § 1 VO zur Durchfuehrung des § 90 Abs. 2 Nr. 9 SGB XII, i.d.F. vom 16.12.2022 */
+    vermoegensfreibetrag: { jeErwachsenemCent: 1000000, jeUnterhaltenemCent: 50000 },
+    unterhaltsgrenzeJahrCent: 10_000_000, // § 94 Abs. 1a SGB XII
+  },
+  // ---------------------------------------------------------------------------
   // Kinderzuschlag (§ 6a BKGG) — docs/module-specs/kinderzuschlag-recherche-2026-12.md
   // ---------------------------------------------------------------------------
   kinderzuschlag: {

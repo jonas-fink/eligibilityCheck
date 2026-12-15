@@ -15,7 +15,7 @@ import type { Konstanten } from './typen.js';
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
- * verkuendet). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
+ * verkuendet). Der Grundsicherungs-Block ist identisch. Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
  *
@@ -43,7 +43,8 @@ export const set202701: Konstanten = {
       pruefenAb: '2026-12-19',
       was:
         'Haushaltsbegleitgesetz 2027 (BR-Drs. 688/26, neuer § 134 SGB XII) verkuendet? Ja: Regelbedarfe ' +
-        '563/506/451/471/390/357 Euro bis 30.06.2028 bestaetigt, VORBEHALT-Kommentare in buergergeld entfernen. ' +
+        '563/506/451/471/390/357 Euro bis 30.06.2028 bestaetigt (gilt fuer die Neue Grundsicherung und die ' +
+        'Grundsicherung im Alter/bei Erwerbsminderung samt ihren Freibetragsdeckeln), VORBEHALT-Kommentare entfernen. ' +
         'Nein: Regelbedarfsstufen-Fortschreibungsverordnung 2027 suchen und Werte uebernehmen.',
     },
     {
@@ -382,6 +383,30 @@ export const set202701: Konstanten = {
         pauschalBisKindern: 3,
       },
     },
+  },
+  // ---------------------------------------------------------------------------
+  // Grundsicherung im Alter und bei Erwerbsminderung (SGB XII, 4. Kapitel) —
+  // docs/module-specs/grundsicherung-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  /*
+   * Gegenueber 2026 keine beschlossene Aenderung (Recherche F10). VORBEHALT nur mittelbar:
+   * Alle Deckel haengen an Regelbedarfsstufe 1 (Haushaltsbegleitgesetz 2027, siehe vorbehalte).
+   */
+  grundsicherung: {
+    /** SPEC.md 6.5.2, Tabelle: relativ 0,15, mindestens 30 Euro */
+    unschaerfe: {
+      relativ: 0.15, // Produktentscheidung SPEC.md 6.5.2, kein Rechtswert
+      absolutMinCent: 3000, // Produktentscheidung SPEC.md 6.5.2
+    },
+    merkzeichenGSatz: 0.17, // § 30 Abs. 1 SGB XII
+    erwerbsfreibetrag: { satz: 0.3, deckelAnteilStufe1: 0.5 }, // § 82 Abs. 3 Satz 1 SGB XII
+    /** § 82a Abs. 1, § 82 Abs. 4 SGB XII: 100 Euro + 30 %, hoechstens halbe Stufe 1 (281,50) */
+    rentenfreibetrag: { sockelCent: 10000, satz: 0.3, deckelAnteilStufe1: 0.5 },
+    kapitalertraegeFreiJahrCent: 2600, // § 43 Abs. 2 SGB XII
+    arbeitsmittelCent: 520, // § 3 Abs. 5 VO zur Durchfuehrung des § 82 SGB XII
+    /** § 1 VO zur Durchfuehrung des § 90 Abs. 2 Nr. 9 SGB XII, i.d.F. vom 16.12.2022 */
+    vermoegensfreibetrag: { jeErwachsenemCent: 1000000, jeUnterhaltenemCent: 50000 },
+    unterhaltsgrenzeJahrCent: 10_000_000, // § 94 Abs. 1a SGB XII
   },
   // ---------------------------------------------------------------------------
   // Kinderzuschlag (§ 6a BKGG) — docs/module-specs/kinderzuschlag-recherche-2026-12.md

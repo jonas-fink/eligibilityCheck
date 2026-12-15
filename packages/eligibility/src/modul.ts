@@ -27,6 +27,18 @@ export interface Berechnungseingabe {
    * Zugang nach § 1 Abs. 1a Nr. 1 UVG daran haengt, vorlaeufig mit.
    */
   readonly neueGrundsicherungFuerUvg?: NeueGrundsicherungFuerUvg;
+  /**
+   * Nur Neue Grundsicherung: wer im selben Haushalt Grundsicherung nach dem SGB XII bekommt
+   * (orchestrator.md 6.4). Fehlt es, rechnet das Modul alle Personen mit.
+   */
+  readonly sgb12ImHaushalt?: Sgb12ImHaushalt;
+}
+
+export interface Sgb12ImHaushalt {
+  /** Personen mit einem Betrag ueber 0 — ihr Bedarf und Einkommen gehoeren nicht ins SGB II */
+  readonly empfaengerIds: readonly string[];
+  /** Grenzbereich: Ob jemand Grundsicherung bekommt, steht nicht fest */
+  readonly unsicher: boolean;
 }
 
 /**
@@ -69,6 +81,12 @@ export interface Modulausgabe {
    * C des § 1 Abs. 1a UVG; ueber seinen Zugang entscheidet das NG-Ergebnis (orchestrator.md 6.2).
    */
   readonly zugangHaengtAnNeuerGrundsicherung?: boolean;
+  /**
+   * nur Grundsicherung (SGB XII): Im Haushalt leben Personen, die weder die Leistung bekommen
+   * noch Partner einer berechtigten Person sind. Nur fuer die uebrigen schliesst § 7 Abs. 1
+   * Nr. 5, Abs. 2 Nr. 2 WoGG das Wohngeld aus.
+   */
+  readonly weitereMitgliederOhneAusschluss?: boolean;
 }
 
 /**

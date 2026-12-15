@@ -43,6 +43,7 @@ describe('Konstanten-Sets', () => {
     expect(neu.regelbedarf).toEqual(alt.regelbedarf);
     expect(neu.regelaltersgrenze).toEqual(alt.regelaltersgrenze);
     expect(neu.buergergeld).toEqual(alt.buergergeld);
+    expect(neu.grundsicherung).toEqual(alt.grundsicherung);
     // § 6a BKGG 2027 unveraendert; Hoechstbetrag 297 Euro nur als Untergrenze (Vorbehalt)
     expect(neu.kinderzuschlag).toEqual(alt.kinderzuschlag);
     // UVG: nur der Mindestunterhalt (8. MinUhV-AendV, BGBl. 2026 I Nr. 376)

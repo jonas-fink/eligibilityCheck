@@ -81,6 +81,37 @@ describe('harte Validierungsregeln (SPEC.md 8.1)', () => {
     expect(HaushaltEingabeSchema.safeParse(kaputt).success).toBe(false);
   });
 
+  it('lehnt eine Zusatzrente ab, die hoeher ist als die ganze Rente', () => {
+    const mit = (zusatzrenteCent: string) =>
+      HaushaltEingabeSchema.safeParse(
+        haushalt({
+          mitglieder: [
+            person({
+              erwerbsstatusPrimaer: 'rente',
+              isEmployed: false,
+              isRetired: true,
+              einkommen: {
+                bruttoMonatlichCent: '700',
+                nettoMonatlichCent: '700',
+                arten: {
+                  erwerbstaetigkeitCent: '0',
+                  renteCent: '700',
+                  kapitalertraegeCent: '0',
+                  sonstigeCent: '0',
+                },
+              },
+              rente: { art: 'altersrente', grundrentenzeiten33: 'nein', zusatzrenteCent },
+            }),
+          ],
+        }),
+      );
+    expect(mit('700').success).toBe(true);
+    const fehler = mit('700,01');
+    expect(fehler.error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'mitglieder.0.rente.zusatzrenteCent',
+    ]);
+  });
+
   it('erlaubt eine Abweichung von einem Euro bei den Einkunftsarten', () => {
     const gerundet = haushalt({
       mitglieder: [

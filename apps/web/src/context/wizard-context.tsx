@@ -37,12 +37,24 @@ export interface PersonEingaben {
   vermoegen: string;
   /** nur bei Kindern (SPEC.md 6.2.5) */
   kindergeld: boolean;
+  /**
+   * Ab 18, auch bei erwachsenen Kindern — `Erwerbsfaehigkeit` (§ 8 SGB II, § 41 Abs. 3
+   * SGB XII). Vorbelegt mit dem Regelfall "ja".
+   */
+  erwerbsfaehigkeit: string;
+  /** § 30 Abs. 1 SGB XII — nur gefragt im Rentenalter oder bei dauerhafter Erwerbsminderung */
+  merkzeichenG: boolean;
+  /*
+   * Nur bei "In Rente" (grundsicherung.md 2): Art, Grundrentenzeiten und der Teil der Rente
+   * aus zusätzlicher Vorsorge (Euro, Rohtext).
+   */
+  rentenart: string;
+  grundrentenzeiten33: string;
+  zusatzrente: string;
   /*
    * Nur bei Erwachsenen — die Zusatzfragen der Neuen Grundsicherung
    * (buergergeld.md 2). Der Regelfall ist jeweils "nein".
    */
-  /** § 8 SGB II — weniger als 3 Stunden täglich erwerbsfähig */
-  unter3Stunden: boolean;
   /** § 21 Abs. 2 SGB II — schwanger nach der 12. Woche */
   schwanger: boolean;
   /** § 11b Abs. 3 SGB II — minderjähriges Kind außerhalb des Haushalts */
@@ -104,7 +116,11 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
     nettoMonatlich: kind ? '0' : '',
     vermoegen: '0',
     kindergeld: kind,
-    unter3Stunden: false,
+    erwerbsfaehigkeit: 'ja',
+    merkzeichenG: false,
+    rentenart: '',
+    grundrentenzeiten33: '',
+    zusatzrente: '0',
     schwanger: false,
     kindAusserhalb: false,
     // Für alle Personen gesetzt, damit die Weiter-Sperre nicht an Erwachsenen hängt

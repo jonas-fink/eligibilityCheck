@@ -10,9 +10,15 @@ import {
 } from '@eligibilitycheck/shared';
 import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/index.js';
 import { berechneSpanne, toResult } from './ergebnis.js';
-import type { Modulausgabe, NeueGrundsicherungFuerUvg, Regelmodul } from './modul.js';
+import type {
+  Modulausgabe,
+  NeueGrundsicherungFuerUvg,
+  Regelmodul,
+  Sgb12ImHaushalt,
+} from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
+import { grundsicherungModul } from './rules/grundsicherung.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
 import { wohngeldModul } from './rules/wohngeld.rules.js';
@@ -24,9 +30,13 @@ import { wohngeldModul } from './rules/wohngeld.rules.js';
  * (orchestrator.md 6) —, loest danach Vorrang und Ausschluss zwischen ihnen auf und
  * bildet erst dann die Report-Eintraege. Nur hier wird `toResult` aufgerufen: Ein
  * Rule-Modul darf die Vorrangfelder nie selbst setzen (SPEC.md 6.3.1).
+ *
+ * Grundsicherung (SGB XII) steht VOR der Neuen Grundsicherung: Deren Rechnung braucht, wer im
+ * Haushalt schon SGB XII bekommt (orchestrator.md 6.4).
  */
 const MODULE: readonly Regelmodul[] = [
   wohngeldModul,
+  grundsicherungModul,
   buergergeldModul,
   kinderzuschlagModul,
   unterhaltsvorschussModul,
@@ -82,6 +92,9 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
         referenzdaten: eingabe.referenzdaten,
         systemSpecificAnswers: eingabe.systemSpecificAnswers ?? {},
         ...(neueGrundsicherungFuerUvg ? { neueGrundsicherungFuerUvg } : {}),
+        ...(modul.system === 'buergergeld' && ausgaben.grundsicherung
+          ? { sgb12ImHaushalt: sgb12ImHaushalt(ausgaben.grundsicherung.berechnung, konstanten) }
+          : {}),
       });
     }
 
@@ -98,6 +111,7 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
       }
     }
 
+    markiereKinderzuschlagNebenSgb12(ausgaben, haushalt);
     const wahlrecht = loeseVorrangAuf(ausgaben, kizWegVerneint);
     return { ausgaben, wahlrecht };
   };
@@ -188,6 +202,14 @@ export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
     ziel: 'buergergeld',
     anteil: 1,
     beschreibung: '§ 11 Abs. 1 SGB II, FW Rz. 11.44 — Einkommen des Kindes, ohne Absetzbetraege',
+  },
+  {
+    id: 'uvg-als-einkommen-grundsicherung',
+    quelle: 'unterhaltsvorschuss',
+    ziel: 'grundsicherung',
+    anteil: 1,
+    beschreibung:
+      '§ 82 Abs. 1 SGB XII — Einkommen des Kindes; wirkt nur ueber den Kindergeld-Ueberschuss',
   },
 ];
 
@@ -280,6 +302,17 @@ export function neueGrundsicherungFuerUvg(ng?: ModuleCalculation): NeueGrundsich
   return ng.imGrenzbereich ? 'unklar' : 'keinAnspruch';
 }
 
+/** orchestrator.md 6.4 — was die Neue Grundsicherung vom SGB-XII-Ergebnis erfaehrt */
+function sgb12ImHaushalt(gs: ModuleCalculation, konstanten: Konstanten): Sgb12ImHaushalt {
+  return {
+    empfaengerIds: (gs.teilbetraege ?? []).filter((t) => t.betragCent > 0).map((t) => t.personId),
+    unsicher:
+      gs.imGrenzbereich ||
+      gs.datenluecken.length > 0 ||
+      reichtSpanneBisNull(gs, konstanten.grundsicherung.unschaerfe),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Vorrang und Ausschluss (docs/orchestrator.md 3 bis 5)
 // ---------------------------------------------------------------------------
@@ -294,21 +327,128 @@ export type Ausgaben = Partial<Record<SystemKey, Modulausgabe>>;
  * Beduerftigkeit gerade vermeidet.
  */
 export function loeseVorrangAuf(ausgaben: Ausgaben, kizWegVerneint = false): boolean {
+  // Vor der Vermeidungspruefung: Ein Wohngeld, das wegen Grundsicherung (SGB XII) entfaellt,
+  // kann die Neue Grundsicherung des Partners nicht verdraengen.
+  const wohngeldOffen = wendeSgb12AufWohngeldAn(ausgaben);
+  const ngVorher = ausgaben.buergergeld;
   const wahlrecht = kizWegVerneint
     ? stelleKinderzuschlagZurueck(ausgaben)
     : wendeVermeidungspruefungAn(ausgaben);
+  // Auf ein offenes Wohngeld laesst sich keine Absage der Neuen Grundsicherung stuetzen
+  const ngOffen =
+    wohngeldOffen && !!ausgaben.buergergeld?.berechnung.nachrangigDurch?.includes('wohngeld');
+  if (ngOffen && ngVorher) {
+    ausgaben.buergergeld = ergaenze(
+      ngVorher,
+      'Vielleicht reicht bei euch schon das Wohngeld. Wohngeld und Neue Grundsicherung gibt es für dieselbe Person nicht zusammen. Lass dich beraten, bevor du dich festlegst.',
+    );
+  }
   // § 6a Abs. 1a BKGG: Wer den Weg ueber den Kinderzuschlag waehlt, bezieht keine
   // Neue Grundsicherung — dann schliesst § 7 WoGG das Wohngeld auch nicht aus.
   wendePrecedenceRulesAn(
     ausgaben,
-    wahlrecht
-      ? PRECEDENCE_RULES.filter(
-          (r) => !(r.wennBerechtigt === 'buergergeld' && r.dannNachrangig === 'wohngeld'),
-        )
-      : PRECEDENCE_RULES,
+    PRECEDENCE_RULES.filter(
+      (r) =>
+        r.id !== REGEL_WOHNGELD_SGB12.id && // schon oben angewendet
+        !(
+          (wahlrecht || ngOffen) &&
+          r.wennBerechtigt === 'buergergeld' &&
+          r.dannNachrangig === 'wohngeld'
+        ),
+    ),
   );
+  const wg = ausgaben.wohngeld;
+  if (wohngeldOffen === 'weitereMitglieder' && wg && !wg.berechnung.nachrangigDurch) {
+    ausgaben.wohngeld = alsGrenzbereich(
+      wg,
+      'Wer Grundsicherung bekommt, zählt beim Wohngeld nicht mit, ebenso die Partnerin oder der Partner dieser Person (§ 7 WoGG). Die anderen im Haushalt können weiter Wohngeld bekommen. Der Betrag hier ist aber für den ganzen Haushalt gerechnet. Am Ende wird er wahrscheinlich niedriger sein.',
+    );
+  }
   markiereUnklarenVorrang(ausgaben);
   return wahlrecht;
+}
+
+/** Haengt Saetze an die Begruendung an, ohne die Rechnung zu aendern */
+function ergaenze(ausgabe: Modulausgabe, ...texte: string[]): Modulausgabe {
+  return {
+    ...ausgabe,
+    begruendung: {
+      ...ausgabe.begruendung,
+      erfuellteKriterien: [...ausgabe.begruendung.erfuellteKriterien, ...texte],
+    },
+  };
+}
+
+/** 'vielleicht' statt 'ja': Der Betrag bleibt stehen, schliesst aber nichts mehr aus. */
+function alsGrenzbereich(ausgabe: Modulausgabe, text: string): Modulausgabe {
+  return ergaenze(
+    {
+      ...ausgabe,
+      berechnung: { ...ausgabe.berechnung, voraussetzungenErfuellt: false, imGrenzbereich: true },
+    },
+    text,
+  );
+}
+
+/**
+ * orchestrator.md 5.2 — Grundsicherung (SGB XII) und Wohngeld. § 7 Abs. 1 Satz 1 Nr. 5, Abs. 2
+ * Satz 1 Nr. 2 WoGG schliesst nur die Empfaenger und ihre Partner aus. Gibt zurueck, warum das
+ * Wohngeld daneben stehen bleibt:
+ *  - 'weitereMitglieder': Im Haushalt leben weitere Personen: Ihr Wohngeld faellt nicht weg, aber unser Betrag gilt
+ *    fuer den ganzen Haushalt. ponytail: Grenzbereich mit Hinweis statt einer zweiten
+ *    Wohngeldrechnung fuer den Teilhaushalt; den Grenzbereich setzt `loeseVorrangAuf` am Ende.
+ *  - 'wahl': Das Wohngeld ist hoeher als die Grundsicherung(en): Man darf auf sie verzichten (§ 8 Abs. 2
+ *    WoGG; BSG B 8 SO 2/20 R Rn. 12 f., dort zur Hilfe zum Lebensunterhalt).
+ */
+function wendeSgb12AufWohngeldAn(ausgaben: Ausgaben): 'weitereMitglieder' | 'wahl' | undefined {
+  const gs = ausgaben.grundsicherung;
+  const wg = ausgaben.wohngeld;
+  if (!gs || !wg || !istAnspruchsberechtigt(gs.berechnung)) return undefined;
+
+  if (istAnspruchsberechtigt(wg.berechnung)) {
+    if (gs.weitereMitgliederOhneAusschluss) {
+      return 'weitereMitglieder';
+    }
+    const ng = ausgaben.buergergeld?.berechnung;
+    const ohneWohngeldCent =
+      gs.berechnung.betragCent + (istAnspruchsberechtigt(ng) ? ng!.betragCent : 0);
+    if (wg.berechnung.betragCent > ohneWohngeldCent) {
+      ausgaben.wohngeld = ergaenze(
+        wg,
+        'Du kannst Wohngeld oder Grundsicherung wählen, beides zusammen gibt es nicht (§§ 7, 8 WoGG). Nach unserer Rechnung bringt das Wohngeld hier mehr.',
+      );
+      ausgaben.grundsicherung = ergaenze(
+        gs,
+        'Du kannst stattdessen Wohngeld wählen, es ist hier nach unserer Rechnung höher (§ 8 Abs. 2 WoGG). Beides zusammen gibt es nicht.',
+      );
+      return 'wahl';
+    }
+  } else if (gs.weitereMitgliederOhneAusschluss) {
+    return undefined; // ohne sicheren Wohngeldanspruch bleibt dessen eigenes Ergebnis stehen
+  }
+  wendePrecedenceRulesAn(ausgaben, [REGEL_WOHNGELD_SGB12]);
+  return undefined;
+}
+
+/**
+ * Kinderzuschlag, wenn ein Elternteil oder ein Kind, fuer das er gerechnet ist, Grundsicherung
+ * nach dem SGB XII bekommt: § 6a BKGG regelt das nicht ausdruecklich, eine Weisung haben wir
+ * nicht gefunden (grundsicherung-recherche-2026-12.md, offene Punkte). Keine eigene Regel,
+ * sondern Grenzbereich — er verdraengt dann auch nichts.
+ */
+function markiereKinderzuschlagNebenSgb12(ausgaben: Ausgaben, haushalt: Haushalt): void {
+  const kiz = ausgaben.kinderzuschlag;
+  if (!kiz || !istAnspruchsberechtigt(kiz.berechnung)) return;
+  const betroffen = new Set([
+    ...haushalt.mitglieder.filter((m) => !m.istKind).map((m) => m.id),
+    ...(kiz.berechnung.teilbetraege ?? []).filter((t) => t.betragCent > 0).map((t) => t.personId),
+  ]);
+  const teile = ausgaben.grundsicherung?.berechnung.teilbetraege ?? [];
+  if (!teile.some((t) => t.betragCent > 0 && betroffen.has(t.personId))) return;
+  ausgaben.kinderzuschlag = alsGrenzbereich(
+    kiz,
+    'Jemand in eurer Familie bekommt wahrscheinlich Grundsicherung im Alter oder bei Erwerbsminderung. Ob und wie viel Kinderzuschlag es daneben gibt, ist nicht eindeutig geregelt. Frag die Familienkasse, bevor du mit dem Betrag planst.',
+  );
 }
 
 /**
@@ -454,26 +594,20 @@ function stelleKinderzuschlagZurueck(ausgaben: Ausgaben): false {
  * Vorauswahl — die Familie waehlt.
  */
 export function alsWahlrechtMitUvg(kizWeg: Ausgaben, ngWeg?: Modulausgabe): Ausgaben {
-  const ergaenze = (ausgabe: Modulausgabe | undefined, ...texte: string[]) =>
-    ausgabe && {
-      ...ausgabe,
-      begruendung: {
-        ...ausgabe.begruendung,
-        erfuellteKriterien: [...ausgabe.begruendung.erfuellteKriterien, ...texte],
-      },
-    };
+  const ergaenzeFalls = (ausgabe: Modulausgabe | undefined, text: string) =>
+    ausgabe && ergaenze(ausgabe, text);
   const ergebnis: Ausgaben = { ...kizWeg };
-  const uvg = ergaenze(
+  const uvg = ergaenzeFalls(
     kizWeg.unterhaltsvorschuss,
     'Den Unterhaltsvorschuss für Kinder ab 12 Jahren gibt es auf dem Weg über den Kinderzuschlag, weil dann niemand im Haushalt Neue Grundsicherung bezieht (§ 1 Abs. 1a UVG). Wählst du die Neue Grundsicherung, entfällt er — auch, wenn ihr sie später ergänzend beantragt, ab der nächsten Überprüfung.',
   );
   if (uvg) ergebnis.unterhaltsvorschuss = uvg;
-  const kiz = ergaenze(
+  const kiz = ergaenzeFalls(
     kizWeg.kinderzuschlag,
     'Dabei haben wir den Unterhaltsvorschuss schon als Einkommen deines Kindes eingerechnet. Wie die Familienkasse einen Vorschuss ansetzt, über den noch nicht entschieden ist, ist nicht geregelt.',
   );
   if (kiz) ergebnis.kinderzuschlag = kiz;
-  const ng = ergaenze(
+  const ng = ergaenzeFalls(
     ngWeg,
     'Du kannst stattdessen die Neue Grundsicherung wählen. Dann gibt es keinen Kinderzuschlag, kein Wohngeld (§ 7 WoGG) und für Kinder ab 12 keinen Unterhaltsvorschuss (§ 1 Abs. 1a UVG); der Betrag hier ist schon ohne den Vorschuss gerechnet.',
   );
@@ -516,6 +650,18 @@ export interface PrecedenceRule {
   readonly begruendungFuerNutzer: string;
 }
 
+/** Greift nicht pauschal, sondern nach `wendeSgb12AufWohngeldAn` */
+const REGEL_WOHNGELD_SGB12: PrecedenceRule = {
+  id: 'wohngeld-ausschluss-grundsicherung-sgb-xii',
+  beschreibung:
+    '§ 7 Abs. 1 Satz 1 Nr. 5, Abs. 2 Satz 1 Nr. 2 WoGG — Bezug von Grundsicherung im Alter/bei Erwerbsminderung schließt Wohngeld für Empfänger und Partner aus',
+  wennBerechtigt: 'grundsicherung',
+  dannNachrangig: 'wohngeld',
+  begruendungFuerNutzer:
+    'Weil die Unterkunftskosten bereits in der Grundsicherung enthalten sind, ' +
+    'gibt es daneben kein Wohngeld.',
+};
+
 export const PRECEDENCE_RULES: readonly PrecedenceRule[] = [
   {
     id: 'wohngeld-ausschluss-neue-grundsicherung',
@@ -526,16 +672,7 @@ export const PRECEDENCE_RULES: readonly PrecedenceRule[] = [
       'Weil die Unterkunftskosten bereits in der Neuen Grundsicherung enthalten sind, ' +
       'gibt es daneben kein Wohngeld.',
   },
-  {
-    id: 'wohngeld-ausschluss-grundsicherung-sgb-xii',
-    beschreibung:
-      '§ 7 WoGG — Bezug von Grundsicherung im Alter/bei Erwerbsminderung schließt Wohngeld aus',
-    wennBerechtigt: 'grundsicherung',
-    dannNachrangig: 'wohngeld',
-    begruendungFuerNutzer:
-      'Weil die Unterkunftskosten bereits in der Grundsicherung enthalten sind, ' +
-      'gibt es daneben kein Wohngeld.',
-  },
+  REGEL_WOHNGELD_SGB12,
 ];
 
 /**

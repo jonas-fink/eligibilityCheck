@@ -16,6 +16,7 @@ export type {
   Modulausgabe,
   NeueGrundsicherungFuerUvg,
   Regelmodul,
+  Sgb12ImHaushalt,
 } from './modul.js';
 export {
   ANRECHNUNGS_RULES,
@@ -33,6 +34,7 @@ export {
   type ReferenzdatenPort,
 } from './ports/referenzdaten.js';
 export { buergergeldModul } from './rules/buergergeld.rules.js';
+export { grundsicherungModul } from './rules/grundsicherung.rules.js';
 export { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 export { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
 export { wohngeldModul } from './rules/wohngeld.rules.js';

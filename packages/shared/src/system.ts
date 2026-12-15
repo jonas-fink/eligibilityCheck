@@ -25,6 +25,7 @@ export const SystemKeySchema = z.enum(SYSTEM_KEYS);
  * die Liste deckungsgleich mit den Modulen des Orchestrators.
  */
 export const BERECHNETE_SYSTEME = [
+  'grundsicherung',
   'buergergeld',
   'wohngeld',
   'kinderzuschlag',

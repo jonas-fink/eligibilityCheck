@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
   BERECHNETE_SYSTEME,
+  ERWERBSFAEHIGKEIT,
+  GRUNDRENTENZEITEN_ANTWORTEN,
+  RENTENARTEN,
   SYSTEM_KEYS,
   UNTERHALTSEMPFAENGER,
   type SystemKey,
@@ -15,10 +18,13 @@ import { useWizard } from '../hooks/use-wizard.js';
 import {
   BUNDESLAND_OPTIONEN,
   SCHRITTE,
+  beziehtEigeneRente,
   bundeslandAusName,
   fehlerImSchritt,
   feldFehler,
+  fragtMerkzeichenG,
   heute,
+  istErwachsen,
   schrittMitFehler,
   schrittVollstaendig,
   fehlerSchluessel,
@@ -189,12 +195,27 @@ export function Wizard() {
                   text: t(`wizard.erwerbsstatus.${status}`),
                 }))}
               />
-              {(person.rolle === 'kind'
-                ? (['kindergeld'] as const)
-                : person.rolle === 'partner'
-                  ? (['unter3Stunden', 'schwanger', 'kindAusserhalb', 'neuerPartner'] as const)
-                  : (['unter3Stunden', 'schwanger', 'kindAusserhalb'] as const)
-              ).map((feld) => (
+              {istErwachsen(person, heute()) && (
+                <Auswahl
+                  label={t('wizard.felder.erwerbsfaehigkeit')}
+                  hinweis={t('wizard.felder.erwerbsfaehigkeitHinweis')}
+                  // Session-Eintraege von vor der Frage haben das Feld nicht
+                  wert={person.erwerbsfaehigkeit ?? 'ja'}
+                  onChange={(wert) => setzePerson(index, 'erwerbsfaehigkeit', wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, 'erwerbsfaehigkeit')])}
+                  optionen={ERWERBSFAEHIGKEIT.map((antwort) => ({
+                    wert: antwort,
+                    text: t(`wizard.erwerbsfaehigkeit.${antwort}`),
+                  }))}
+                />
+              )}
+              {[
+                ...(person.rolle === 'kind'
+                  ? (['kindergeld'] as const)
+                  : (['schwanger', 'kindAusserhalb'] as const)),
+                ...(person.rolle === 'partner' ? (['neuerPartner'] as const) : []),
+                ...(fragtMerkzeichenG(person, heute()) ? (['merkzeichenG'] as const) : []),
+              ].map((feld) => (
                 <label key={feld} className="bedienbar flex cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
@@ -269,6 +290,41 @@ export function Wizard() {
                 />
               );
             })}
+            {/* grundsicherung.md 2 — davon haengen Freibetraege und der Zugang ab */}
+            {beziehtEigeneRente(person, heute()) && (
+              <>
+                <Auswahl
+                  label={t('wizard.felder.rentenart')}
+                  wert={person.rentenart ?? ''}
+                  onChange={(wert) => setzePerson(index, 'rentenart', wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, 'rentenart')])}
+                  optionen={RENTENARTEN.map((art) => ({
+                    wert: art,
+                    text: t(`wizard.rentenart.${art}`),
+                  }))}
+                />
+                <Auswahl
+                  label={t('wizard.felder.grundrentenzeiten33')}
+                  hinweis={t('wizard.felder.grundrentenzeiten33Hinweis')}
+                  wert={person.grundrentenzeiten33 ?? ''}
+                  onChange={(wert) => setzePerson(index, 'grundrentenzeiten33', wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, 'grundrentenzeiten33')])}
+                  optionen={GRUNDRENTENZEITEN_ANTWORTEN.map((antwort) => ({
+                    wert: antwort,
+                    text: t(`wizard.grundrentenzeiten33.${antwort}`),
+                  }))}
+                />
+                <Feld
+                  label={t('wizard.felder.zusatzrente')}
+                  hinweis={t('wizard.felder.zusatzrenteHinweis')}
+                  wert={person.zusatzrente ?? '0'}
+                  onChange={(wert) => setzePerson(index, 'zusatzrente', wert)}
+                  fehler={meldung(fehler[fehlerSchluessel(index, 'zusatzrente')])}
+                  einheit={t('wizard.felder.euro')}
+                  inputMode="decimal"
+                />
+              </>
+            )}
             {/* Recherche Q3 — an wen und ob tituliert, nur wenn wirklich gezahlt wird */}
             {zahltUnterhalt(person) && (
               <>

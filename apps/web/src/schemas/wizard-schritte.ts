@@ -2,9 +2,13 @@ import {
   BUNDESLAENDER,
   HaushaltEingabeSchema,
   SYSTEM_KEYS,
+  alterAmStichtag,
   type Bundesland,
+  type Erwerbsfaehigkeit,
   type ErwerbsstatusPrimaer,
+  type GrundrentenzeitenAntwort,
   type HaushaltWire,
+  type Rentenart,
   type Unterhaltsempfaenger,
 } from '@eligibilitycheck/shared';
 import type {
@@ -45,8 +49,8 @@ const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
 };
 /** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
 const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
-  haushalt: [],
-  einkommen: ['unterhaltEmpfaenger'],
+  haushalt: ['erwerbsfaehigkeit'],
+  einkommen: ['unterhaltEmpfaenger', 'rentenart', 'grundrentenzeiten33', 'zusatzrente'],
   wohnen: [],
   auswahl: [],
 };
@@ -131,7 +135,9 @@ export function feldFehler(eingaben: WizardEingaben, stichtag: string): FeldFehl
           ? letztes === 'empfaenger'
             ? 'unterhaltEmpfaenger'
             : 'unterhaltGezahlt'
-          : letztes.replace(/(Cent|Qm)$/, '');
+          : teile[2] === 'rente' && letztes === 'art'
+            ? 'rentenart'
+            : letztes.replace(/(Cent|Qm)$/, '');
     const schluessel = teile[0] === 'mitglieder' && teile[1] ? `${teile[1]}.${feld}` : feld;
     // Pfade ohne Formularfeld (etwa Rollenfehler auf `mitglieder`) verhindert die UI selbst
     if (schrittVonSchluessel(schluessel) >= 0) fehler[schluessel] ??= meldung;
@@ -177,8 +183,9 @@ export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
 /**
  * Die systemspezifischen Antworten (SPEC.md 5). Fuer Wohngeld ist das derzeit nur
  * die Gemeinde — und die auch nur dort, wo die Postleitzahl mehrere Mietstufen
- * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die drei Fragen von den
- * Karten der Erwachsenen (buergergeld.md 2), fuer den Unterhaltsvorschuss das Haekchen
+ * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die zwei Fragen von den
+ * Karten der Erwachsenen (buergergeld.md 2); ob jemand 3 Stunden arbeiten kann, steht je
+ * Person im Haushalt. Fuer den Unterhaltsvorschuss das Haekchen
  * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG).
  */
 export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unknown> {
@@ -189,8 +196,6 @@ export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unkn
       ? { wohngeld: { gemeindeschluessel: eingaben.gemeindeschluessel } }
       : {}),
     buergergeld: {
-      // § 7 Abs. 1, § 8 SGB II — es genuegt, dass EINE erwachsene Person erwerbsfaehig ist
-      kannMindestens3StundenTaeglichArbeiten: erwachsene.some((p) => !p.unter3Stunden),
       werdendeMutterIds: erwachsene.filter((p) => p.schwanger).map((p) => p.id),
       hatMinderjaehrigesKindImHaushalt: erwachsene.some((p) => p.kindAusserhalb),
     },
@@ -219,7 +224,7 @@ export function baueSystemAnswers(eingaben: WizardEingaben): Record<string, unkn
 export function baueHaushalt(eingaben: WizardEingaben, stichtag: string): HaushaltWire {
   return {
     pruefungsStichtag: stichtag,
-    mitglieder: eingaben.personen.map(baueMitglied),
+    mitglieder: eingaben.personen.map((person) => baueMitglied(person, stichtag)),
     wohnsituation: {
       plz: eingaben.plz,
       wohnort: eingaben.wohnort,
@@ -233,7 +238,10 @@ export function baueHaushalt(eingaben: WizardEingaben, stichtag: string): Hausha
   };
 }
 
-function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number] {
+function baueMitglied(
+  person: PersonEingaben,
+  stichtag: string,
+): HaushaltWire['mitglieder'][number] {
   const istRente = person.erwerbsstatusPrimaer === 'rente';
   return {
     id: person.id,
@@ -255,6 +263,25 @@ function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number
     isRetired: person.erwerbsstatusPrimaer === 'rente',
     isUnemployed: person.erwerbsstatusPrimaer === 'arbeitslos',
     hasDisability: false,
+    /*
+     * Session-Eintraege von vor den Fragen kennen die Felder nicht. Eine leere Auswahl faellt
+     * im Schema als Feldfehler auf.
+     */
+    ...(istErwachsen(person, stichtag)
+      ? { erwerbsfaehigkeit: (person.erwerbsfaehigkeit ?? 'ja') as Erwerbsfaehigkeit }
+      : {}),
+    ...(fragtMerkzeichenG(person, stichtag)
+      ? { hatMerkzeichenG: person.merkzeichenG ?? false }
+      : {}),
+    ...(beziehtEigeneRente(person, stichtag)
+      ? {
+          rente: {
+            art: (person.rentenart ?? '') as Rentenart,
+            grundrentenzeiten33: (person.grundrentenzeiten33 ?? '') as GrundrentenzeitenAntwort,
+            zusatzrenteCent: person.zusatzrente ?? '0',
+          },
+        }
+      : {}),
     einkommen: {
       bruttoMonatlichCent: person.bruttoMonatlich,
       nettoMonatlichCent: person.nettoMonatlich,
@@ -305,6 +332,38 @@ function baueMitglied(person: PersonEingaben): HaushaltWire['mitglieder'][number
  */
 export function zahltUnterhalt(person: PersonEingaben): boolean {
   return person.rolle !== 'kind' && /[1-9]/.test(person.unterhaltGezahlt ?? '');
+}
+
+/*
+ * Wann eine Frage erscheint — nur Anzeige, keine Anspruchspruefung. Dieselben Funktionen
+ * entscheiden, ob die Antwort mitgeschickt wird: Was niemand sieht, geht nicht an die API.
+ */
+
+/** Ab 18. Solange bei einem Kind das Geburtsdatum fehlt, gilt es als minderjaehrig. */
+export function istErwachsen(person: PersonEingaben, stichtag: string): boolean {
+  return person.rolle !== 'kind' || alter(person, stichtag) >= 18;
+}
+
+/**
+ * Merkzeichen G zaehlt ab der Regelaltersgrenze oder bei voller Erwerbsminderung (§ 30 Abs. 1
+ * SGB XII). 65 ist die niedrigste Grenze aller Jahrgaenge; genau prueft es die API.
+ */
+export function fragtMerkzeichenG(person: PersonEingaben, stichtag: string): boolean {
+  return (
+    alter(person, stichtag) >= 65 ||
+    (istErwachsen(person, stichtag) && person.erwerbsfaehigkeit === 'neinDauerhaft')
+  );
+}
+
+/** Die Waisenrente eines minderjaehrigen Kindes braucht die Rentenfragen nicht */
+export function beziehtEigeneRente(person: PersonEingaben, stichtag: string): boolean {
+  return person.erwerbsstatusPrimaer === 'rente' && istErwachsen(person, stichtag);
+}
+
+function alter(person: PersonEingaben, stichtag: string): number {
+  return /^\d{4}-\d{2}-\d{2}$/.test(person.geburtsdatum)
+    ? alterAmStichtag(person.geburtsdatum, stichtag)
+    : 0;
 }
 
 /**

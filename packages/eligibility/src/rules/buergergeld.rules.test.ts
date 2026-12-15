@@ -239,8 +239,10 @@ describe('§ 7a SGB II — Regelaltersgrenze nach Geburtsjahr', () => {
     expect(liegtUnterRegelaltersgrenze('1960-01-10', '2026-06-01', rag)).toBe(false);
   });
   it('Jahrgang 1964: 67 Jahre', () => {
-    expect(liegtUnterRegelaltersgrenze('1964-07-01', '2031-07-31', rag)).toBe(true);
-    expect(liegtUnterRegelaltersgrenze('1964-07-01', '2031-08-01', rag)).toBe(false);
+    // Geburt am 2.: am 1. waere das Lebensjahr schon im Vormonat vollendet (§ 188 Abs. 2 BGB,
+    // geprueft in grundsicherung.rules.test.ts)
+    expect(liegtUnterRegelaltersgrenze('1964-07-02', '2031-07-31', rag)).toBe(true);
+    expect(liegtUnterRegelaltersgrenze('1964-07-02', '2031-08-01', rag)).toBe(false);
   });
 });
 

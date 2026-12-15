@@ -80,7 +80,11 @@ export const EinkommenEingabeSchema = z
     arten: z.object({
       /** brutto; nur hierauf gelten die § 11b-Erwerbstaetigenfreibetraege */
       erwerbstaetigkeitCent: EuroAlsCentSchema.pipe(CentSchema),
-      /** im SGB XII (4. Kapitel) voll anrechenbar, keine Freibetraege */
+      /**
+       * brutto, gesetzliche Rente samt Betriebs- und Privatrente (Aufteilung: `rente` am
+       * Mitglied). Im SGB XII nicht voll angerechnet: Freibetrag bei 33 Jahren
+       * Grundrentenzeiten (§ 82a) und fuer zusaetzliche Altersvorsorge (§ 82 Abs. 4).
+       */
       renteCent: EuroAlsCentSchema.pipe(CentSchema),
       kapitalertraegeCent: EuroAlsCentSchema.pipe(CentSchema),
       /** z. B. Vermietung, Elterngeld, Krankengeld */
@@ -139,6 +143,33 @@ export const UnterhaltszahlungSchema = z.object({
 });
 export type Unterhaltszahlung = z.infer<typeof UnterhaltszahlungSchema>;
 
+// --- Erwerbsfaehigkeit und Rente ---------------------------------------------
+
+/**
+ * Kann die Person mindestens 3 Stunden taeglich arbeiten? Grenzt je Person ab zwischen
+ * Neuer Grundsicherung (§ 8 SGB II) und Grundsicherung bei Erwerbsminderung (§ 41 Abs. 3
+ * SGB XII: nur die dauerhafte, festgestellte volle Erwerbsminderung).
+ */
+export const ERWERBSFAEHIGKEIT = ['ja', 'neinDauerhaft', 'neinUngeklaert'] as const;
+export type Erwerbsfaehigkeit = (typeof ERWERBSFAEHIGKEIT)[number];
+
+export const RENTENARTEN = ['altersrente', 'erwerbsminderung', 'andere'] as const;
+export type Rentenart = (typeof RENTENARTEN)[number];
+
+export const GRUNDRENTENZEITEN_ANTWORTEN = ['ja', 'nein', 'unbekannt'] as const;
+export type GrundrentenzeitenAntwort = (typeof GRUNDRENTENZEITEN_ANTWORTEN)[number];
+
+export const RentenangabenSchema = z.object({
+  art: z.enum(RENTENARTEN, { error: 'Bitte wähle aus, welche Rente es ist' }),
+  /** § 82a SGB XII — mindestens 33 Jahre Grundrentenzeiten (steht im Rentenbescheid) */
+  grundrentenzeiten33: z.enum(GRUNDRENTENZEITEN_ANTWORTEN, {
+    error: 'Bitte wähle eine Antwort aus. „Weiß ich nicht“ ist in Ordnung',
+  }),
+  /** § 82 Abs. 4, 5 SGB XII — Betriebs-, Riester-, Privatrente, brutto; Teil von `arten.renteCent` */
+  zusatzrenteCent: EuroAlsCentSchema.pipe(CentSchema),
+});
+export type Rentenangaben = z.infer<typeof RentenangabenSchema>;
+
 // --- Haushaltsmitglied -------------------------------------------------------
 
 export const HaushaltsmitgliedEingabeSchema = z
@@ -157,6 +188,14 @@ export const HaushaltsmitgliedEingabeSchema = z
     isRetired: z.boolean(),
     isUnemployed: z.boolean(),
     hasDisability: z.boolean(),
+
+    /** fehlt die Antwort, gilt der Regelfall "ja" */
+    erwerbsfaehigkeit: z
+      .enum(ERWERBSFAEHIGKEIT, { error: 'Bitte wähle eine Antwort aus' })
+      .optional(),
+    rente: RentenangabenSchema.optional(),
+    /** § 30 Abs. 1 SGB XII — Merkzeichen G (oder aG) im Ausweis oder Bescheid */
+    hatMerkzeichenG: z.boolean().optional(),
 
     einkommen: EinkommenEingabeSchema,
     /** SPEC.md 6.2.3 — personenbezogen, weil die Freibetraege altersabhaengig sind */
@@ -194,6 +233,14 @@ export const HaushaltsmitgliedEingabeSchema = z
     const widerspruch = widersprichtErwerbsstatus(mitglied);
     if (widerspruch) {
       ctx.addIssue({ code: 'custom', path: ['erwerbsstatusPrimaer'], message: widerspruch });
+    }
+
+    if ((mitglied.rente?.zusatzrenteCent ?? 0) > mitglied.einkommen.arten.renteCent) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['rente', 'zusatzrenteCent'],
+        message: 'Dieser Teil kann nicht höher sein als die ganze Rente',
+      });
     }
   });
 export type Haushaltsmitglied = z.infer<typeof HaushaltsmitgliedEingabeSchema>;

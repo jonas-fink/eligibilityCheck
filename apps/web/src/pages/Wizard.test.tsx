@@ -161,7 +161,7 @@ describe('Wizard bis zum Report', () => {
     expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Unterhaltsvorschuss' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(4);
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(3);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
@@ -491,6 +491,61 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
       empfaenger: 'kind',
       festgelegt: true,
     });
+  });
+
+  it('fragt bei einer Rente nach Art, Grundrentenzeiten und Zusatzrente', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1956-03-10');
+    await nutzer.click(screen.getByLabelText(/Merkzeichen G/));
+    await nutzer.selectOptions(screen.getByLabelText('Was trifft am ehesten zu?'), 'rente');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '710');
+    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '710');
+    const art = screen.getByLabelText('Welche Rente ist es?');
+    const zeiten = screen.getByLabelText('Mindestens 33 Jahre Grundrentenzeiten?');
+    expect(zeiten).toHaveAccessibleDescription(/Rentenbescheid/);
+    // Nichts ist vorbelegt: Ohne Antwort kein Weiter
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(art).toHaveAttribute('aria-invalid', 'true');
+    expect(zeiten).toHaveAttribute('aria-invalid', 'true');
+    await nutzer.selectOptions(art, 'altersrente');
+    await nutzer.selectOptions(zeiten, 'unbekannt');
+
+    // Der Teil aus der Betriebsrente steckt in der Rente, kann also nicht hoeher sein
+    const zusatz = screen.getByLabelText('Davon Betriebsrente, Riester oder private Rente');
+    await nutzer.clear(zusatz);
+    await nutzer.type(zusatz, '711');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(zusatz).toHaveAttribute('aria-invalid', 'true');
+    await nutzer.clear(zusatz);
+    await nutzer.type(zusatz, '160');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('heading', { name: 'Wie wohnst du?' })).toHaveFocus();
+  });
+
+  it('stellt die Fragen nur, wo sie etwas aendern', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    const frage = 'Sind mindestens 3 Stunden Arbeit am Tag möglich?';
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
+    expect(screen.getByLabelText(frage)).toHaveValue('ja');
+    expect(screen.queryByLabelText(/Merkzeichen G/)).toBeNull();
+    await nutzer.selectOptions(screen.getByLabelText(frage), 'neinDauerhaft');
+    expect(screen.getByLabelText(/Merkzeichen G/)).not.toBeChecked();
+
+    // Kinder: erst ab 18
+    await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
+    const geburtsdatum = karte('Kind 1').getByLabelText('Geburtsdatum');
+    await nutzer.type(geburtsdatum, '2020-03-03');
+    expect(karte('Kind 1').queryByLabelText(frage)).toBeNull();
+    await nutzer.clear(geburtsdatum);
+    await nutzer.type(geburtsdatum, '2001-03-03');
+    expect(karte('Kind 1').getByLabelText(frage)).toBeInTheDocument();
+
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.queryByLabelText('Welche Rente ist es?')).toBeNull();
   });
 
   it('entfernt eine Person, aber nie dich selbst', async () => {

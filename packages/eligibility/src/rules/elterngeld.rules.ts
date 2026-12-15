@@ -7,7 +7,7 @@ import {
 } from '@eligibilitycheck/shared';
 import type { ElterngeldKonstanten } from '../constants/typen.js';
 import { aufSpannenRaster } from '../ergebnis.js';
-import type { Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type { Berechnungseingabe, ElterngeldWirkung, Modulausgabe, Regelmodul } from '../modul.js';
 import { euroText, mitAnrede, monatText } from './gemeinsam.js';
 
 /**
@@ -115,7 +115,6 @@ function rechne(
       'Kam dein Kind mindestens sechs Wochen zu früh, sind die Fristen um bis zu vier Monate länger. Frag dann bei der Elterngeldstelle nach.',
     ]);
   }
-  if (geburt < k.geburtAb) return nichtPruefbar([LUECKE_AELTERES_RECHT]);
 
   // --- Klare Absagen ----------------------------------------------------------
   if (a.einkommenUeberGrenze === 'ja') {
@@ -131,23 +130,51 @@ function rechne(
   }
 
   // --- nicht pruefbar -----------------------------------------------------------
-  const anrechnung = `Elterngeld zählt bei anderen Leistungen wie Wohngeld, Neuer Grundsicherung und Kinderzuschlag als Einkommen, meist bleiben bis zu 300 Euro im Monat frei. In deren Beträgen ist es hier noch nicht eingerechnet${
-    a.laufend === 'ich' ? ', außer du hast es schon beim Einkommen eingetragen' : ''
-  }.`;
-  if (a.aufenthaltGesichert === false) return nichtPruefbar([LUECKE_AUFENTHALT], [HINWEIS_ANTRAG]);
-  if (a.einkommensart === 'ausland') return nichtPruefbar([LUECKE_AUSLAND], [HINWEIS_ANTRAG]);
+  const anzahlMehrlinge = a.mehrlinge ? juengste.length : 1;
+  const lohnNettoCent = a.wochenstunden === 0 ? 0 : a.nettoNachherCent;
+  const wirkungBasis = {
+    personId: person.id,
+    laeuft: a.laufend === 'ich',
+    ...(lohnNettoCent === undefined ? {} : { lohnNettoCent }),
+  };
+  /*
+   * Betrag unbekannt: alles zwischen dem halben Mindestbetrag (Plus) und dem Hoechstbetrag mit
+   * Bonus ist moeglich. Frei bleibt dann nach Abs. 5 hoechstens, was das Gesetz erlaubt.
+   */
+  const weitere = k.mehrlingszuschlagCent * (anzahlMehrlinge - 1);
+  const vonCent = (k.mindestbetragCent + weitere) / 2;
+  const bisCent =
+    k.hoechstbetragCent + anteilCent(k.hoechstbetragCent, k.geschwisterbonus.promille) + weitere;
+  const elterngeldWirkung: ElterngeldWirkung = {
+    ...wirkungBasis,
+    sicher: false,
+    vonCent,
+    mitteCent: Math.round((vonCent + bisCent) / 2),
+    bisCent,
+    freiCent: k.anrechnungsfreiCent * anzahlMehrlinge,
+    freiNachAbs5Cent: k.anrechnungsfreiCent,
+    abLebensmonat: 1,
+  };
+  const betragUnbekannt = (luecken: string[], hinweise: string[]): Modulausgabe => ({
+    ...nichtPruefbar(luecken, [...hinweise, anrechnungText(false, a.laufend === 'ich')]),
+    elterngeldWirkung,
+  });
+  if (geburt < k.geburtAb) return betragUnbekannt([LUECKE_AELTERES_RECHT], []);
+  if (a.aufenthaltGesichert === false) {
+    return betragUnbekannt([LUECKE_AUFENTHALT], [HINWEIS_ANTRAG]);
+  }
+  if (a.einkommensart === 'ausland') return betragUnbekannt([LUECKE_AUSLAND], [HINWEIS_ANTRAG]);
   const anderes = [
     ...(a.einkommensart === 'selbststaendig' ? [LUECKE_SELBSTSTAENDIG] : []),
     ...(a.andereLeistung === 'lohnersatz' ? [LUECKE_LOHNERSATZ] : []),
     ...(a.andereLeistung === 'elterngeldAelteresKind' ? [LUECKE_AELTERES_KIND] : []),
   ];
   if (anderes.length > 0) {
-    return nichtPruefbar(anderes, [
+    return betragUnbekannt(anderes, [
       // § 2 Abs. 4; der Teil bleibt auch neben anderen Leistungen frei (§ 3 Abs. 2)
       `Elterngeld steht dir nach deinen Angaben wahrscheinlich zu: ${mindestens} als Basiselterngeld oder ${euroText(k.mindestbetragCent / 2)} als ElterngeldPlus. Es kann auch deutlich mehr sein.`,
       ...(a.einkommenUeberGrenze === 'unsicher' ? [grenzeUnsicherText(k)] : []),
       HINWEIS_ANTRAG,
-      anrechnung,
     ]);
   }
 
@@ -174,7 +201,7 @@ function rechne(
   }
 
   // --- Rechnung -------------------------------------------------------------------
-  const mehrlinge = a.mehrlinge ? juengste.length : 1;
+  const mehrlinge = anzahlMehrlinge;
   // Schutzfrist acht, bei Mehrlingen zwoelf Wochen (§ 3 Abs. 2 MuSchG)
   const normalAb = a.mutterschaftsgeld ? (mehrlinge > 1 ? 4 : 3) : 1;
   const bonus = geschwisterbonus(
@@ -193,6 +220,8 @@ function rechne(
   const nurRueckwirkend = lebensmonat > k.basisBisLebensmonat && a.laufend === 'nein';
   const weiterFuehrend = lebensmonat > k.basisBisLebensmonat && a.laufend === 'andererElternteil';
   const offen = a.einkommenUeberGrenze === 'unsicher' || nurRueckwirkend || weiterFuehrend;
+  // Wer es schon bekommt, hat einen Bescheid: Dann steht der Anspruch fest
+  const sicher = !offen || a.laufend === 'ich';
   const hatPartner = haushalt.mitglieder.some((m) => m.istPartnerDesHauptantragstellers);
   const text: string[] = [hoeheText(variante, netto, ergebnis, k)];
   if (mehrlinge > 1) {
@@ -245,8 +274,9 @@ function rechne(
   text.push(
     dauerText(hatPartner),
     'Wir gehen davon aus, dass es dein eigenes Kind ist, es bei dir lebt und du es selbst betreust. Bei einer Adoption oder wenn du mit dem Kind nur verwandt bist, gelten andere Regeln.',
-    anrechnung,
+    anrechnungText(sicher),
   );
+  const teiler = variante === 'plus' ? 2 : 1;
 
   return {
     berechnung: {
@@ -256,6 +286,17 @@ function rechne(
       betragCent: ergebnis.mitteCent,
     },
     begruendung: { erfuellteKriterien: text, nichtErfuellteKriterien: [] },
+    elterngeldWirkung: {
+      ...wirkungBasis,
+      ...ergebnis,
+      sicher,
+      freiCent: (k.anrechnungsfreiCent / teiler) * mehrlinge,
+      // § 10 Abs. 5 Satz 2, 3 BEEG; das Einkommen nach § 2 Abs. 1 ist nach Abzuegen gerechnet
+      freiNachAbs5Cent: Math.round(
+        Math.min(elterngeldNetto(netto.vorherCent, k), k.anrechnungsfreiCent) / teiler,
+      ),
+      abLebensmonat: normalAb,
+    },
     ...(istSpanne ? { spanne: { vonCent: ergebnis.vonCent, bisCent: ergebnis.bisCent } } : {}),
   };
 }
@@ -462,6 +503,15 @@ function dauerText(hatPartner: boolean): string {
     'Statt einem Monat Basiselterngeld kannst du zwei Monate ElterngeldPlus nehmen. Bei einer Geburt mindestens sechs Wochen vor dem Termin gibt es mehr Monate.',
   ].join(' ');
 }
+
+const anrechnungText = (sicher: boolean, laeuft = false) =>
+  `Elterngeld zählt bei Wohngeld, Neuer Grundsicherung und Kinderzuschlag als Einkommen, meist bleiben bis zu 300 Euro im Monat frei. ${
+    sicher
+      ? 'Wo wir es in diesen Beträgen schon eingerechnet haben, steht es dabei.'
+      : laeuft
+        ? 'In deren Beträgen ist es hier nicht eingerechnet, außer du hast es schon beim Einkommen eingetragen.'
+        : 'In deren Beträgen ist es hier nicht eingerechnet, weil es noch nicht feststeht.'
+  }`;
 
 const grenzeUnsicherText = (k: ElterngeldKonstanten) =>
   `Das gilt nur, wenn das zu versteuernde Einkommen im Jahr vor der Geburt nicht über ${euroText(k.einkommensgrenzeJahrCent)} lag. Leben beide Eltern mit dem Kind zusammen, zählt die Summe. Die Zahl steht im Steuerbescheid.`;

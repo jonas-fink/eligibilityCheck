@@ -150,6 +150,8 @@ export interface ElterngeldKonstanten {
     readonly beiBehinderungUnterJahren: number;
   };
   readonly mehrlingszuschlagCent: number;
+  /** § 10 — bleibt bei anderen Leistungen hoechstens frei; ElterngeldPlus die Haelfte */
+  readonly anrechnungsfreiCent: number;
   /**
    * § 2c Abs. 1 — ein Zwoelftel des Arbeitnehmer-Pauschbetrags nach dem Stand vom 1. Januar des
    * Jahres VOR der Geburt. Deshalb nicht `arbeitnehmerPauschbetragJahrCent`: Steigt der Betrag

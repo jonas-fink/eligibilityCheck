@@ -239,7 +239,7 @@
         "andereLeistung": "Nicht gemeint sind Kindergeld, Neue Grundsicherung, Wohngeld, BAföG und das Mutterschaftsgeld.",
         "mutterschaftsgeld": "Meistens ja, wenn du das Kind geboren hast, angestellt bist und selbst gesetzlich versichert. Die einmaligen 210 Euro vom Bundesamt für Soziale Sicherung zählen nicht.",
         "nettoVorher": "Der Durchschnitt aus den zwölf Monaten vor dem Monat der Geburt ({{von}} bis {{bis}}). Lass Monate weg, in denen du Mutterschaftsgeld, Elterngeld für ein älteres Kind oder wegen einer Krankheit durch die Schwangerschaft weniger Lohn bekommen hast. Nimm dafür Monate davor. Nicht mitzählen: Weihnachtsgeld, Urlaubsgeld, Abfindungen und steuerfreie Zuschläge. Monate ohne Lohn zählen mit 0 Euro, auch wenn du Arbeitslosengeld oder Krankengeld bekommen hast. Hattest du gar keinen Lohn, trag 0 ein.",
-        "nettoNachher": "Auch hier ohne Weihnachtsgeld, Urlaubsgeld und andere einmalige Zahlungen.",
+        "nettoNachher": "Auch hier ohne Weihnachtsgeld, Urlaubsgeld und andere einmalige Zahlungen. Damit wir die anderen Leistungen richtig rechnen, trag diesen Lohn auch bei „Was kommt monatlich herein?“ ein, ohne das Elterngeld.",
         "variante": "Im Ergebnis nennen wir dir auch den Betrag für das andere."
       },
       "antwort": {

@@ -54,7 +54,6 @@ function person(
 }
 
 const ich = person('ich', '1995-03-01');
-const partner = person('partner', '1994-03-01', { lohn: '1500' });
 const baby = (geburtsdatum = '2026-05-10') => person('baby', geburtsdatum);
 
 const ANTWORTEN: ElterngeldAntwortenWire = {
@@ -76,6 +75,8 @@ interface Fall {
   antworten?: Partial<ElterngeldAntwortenWire> | null;
   kinder?: MitgliedWire[];
   mitPartner?: boolean;
+  ichAnders?: Partial<MitgliedWire> & { lohn?: string };
+  partnerLohn?: string;
   stichtag?: string;
   systeme?: SystemKey[];
 }
@@ -84,13 +85,19 @@ function eingabeFuer({
   antworten = {},
   kinder = [baby()],
   mitPartner = false,
+  ichAnders,
+  partnerLohn = '1500',
   stichtag = '2026-10-15',
   systeme = ['elterngeld'],
 }: Fall) {
   const anfrage = PruefungRequestSchema.parse({
     haushalt: {
       pruefungsStichtag: stichtag,
-      mitglieder: [ich, ...(mitPartner ? [partner] : []), ...kinder],
+      mitglieder: [
+        ichAnders ? person('ich', '1995-03-01', ichAnders) : ich,
+        ...(mitPartner ? [person('partner', '1994-03-01', { lohn: partnerLohn })] : []),
+        ...kinder,
+      ],
       wohnsituation: {
         plz: '24113',
         wohnort: 'Kiel',
@@ -452,27 +459,139 @@ describe('Elterngeld: Hinweise und Nachbarn', () => {
     expect(() => elterngeld({ antworten: { personId: 'fremd' } })).toThrow();
   });
 
-  it('die anderen sieben Leistungen aendern sich nicht, auch nicht im Text (Stufe 1)', () => {
-    const fall = {
-      mitPartner: true,
-      kinder: [baby(), person('gross', '2024-03-12')],
-      antworten: { nettoVorherCent: '2000' },
-    };
-    const andere = SYSTEM_KEYS.filter((s) => s !== 'elterngeld');
-    const ohne = pruefe(eingabeFuer({ ...fall, systeme: andere, antworten: null }));
-    const mit = pruefe(eingabeFuer({ ...fall, systeme: [...SYSTEM_KEYS] }));
-    expect(ohne).toHaveLength(7);
-    expect(ohne.some((e) => e.eligible === 'ja')).toBe(true);
-    expect(mit.filter((e) => e.system !== 'elterngeld')).toEqual(ohne);
-    expect(mit.find((e) => e.system === 'elterngeld')!.begruendung.erfuellteKriterien).toContain(
-      'Elterngeld zählt bei anderen Leistungen wie Wohngeld, Neuer Grundsicherung und Kinderzuschlag als Einkommen, meist bleiben bis zu 300 Euro im Monat frei. In deren Beträgen ist es hier noch nicht eingerechnet.',
-    );
-  });
-
   it('Lebensmonate: auch bei Geburt am 31. (§ 188 Abs. 2, 3 BGB)', () => {
     expect(lebensmonatAm('2026-03-10', '2026-04-09')).toBe(1);
     expect(lebensmonatAm('2026-03-10', '2026-04-10')).toBe(2);
     expect(lebensmonatAm('2026-01-31', '2026-02-28')).toBe(1);
     expect(lebensmonatAm('2026-01-31', '2026-03-01')).toBe(2);
+  });
+});
+
+describe('Elterngeld als Einkommen bei Wohngeld, NG und KiZ (§ 10 BEEG, Recherche F9)', () => {
+  const alle = [...SYSTEM_KEYS];
+  const kind = (geburtsdatum = '2026-05-10', id = 'baby') =>
+    person(id, geburtsdatum, { kindergeldWirdBezogen: true });
+  const rechne = (fall: Fall) =>
+    berechneAusgaben(eingabeFuer({ kinder: [kind()], systeme: alle, ...fall })).ausgaben;
+  const ergebnis = (system: SystemKey, fall: Fall) => {
+    const e = pruefe(eingabeFuer({ kinder: [kind()], systeme: alle, ...fall })).find(
+      (x) => x.system === system,
+    )!;
+    const { erfuellteKriterien, nichtErfuellteKriterien } = e.begruendung;
+    return { ...e, text: [...erfuellteKriterien, ...nichtErfuellteKriterien].join(' ') };
+  };
+  /** Was die Neue Grundsicherung vom Elterngeld anrechnet */
+  const inNg = (fall: Fall) =>
+    rechne(fall).buergergeld!.berechnung.anrechenbaresEinkommenCent! -
+    rechne({ ...fall, antworten: null, ichAnders: {} }).buergergeld!.berechnung
+      .anrechenbaresEinkommenCent!;
+  const ANGESTELLT = {
+    lohn: '1850',
+    erwerbsstatusPrimaer: 'angestellt' as const,
+    isEmployed: true,
+    sonderzahlungenJahrCent: '1200',
+  };
+  /** Nur das Einkommen: Den Betrag nimmt hier der Vorrang der Neuen Grundsicherung weg */
+  const wohngeldEinkommen = (fall: Fall) =>
+    rechne(fall).wohngeld!.berechnung.anrechenbaresEinkommenCent;
+
+  it('TV6 Zwillinge ohne Voreinkommen: NG 600 − 30 = 570, Wohngeld alles frei', () => {
+    const fall = {
+      kinder: [kind(), kind('2026-05-10', 'baby2')],
+      antworten: { nettoVorherCent: '0', mehrlinge: true },
+    };
+    expect(rechne(fall).elterngeld!.berechnung.betragCent).toBe(cent(600));
+    expect(inNg(fall)).toBe(cent(570));
+    expect(wohngeldEinkommen(fall)).toEqual(wohngeldEinkommen({ ...fall, antworten: null }));
+    expect(ergebnis('buergergeld', fall).text).toContain('Es zählt ganz als Einkommen');
+  });
+
+  it('TV7 Freibetrag nach Voreinkommen: NG 300 − 250 − 30 = 20, Plus 150 − 125 = 25 unter 30', () => {
+    const fall = { antworten: { nettoVorherCent: '352.5' } };
+    expect(rechne(fall).elterngeld!.berechnung.betragCent).toBe(cent(300));
+    expect(inNg(fall)).toBe(cent(20));
+    expect(inNg({ antworten: { ...fall.antworten, variante: 'plus' } })).toBe(0);
+    expect(wohngeldEinkommen(fall)).toEqual(wohngeldEinkommen({ antworten: null }));
+  });
+
+  it('TV7 Kinderzuschlag: fuer die 900 Euro zaehlen 300, als Einkommen 50 − 30 = 20', () => {
+    const kiz = (partnerLohn: string) =>
+      rechne({ mitPartner: true, partnerLohn, antworten: { nettoVorherCent: '352.5' } })
+        .kinderzuschlag!;
+    expect(kiz('599').begruendung.nichtErfuellteKriterien.join()).toContain('900 Euro');
+    // Lohn 600 − (100 + 20 % von 420 + 30 % von 80 = 208) = 392
+    expect(kiz('600').berechnung.anrechenbaresEinkommenCent).toBe(cent(392 + 20));
+  });
+
+  it('alter Lohn, keine Stunden: das Elterngeld ersetzt ihn, bei NG 1.135,88 − 300 − 30', () => {
+    for (const laufend of ['nein', 'ich'] as const) {
+      const fall = { antworten: { laufend }, ichAnders: ANGESTELLT };
+      expect(inNg(fall)).toBe(cent(805.88));
+      // Wohngeld: 835,88 im Monat, ohne den Abzug von 30 Prozent fuer Angestellte (§ 16 WoGG)
+      expect(wohngeldEinkommen(fall)).toEqual(
+        wohngeldEinkommen({ antworten: null, ichAnders: { lohn: '835.88' } }),
+      );
+      const { text } = ergebnis('buergergeld', fall);
+      expect(text).toContain('rund 1.136 Euro');
+      expect(text).toContain('300 Euro davon bleiben frei, rund 836 Euro zählen');
+      expect(text).toContain('durch das Elterngeld ersetzt');
+    }
+  });
+
+  it('weniger Stunden: zaehlt beides nur zusammen, wenn der neue Lohn eingetragen ist', () => {
+    const antworten = { wochenstunden: 20, nettoNachherCent: '900' };
+    const alt = { antworten, ichAnders: ANGESTELLT };
+    expect(wohngeldEinkommen(alt)).toEqual(wohngeldEinkommen({ ...alt, antworten: null }));
+    expect(ergebnis('wohngeld', alt).text).toContain('ein anderer Lohn');
+    // E 1.747,50 − 797,50 = 950 × 65 % = 617,50; frei 300. Der Grundabsetzbetrag enthaelt die 30
+    const neu = { antworten, ichAnders: { ...ANGESTELLT, lohn: '900' } };
+    const ohne = { ...neu, antworten: null };
+    expect(
+      rechne(neu).buergergeld!.berechnung.anrechenbaresEinkommenCent! -
+        rechne(ohne).buergergeld!.berechnung.anrechenbaresEinkommenCent!,
+    ).toBe(cent(317.5));
+  });
+
+  it('die Enden der Spanne liegen auf beiden Seiten der Grenze von 600 Euro: Grenzbereich', () => {
+    // E 747,50, Satz 67 + 12,6 = 79,6 %: 595,01 — knapp unter dem Mindesteinkommen
+    const kiz = rechne({ antworten: { nettoVorherCent: '850' } }).kinderzuschlag!;
+    expect(kiz.berechnung.imGrenzbereich).toBe(true);
+    expect(kiz.begruendung.erfuellteKriterien.join()).toContain('Es ist knapp');
+  });
+
+  it('unsicher: rechnet nichts dazu, sagt es und macht daraus ein Vielleicht', () => {
+    const fall = { mitPartner: true, partnerLohn: '1400' };
+    const ohne = ergebnis('buergergeld', { ...fall, antworten: null });
+    for (const antworten of [
+      { einkommenUeberGrenze: 'unsicher' as const },
+      { andereLeistung: 'lohnersatz' as const },
+      { aufenthaltGesichert: false },
+    ]) {
+      const ng = ergebnis('buergergeld', { ...fall, antworten });
+      expect(ng.text).toContain('Deshalb ist es hier nicht eingerechnet');
+      expect(ng.eligible).toBe('vielleicht');
+    }
+    expect(ohne.eligible).toBe('ja');
+  });
+
+  it('nennt Mutterschaftsgeld, Befristung und die Leistungen ohne Elterngeld', () => {
+    const fall = { antworten: { mutterschaftsgeld: true } };
+    const { text } = ergebnis('buergergeld', fall);
+    expect(text).toContain('Das gilt ab dem 3. Lebensmonat');
+    expect(text).toContain('zeitlich begrenzt');
+    const gross = { ...fall, kinder: [kind(), kind('2013-01-10', 'gross')] };
+    expect(ergebnis('unterhaltsvorschuss', gross).text).toContain('nicht dazugerechnet');
+    expect(ergebnis('elterngeld', fall).text).toContain('schon eingerechnet');
+  });
+
+  it('nicht ausgewaehlt oder nicht beantwortet: die anderen sieben bleiben genau gleich', () => {
+    const fall = { mitPartner: true, kinder: [kind(), kind('2024-03-12', 'gross')] };
+    const andere = SYSTEM_KEYS.filter((s) => s !== 'elterngeld');
+    const ohne = pruefe(eingabeFuer({ ...fall, systeme: andere, antworten: null }));
+    expect(ohne).toHaveLength(7);
+    expect(ohne.some((e) => e.eligible === 'ja')).toBe(true);
+    expect(pruefe(eingabeFuer({ ...fall, systeme: andere }))).toEqual(ohne);
+    const ohneAntwort = pruefe(eingabeFuer({ ...fall, systeme: alle, antworten: null }));
+    expect(ohneAntwort.filter((e) => e.system !== 'elterngeld')).toEqual(ohne);
   });
 });

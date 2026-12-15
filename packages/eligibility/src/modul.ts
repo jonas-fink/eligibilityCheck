@@ -66,6 +66,27 @@ export interface BafoegWirkung {
   readonly ausschluss: Partial<Record<SystemKey, BafoegAusschluss>>;
 }
 
+/** Was die anderen Leistungen vom Elterngeld-Ergebnis wissen muessen (orchestrator.md 6.6) */
+export interface ElterngeldWirkung {
+  readonly personId: string;
+  /** Der Anspruch steht fest und der Betrag bis auf die Spanne auch; sonst wird nichts eingerechnet */
+  readonly sicher: boolean;
+  /** Die Person bekommt es schon: Es kann im eingetragenen Einkommen stecken */
+  readonly laeuft: boolean;
+  /** Wenn nicht `sicher`: was moeglich ist, vom Mindest- bis zum Hoechstbetrag */
+  readonly mitteCent: number;
+  readonly vonCent: number;
+  readonly bisCent: number;
+  /** § 10 Abs. 1, 3, 4 BEEG (Wohngeld) */
+  readonly freiCent: number;
+  /** § 10 Abs. 5 BEEG (SGB II, SGB XII, KiZ): haengt am Einkommen vor der Geburt, ohne Mehrlinge */
+  readonly freiNachAbs5Cent: number;
+  /** Netto-Lohn waehrend des Bezugs; fehlt, wenn nicht gefragt */
+  readonly lohnNettoCent?: number;
+  /** Der erste Lebensmonat nach dem Mutterschaftsgeld, sonst 1 */
+  readonly abLebensmonat: number;
+}
+
 export interface Sgb12ImHaushalt {
   /** Personen mit einem Betrag ueber 0 — ihr Bedarf und Einkommen gehoeren nicht ins SGB II */
   readonly empfaengerIds: readonly string[];
@@ -116,6 +137,8 @@ export interface Modulausgabe {
   readonly betragsart?: Betragsart;
   /** nur BAföG */
   readonly bafoegWirkung?: BafoegWirkung;
+  /** nur Elterngeld; fehlt, solange die Fragen nicht beantwortet sind oder es keins gibt */
+  readonly elterngeldWirkung?: ElterngeldWirkung;
   /** nur Kinderzuschlag */
   readonly erweiterterZugang?: ErweiterterZugang;
   /**

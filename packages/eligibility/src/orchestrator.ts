@@ -14,6 +14,7 @@ import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/in
 import { berechneSpanne, toResult } from './ergebnis.js';
 import type {
   BafoegWirkung,
+  ElterngeldWirkung,
   Modulausgabe,
   NeueGrundsicherungFuerUvg,
   Regelmodul,
@@ -25,7 +26,7 @@ import { buergergeldModul } from './rules/buergergeld.rules.js';
 import { elterngeldModul } from './rules/elterngeld.rules.js';
 import { euroText, fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
-import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
+import { kinderzuschlagModul, teileNettoAuf } from './rules/kinderzuschlag.rules.js';
 import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
 import { wbsModul } from './rules/wbs.rules.js';
 import { wohngeldModul } from './rules/wohngeld.rules.js';
@@ -105,13 +106,26 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
     const ausgaben: Ausgaben = {};
     for (const modul of reihenfolge) {
       const bafoeg = ausgaben.bafoeg?.bafoegWirkung;
-      const rechneMit = (bafoegCent: number) =>
+      const elterngeld = ANRECHNUNGS_RULES.some(
+        (r) => r.quelle === 'elterngeld' && r.ziel === modul.system,
+      )
+        ? ausgaben.elterngeld?.elterngeldWirkung
+        : undefined;
+      const elterngeldBasis =
+        elterngeld && zaehltElterngeld(elterngeld, haushalt) ? elterngeld.mitteCent : 0;
+      const rechneMit = (bafoegCent: number, elterngeldCent = elterngeldBasis) =>
         modul.berechne({
           // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
           haushalt: mitAnrechnung(
-            haushalt,
+            elterngeld && elterngeldCent > 0
+              ? waehrendElterngeld(haushalt, modul.system, elterngeld, elterngeldCent)
+              : haushalt,
             modul.system,
-            mitBafoegBetrag(ausgaben, modul.system, bafoegCent),
+            mitElterngeldBetrag(
+              mitBafoegBetrag(ausgaben, modul.system, bafoegCent),
+              modul.system,
+              elterngeldCent,
+            ),
             ANRECHNUNGS_RULES,
           ),
           konstanten,
@@ -131,7 +145,8 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
               }
             : {}),
         });
-      const ausgabe = rechneMit(bafoeg && !bafoeg.abBeginn ? bafoeg.mindestensCent : 0);
+      const bafoegBasis = bafoeg && !bafoeg.abBeginn ? bafoeg.mindestensCent : 0;
+      const ausgabe = rechneMit(bafoegBasis);
       // Sofort, nicht erst nach der Schleife: Die NG muss erfahren, dass eine
       // Grundsicherung (SGB XII) unsicher ist
       const markiert = markiereAusbildung(
@@ -140,11 +155,21 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
         ausgaben.grundsicherung?.berechnung,
         bafoeg,
       );
-      ausgaben[modul.system] = bafoeg
-        ? erklaereBafoeg(markiert, ausgabe, haushalt, bafoeg, rechneMit, (a) =>
-            reichtSpanneBisNull(a.berechnung, modul.unschaerfe?.(konstanten)),
-          )
+      const unscharfBisNull = (a: Modulausgabe) =>
+        reichtSpanneBisNull(a.berechnung, modul.unschaerfe?.(konstanten));
+      const mitBafoegText = bafoeg
+        ? erklaereBafoeg(markiert, ausgabe, haushalt, bafoeg, rechneMit, unscharfBisNull)
         : markiert;
+      ausgaben[modul.system] = elterngeld
+        ? erklaereElterngeld(
+            mitBafoegText,
+            ausgabe,
+            haushalt,
+            elterngeld,
+            (cent) => rechneMit(bafoegBasis, cent),
+            unscharfBisNull,
+          )
+        : mitBafoegText;
     }
 
     // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
@@ -157,6 +182,14 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
           ...ausgabe,
           berechnung: { ...ausgabe.berechnung, imGrenzbereich: true },
         };
+      }
+    }
+
+    // Erst hier: Der Unterhaltsvorschuss ist vor dem Elterngeld gerechnet
+    if (ausgaben.elterngeld?.elterngeldWirkung) {
+      for (const system of ['grundsicherung', 'unterhaltsvorschuss', 'bafoeg', 'wbs'] as const) {
+        const ausgabe = ausgaben[system];
+        if (ausgabe) ausgaben[system] = nenneFehlendesElterngeld(ausgabe, haushalt, konstanten);
       }
     }
 
@@ -300,6 +333,31 @@ export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
     anteil: 1,
     beschreibung:
       '§ 82 Abs. 1 SGB XII — in der Liste der Ausnahmen fehlt BAföG; § 83 Abs. 1 (anderer Zweck) nur als Hinweis',
+  },
+  // Anrechenbar ist nur der Teil ueber dem Freibetrag nach § 10 BEEG: `mitElterngeldBetrag`
+  {
+    id: 'elterngeld-als-einkommen-wohngeld',
+    quelle: 'elterngeld',
+    ziel: 'wohngeld',
+    anteil: 1,
+    beschreibung:
+      '§ 14 Abs. 2 Nr. 6 WoGG i.V.m. § 32b Abs. 1 Satz 1 Nr. 1 Buchst. j EStG; frei nach § 10 Abs. 1, 3, 4 BEEG',
+  },
+  {
+    id: 'elterngeld-als-einkommen-neue-grundsicherung',
+    quelle: 'elterngeld',
+    ziel: 'buergergeld',
+    anteil: 1,
+    beschreibung:
+      '§ 11 Abs. 1 Satz 1 SGB II; frei nach § 10 Abs. 5 BEEG, die 30 Euro nach § 6 Abs. 1 Nr. 1 GrusiGV rechnet das NG-Modul',
+  },
+  {
+    id: 'elterngeld-als-einkommen-kinderzuschlag',
+    quelle: 'elterngeld',
+    ziel: 'kinderzuschlag',
+    anteil: 1,
+    beschreibung:
+      '§ 6a Abs. 5 Satz 1, Abs. 6 Satz 4 BKGG — anderes Einkommen der Eltern; frei nach § 10 Abs. 5 BEEG, beim Mindesteinkommen nicht (DA-KiZ C.1 Abs. 2)',
   },
 ];
 
@@ -466,6 +524,235 @@ function erklaereBafoeg(
       : `${hoechstes} gäbe es hier nichts mehr.`);
   const sicher = (a: Modulausgabe) => istAnspruchsberechtigt(a.berechnung) && !unscharfBisNull(a);
   return sicher(roh) === sicher(mehr) ? ergaenze(ergebnis, text) : alsGrenzbereich(ergebnis, text);
+}
+
+// --- Elterngeld (orchestrator.md 6.6) ------------------------------------------
+
+/**
+ * So nah muessen der eingetragene Lohn und der Lohn waehrend des Elterngelds beieinander liegen, um
+ * als derselbe zu gelten. Produktannahme, kein Gesetzeswert.
+ */
+const LOHN_GLEICH_BIS_CENT = 5000;
+
+/**
+ * Eingerechnet wird Elterngeld nur, wenn es feststeht UND klar ist, welcher Lohn daneben bleibt:
+ * keiner (dann ersetzt es das eingetragene Einkommen aus Arbeit, auch wenn dort schon das
+ * Elterngeld selbst steht) oder genau der eingetragene. Sonst laege der Lohn von vor der Geburt
+ * neben dem Elterngeld, das ihn ersetzt.
+ */
+function zaehltElterngeld(e: ElterngeldWirkung, haushalt: Haushalt): boolean {
+  if (!e.sicher || e.lohnNettoCent === undefined) return false;
+  if (e.lohnNettoCent === 0) return true;
+  const person = haushalt.mitglieder.find((m) => m.id === e.personId)!;
+  const eingetragen = teileNettoAuf(person.einkommen).erwerbCent;
+  return Math.abs(eingetragen - e.lohnNettoCent) <= LOHN_GLEICH_BIS_CENT;
+}
+
+/** § 10 BEEG — was vom Elterngeld bei dieser Leistung frei bleibt */
+const elterngeldFreiCent = (e: ElterngeldWirkung, ziel: SystemKey, betragCent: number) =>
+  Math.min(betragCent, ziel === 'wohngeld' ? e.freiCent : e.freiNachAbs5Cent);
+
+/**
+ * Wie `mitBafoegBetrag`: Als `teilbetraege` steht nur da, was bei `ziel` als Einkommen zaehlt.
+ * 0 heisst: ohne Elterngeld, der Haushalt bleibt, wie er eingetragen ist.
+ */
+function mitElterngeldBetrag(ausgaben: Ausgaben, ziel: SystemKey, betragCent: number): Ausgaben {
+  const { elterngeld } = ausgaben;
+  const e = elterngeld?.elterngeldWirkung;
+  if (!elterngeld || !e || betragCent === 0) return ausgaben;
+  const anrechenbarCent = betragCent - elterngeldFreiCent(e, ziel, betragCent);
+  const teilbetraege = [{ personId: e.personId, betragCent: anrechenbarCent }];
+  return {
+    ...ausgaben,
+    elterngeld: { ...elterngeld, berechnung: { ...elterngeld.berechnung, teilbetraege } },
+  };
+}
+
+/**
+ * Der Haushalt in den Monaten mit Elterngeld: mit dem Lohn, der dann noch da ist.
+ * ponytail: Bei weniger Stunden schrumpft das Brutto im selben Verhaeltnis wie das Netto. Das
+ * entscheidet nur, ob ein Ergebnis kippen kann; ein gezeigter Betrag entsteht so nie.
+ */
+function waehrendElterngeld(
+  haushalt: Haushalt,
+  ziel: SystemKey,
+  e: ElterngeldWirkung,
+  betragCent: number,
+): Haushalt {
+  return leiteHaushaltAb({
+    ...haushalt,
+    mitglieder: haushalt.mitglieder.map((m) => {
+      if (m.id !== e.personId) return m;
+      const { arten, bruttoMonatlichCent, nettoMonatlichCent } = m.einkommen;
+      const altNetto = teileNettoAuf(m.einkommen).erwerbCent;
+      const bleibt =
+        e.lohnNettoCent === undefined ||
+        (e.lohnNettoCent > 0 && Math.abs(altNetto - e.lohnNettoCent) <= LOHN_GLEICH_BIS_CENT);
+      const netto = bleibt ? altNetto : e.lohnNettoCent!;
+      const brutto = bleibt
+        ? arten.erwerbstaetigkeitCent
+        : altNetto > 0
+          ? Math.round((arten.erwerbstaetigkeitCent * netto) / altNetto)
+          : netto;
+      // DA-KiZ C.1 Abs. 2 — beim Mindesteinkommen (Brutto) zaehlt auch der freie Teil
+      const freiImBrutto = ziel === 'kinderzuschlag' ? elterngeldFreiCent(e, ziel, betragCent) : 0;
+      const ohneLohn = netto === 0;
+      return {
+        ...m,
+        // § 16 WoGG — ohne Lohn gehen weder Steuern noch Beitraege ab
+        ...(ohneLohn && ['angestellt', 'ausbildung'].includes(m.erwerbsstatusPrimaer)
+          ? { erwerbsstatusPrimaer: 'elternzeit' as const, isEmployed: false }
+          : {}),
+        ...(ohneLohn && m.sonderzahlungenJahrCent ? { sonderzahlungenJahrCent: 0 } : {}),
+        einkommen: {
+          bruttoMonatlichCent:
+            bruttoMonatlichCent - arten.erwerbstaetigkeitCent + brutto + freiImBrutto,
+          nettoMonatlichCent: nettoMonatlichCent - altNetto + netto,
+          arten: { ...arten, erwerbstaetigkeitCent: brutto },
+        },
+      };
+    }),
+  });
+}
+
+/**
+ * orchestrator.md 6.6 — sagt bei Wohngeld, NG und KiZ, wie Elterngeld dort zaehlt. Eingerechnet ist
+ * die Mitte der Spanne oder nichts (`zaehltElterngeld`). Kommt an einem anderen moeglichen Betrag
+ * ein anderer Status heraus, wird das Ergebnis ein Grenzbereich.
+ */
+function erklaereElterngeld(
+  ausgabe: Modulausgabe,
+  roh: Modulausgabe,
+  haushalt: Haushalt,
+  e: ElterngeldWirkung,
+  rechneMit: (elterngeldCent: number) => Modulausgabe,
+  unscharfBisNull: (a: Modulausgabe) => boolean,
+): Modulausgabe {
+  if (roh.berechnung.datenluecken.length > 0) return ausgabe;
+  const { system } = roh.berechnung;
+  const status = (a: Modulausgabe) =>
+    istAnspruchsberechtigt(a.berechnung) && !unscharfBisNull(a)
+      ? 'ja'
+      : a.berechnung.betragCent > 0 || a.berechnung.imGrenzbereich
+        ? 'vielleicht'
+        : 'nein';
+  const person = haushalt.mitglieder.find((m) => m.id === e.personId)!;
+  const du = person.istHauptantragsteller;
+  const dein = du
+    ? 'Dein Elterngeld'
+    : person.istKind
+      ? 'Das Elterngeld deines Kindes'
+      : 'Das Elterngeld deiner Partnerin oder deines Partners';
+  const zaehlt = zaehltElterngeld(e, haushalt);
+  const andere = (zaehlt ? [e.vonCent, e.bisCent] : [e.vonCent, e.mitteCent, e.bisCent]).map(
+    rechneMit,
+  );
+  const kippt = andere.some((a) => status(a) !== status(roh));
+  const texte: string[] = [];
+
+  if (zaehlt) {
+    const ohne = rechneMit(0);
+    if ([roh, ohne, ...andere].every((a) => status(a) === 'nein')) return ausgabe;
+    const ungefaehr = e.vonCent === e.bisCent ? '' : 'rund ';
+    const rund = (cent: number) => `${ungefaehr}${euroText(Math.round(cent / 100) * 100)}`;
+    const frei = elterngeldFreiCent(e, system, e.mitteCent);
+    const norm = system === 'wohngeld' ? '§ 10 Abs. 1 BEEG' : '§ 10 Abs. 5 BEEG';
+    texte.push(
+      `${dein} ist hier mit ${rund(e.mitteCent)} im Monat eingerechnet${
+        ungefaehr ? ', das ist die Mitte der Spanne' : ''
+      }. ${
+        frei >= e.mitteCent
+          ? `Es bleibt ganz frei (${norm}).`
+          : frei === 0
+            ? `Es zählt ganz als Einkommen, weil es vor der Geburt kein anrechenbares Einkommen aus Arbeit gab (${norm}).`
+            : `${euroText(frei)} davon bleiben frei, ${rund(e.mitteCent - frei)} zählen als Einkommen (${norm}).`
+      }`,
+    );
+    if (system === 'kinderzuschlag') {
+      texte.push(
+        'Für das Mindesteinkommen beim Kinderzuschlag zählt das ganze Elterngeld. Die Familienkasse rechnet mit dem Durchschnitt der sechs Monate vor dem Antrag (§ 6a Abs. 8 BKGG). Läuft das Elterngeld noch nicht so lange, kann der Betrag anders sein.',
+      );
+    }
+    if (e.lohnNettoCent === 0 && person.einkommen.arten.erwerbstaetigkeitCent > 0) {
+      texte.push(
+        `Das Einkommen, das du für ${
+          du ? 'dich' : person.istKind ? 'dein Kind' : 'deine Partnerin oder deinen Partner'
+        } eingetragen hast, haben wir hier durch das Elterngeld ersetzt. Denn nach deinen Angaben wird in dieser Zeit nicht gearbeitet. Ist darin noch anderes Geld enthalten, zum Beispiel Mieteinnahmen, stimmt das Ergebnis hier nicht.`,
+      );
+    }
+    if (e.laeuft) texte.push('Steht im Elterngeldbescheid ein anderer Betrag, gilt der Bescheid.');
+    if (e.abLebensmonat > 1) {
+      texte.push(
+        `Das gilt ab dem ${e.abLebensmonat}. Lebensmonat. In den Wochen mit Mutterschaftsgeld davor kann das Ergebnis anders sein.`,
+      );
+    }
+    texte.push(
+      `Elterngeld ist zeitlich begrenzt. Wenn es endet oder sich der Lohn ändert, rechne hier neu.${
+        haushalt.mitglieder.some((m) => m.istPartnerDesHauptantragstellers)
+          ? ' Elterngeld für den anderen Elternteil haben wir nicht dazugerechnet.'
+          : ''
+      }`,
+    );
+    if (kippt) {
+      texte.push(
+        `Es ist knapp: Elterngeld ist zwischen ${euroText(e.vonCent)} und ${euroText(e.bisCent)} möglich, und davon hängt ab, ob es hier etwas gibt.`,
+      );
+    }
+  } else {
+    if ([roh, ...andere].every((a) => status(a) === 'nein')) return ausgabe;
+    const lohnUnklar = e.sicher;
+    texte.push(
+      lohnUnklar
+        ? `${dein} ist hier nicht eingerechnet. Beim Einkommen steht ein anderer Lohn als der, den es während des Elterngelds gibt. Beides zusammen wäre falsch. Wir haben deshalb nur mit dem eingetragenen Einkommen gerechnet. Damit das Ergebnis für diese Zeit stimmt, geh zurück und trag beim Einkommen nur den Lohn während des Elterngelds ein, brutto und netto. Das Elterngeld gehört dort nicht hinein, wir rechnen es dann dazu.`
+        : e.laeuft
+          ? `${dein} zählt hier als Einkommen. Wie hoch es ist, wissen wir nicht. Gerechnet haben wir nur mit dem eingetragenen Einkommen. Steht das Elterngeld dort schon, ist der Teil, der frei bleibt (meist bis zu 300 Euro), noch nicht abgezogen. Steht es dort nicht, fehlt es hier. Trag es dann beim Einkommen ein.`
+          : `${dein} zählt hier als Einkommen, meist bleiben bis zu 300 Euro im Monat frei. Ob es Elterngeld gibt oder wie viel, steht noch nicht fest. Deshalb ist es hier nicht eingerechnet. Gerechnet haben wir nur mit dem eingetragenen Einkommen.`,
+    );
+    const betraege = andere.map((a) => a.berechnung.betragCent);
+    texte.push(
+      Math.max(...betraege) > roh.berechnung.betragCent
+        ? 'Mit Elterngeld kann sich das Ergebnis in beide Richtungen ändern.'
+        : `Mit Elterngeld ist es hier weniger${betraege.includes(0) ? ', oder es gibt gar nichts mehr' : ' oder gleich viel'}.`,
+    );
+  }
+  const text = texte.join(' ');
+  if (kippt) return alsGrenzbereich(ausgabe, text);
+  if (status(roh) !== 'nein') return ergaenze(ausgabe, text);
+  const { begruendung } = ausgabe;
+  return {
+    ...ausgabe,
+    begruendung: {
+      ...begruendung,
+      nichtErfuellteKriterien: [...begruendung.nichtErfuellteKriterien, text],
+    },
+  };
+}
+
+/**
+ * ponytail: SGB XII, UVG und BAföG rechnen Elterngeld noch nicht ein (SPEC.md, Elterngeld Stufe 2,
+ * Teil B), der WBS nie. Wo es etwas aendern kann, steht das im Text.
+ */
+function nenneFehlendesElterngeld(
+  ausgabe: Modulausgabe,
+  haushalt: Haushalt,
+  konstanten: Konstanten,
+): Modulausgabe {
+  const { system, betragCent, imGrenzbereich, voraussetzungenErfuellt } = ausgabe.berechnung;
+  // § 1 Abs. 1a Satz 1 Nr. 2 UVG — das Einkommen des Elternteils zaehlt nur bei Kindern ab 12
+  const abJahren = konstanten.unterhaltsvorschuss.altersgrenzeOhneZusatzUnterJahren;
+  const relevant =
+    system === 'unterhaltsvorschuss'
+      ? haushalt.mitglieder.some(
+          (m) =>
+            m.istKind && alterAmStichtag(m.geburtsdatum, haushalt.pruefungsStichtag) >= abJahren,
+        )
+      : betragCent > 0 || imGrenzbereich || voraussetzungenErfuellt;
+  if (!relevant) return ausgabe;
+  const text =
+    system === 'unterhaltsvorschuss'
+      ? 'Elterngeld haben wir hier nicht dazugerechnet. Bei Kindern ab 12 Jahren kann es helfen, die Grenze beim Einkommen zu erreichen. Frag beim Jugendamt nach.'
+      : 'Elterngeld haben wir hier nicht dazugerechnet. Es kann aber als Einkommen zählen. Dann gibt es weniger, oder der Anspruch fällt weg.';
+  return ergaenze(ausgabe, text);
 }
 
 /**

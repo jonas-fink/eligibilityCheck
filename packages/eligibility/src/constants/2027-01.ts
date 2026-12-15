@@ -592,6 +592,7 @@ export const set202701: Konstanten = {
       beiBehinderungUnterJahren: 14, // § 2a Abs. 2 Satz 3
     },
     mehrlingszuschlagCent: 30000, // § 2a Abs. 4
+    anrechnungsfreiCent: 30000, // § 10 Abs. 1, Abs. 5 Satz 2
     pauschbetragMonatCent: 10250, // § 2c Abs. 1: 1.230 / 12, Stand 01.01.2026
     wochenstundenHoechstens: 32, // § 1 Abs. 6
     einkommensgrenzeJahrCent: 17500000, // § 1 Abs. 8, Geburten ab 01.04.2025 (§ 28 Abs. 5)

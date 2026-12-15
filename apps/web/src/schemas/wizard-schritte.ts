@@ -50,7 +50,13 @@ const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
 /** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
 const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   haushalt: ['erwerbsfaehigkeit'],
-  einkommen: ['unterhaltEmpfaenger', 'rentenart', 'grundrentenzeiten33', 'zusatzrente'],
+  einkommen: [
+    'sonderzahlungenJahr',
+    'unterhaltEmpfaenger',
+    'rentenart',
+    'grundrentenzeiten33',
+    'zusatzrente',
+  ],
   wohnen: [],
   auswahl: [],
 };
@@ -297,6 +303,9 @@ function baueMitglied(
       },
     },
     vermoegenCent: person.vermoegen || '0',
+    ...(bekommtSonderzahlungen(person, stichtag)
+      ? { sonderzahlungenJahrCent: person.sonderzahlungenJahr || '0' }
+      : {}),
     /*
      * Kinder: Kindergeld und der Unterhalt vom anderen Elternteil (unterhaltsvorschuss.md).
      * Ob das Kind noch zur allgemeinbildenden Schule geht (§ 2 Abs. 4 UVG), leitet das
@@ -358,6 +367,14 @@ export function fragtMerkzeichenG(person: PersonEingaben, stichtag: string): boo
 /** Die Waisenrente eines minderjaehrigen Kindes braucht die Rentenfragen nicht */
 export function beziehtEigeneRente(person: PersonEingaben, stichtag: string): boolean {
   return person.erwerbsstatusPrimaer === 'rente' && istErwachsen(person, stichtag);
+}
+
+/** Nur wer Lohn bekommt, kann Weihnachts- oder Urlaubsgeld haben */
+export function bekommtSonderzahlungen(person: PersonEingaben, stichtag: string): boolean {
+  return (
+    ['angestellt', 'ausbildung'].includes(person.erwerbsstatusPrimaer) &&
+    istErwachsen(person, stichtag)
+  );
 }
 
 function alter(person: PersonEingaben, stichtag: string): number {

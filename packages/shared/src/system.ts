@@ -30,6 +30,7 @@ export const BERECHNETE_SYSTEME = [
   'wohngeld',
   'kinderzuschlag',
   'unterhaltsvorschuss',
+  'wbs',
 ] as const satisfies readonly SystemKey[];
 export type SystemKey = z.infer<typeof SystemKeySchema>;
 

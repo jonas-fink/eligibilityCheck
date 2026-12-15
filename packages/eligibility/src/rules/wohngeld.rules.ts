@@ -480,7 +480,10 @@ function freibetraegeJahrCent(
  * Wizard-Hinweis schon hoechstens der festgelegte; deshalb genuegt 12 × Monatsbetrag.
  * Nr. 1 (auswaerts wohnendes Haushaltsmitglied in Ausbildung) bildet das Modell nicht ab.
  */
-export function unterhaltsabzugJahrCent(haushalt: Haushalt, k: WohngeldKonstanten): number {
+export function unterhaltsabzugJahrCent(
+  haushalt: Haushalt,
+  k: Pick<WohngeldKonstanten, 'unterhaltsabzugHoechstensJahrCent'>,
+): number {
   let summe = 0;
   for (const mitglied of haushalt.mitglieder) {
     const zahlung = mitglied.unterhaltGezahlt;
@@ -548,7 +551,7 @@ const ZAHLUNGSARTEN_NACH_STATUS: Record<
   },
 };
 
-function zahlungsarten(
+export function zahlungsarten(
   status: string,
   personId: string,
   antworten: unknown,

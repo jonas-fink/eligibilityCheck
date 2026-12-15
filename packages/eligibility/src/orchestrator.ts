@@ -24,6 +24,7 @@ import { fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 import { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
+import { wbsModul } from './rules/wbs.rules.js';
 import { wohngeldModul } from './rules/wohngeld.rules.js';
 
 /**
@@ -43,6 +44,7 @@ const MODULE: readonly Regelmodul[] = [
   buergergeldModul,
   kinderzuschlagModul,
   unterhaltsvorschussModul,
+  wbsModul,
 ];
 
 export interface PruefungsEingabe {

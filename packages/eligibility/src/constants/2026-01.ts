@@ -1,4 +1,5 @@
 import type { Konstanten } from './typen.js';
+import { WBS_LAENDER } from './wbs-laender.js';
 
 /**
  * Konstanten-Set fuer den Rechtsstand ab 01.01.2026.
@@ -372,4 +373,8 @@ export const set202601: Konstanten = {
     mindestauszahlungCent: 500, // § 9 Abs. 3 Satz 3 UVG
     tageJeMonat: 30, // UVG-RL 2.2.1
   },
+  // ---------------------------------------------------------------------------
+  // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  wbs: WBS_LAENDER, // eine Tabelle fuer beide Sets, Quellen und Gueltigkeit stehen dort
 };

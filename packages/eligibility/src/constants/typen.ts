@@ -1,4 +1,4 @@
-import type { Unterhaltsempfaenger } from '@eligibilitycheck/shared';
+import type { Bundesland, Unterhaltsempfaenger } from '@eligibilitycheck/shared';
 
 /**
  * Form eines Konstanten-Sets. Jedes versionierte Set (2026-01.ts, 2026-07.ts …)
@@ -58,6 +58,108 @@ export interface Konstanten {
   readonly grundsicherung: GrundsicherungKonstanten;
   readonly kinderzuschlag: KinderzuschlagKonstanten;
   readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
+  /** § 9 WoFG und Landesrecht — null: fuer dieses Land liegen keine belegten Werte vor */
+  readonly wbs: Readonly<Record<Bundesland, WbsLandesregel | null>>;
+}
+
+/** Einkommensgrenze aus Grundwerten; der Kinderbetrag kommt zum Personenzuschlag HINZU */
+export interface WbsGrundwerte {
+  readonly p1Cent: number;
+  readonly p2Cent: number;
+  readonly jeWeitereCent: number;
+  readonly jeKindCent: number;
+}
+
+/** Nur SH: amtliche Summen statt Grundwerten, weil die Formel nicht amtlich belegt ist */
+export interface WbsSummen {
+  readonly summen: readonly {
+    readonly erwachsene: number;
+    readonly kinder: number;
+    readonly cent: number;
+  }[];
+}
+
+export interface WbsStufe {
+  /** steht so im Report */
+  readonly name: string;
+  readonly grenze: WbsGrundwerte | WbsSummen;
+  /** was die Stufe ueber die Reihenfolge hinaus bedeutet */
+  readonly bedeutung?: string;
+  /** Der WBS gilt nur fuer einzelne gefoerderte Wohnungen: 'vielleicht' statt 'ja' */
+  readonly nurBestimmteWohnungen?: true;
+}
+
+/** docs/module-specs/wbs.md 4 — alle Betraege sind JAHRESbetraege in Cent */
+export interface WbsLandesregel {
+  /** aufsteigend; die niedrigste eingehaltene Stufe zaehlt */
+  readonly stufen: readonly WbsStufe[];
+  /** § 13 Abs. 3 Satz 2 LWoFG RP — die Summe wird auf volle 100 Euro aufgerundet */
+  readonly aufVolleHundertEuro?: true;
+  /** ISO-Tag; davor galten andere Grenzen, die nicht hinterlegt sind. Fehlt: Datum nicht ermittelt */
+  readonly gueltigAb?: string;
+  /** Warum oberhalb der belegten Grenze kein "nein" moeglich ist (TH, ST, MV) */
+  readonly ungeklaertDarueber?: string;
+  /** ab diesem Stichtag koennen neue, hier fehlende Grenzen gelten (F7 der Recherche) */
+  readonly anpassungMoeglichAb?: string;
+
+  /** Pauschalabzug in Prozent fuer jede Art (Steuer, KV/PV, RV), die gezahlt wird */
+  readonly satzProzentJeZahlungsart: 0 | 10 | 12;
+  /** Werbungskostenpauschale auf erhaltenen Unterhalt */
+  readonly unterhaltPauschaleCent?: number;
+  /** § 14 WFNG NRW — die Ausbildungsverguetung eines Kindes zaehlt nicht */
+  readonly ausbildungsverguetungKindZaehltNicht?: true;
+  readonly unterhaltHoechstensCent: Readonly<Record<Unterhaltsempfaenger, number>>;
+  /** BW — die Hoechstbetraege gelten auch bei einem Titel */
+  readonly unterhaltDeckelAuchMitTitel?: true;
+
+  /** Freibetraege, die sich aus den Angaben ergeben */
+  readonly freibetraege: {
+    readonly zweiPersonenCent?: number;
+    readonly haushaltMitKindCent?: number;
+    readonly jeKindCent?: number;
+    readonly alleinerziehend?: {
+      readonly jeKindCent: number;
+      /** einmalig zusaetzlich fuer das erste Kind (BW, § 24b EStG) */
+      readonly erstesKindZusaetzlichCent?: number;
+      readonly unterJahren?: number;
+      readonly nurErwerbstaetig?: true;
+    };
+    /** eigenes Einkommen eines Kindes von 16 bis 24, hoechstens */
+    readonly kindeseinkommenHoechstensCent?: number;
+  };
+
+  /** Freibetraege, die der Wizard nicht abfragt: Sie machen aus "nein" ein "vielleicht" */
+  readonly nichtAbgefragt: {
+    /** je Person der hoechste Betrag; bei BW hebt er ab zwei Personen die Grenze */
+    readonly behinderung?: {
+      readonly cent: number;
+      readonly wer: string;
+      readonly abPersonen?: number;
+    };
+    readonly ehe?: {
+      readonly cent: number;
+      readonly wer: string;
+      readonly beideUnterJahren?: number;
+      /** NW — bei zwei Personen gibt es den Betrag schon ohne Ehe */
+      readonly abPersonen?: number;
+    };
+    readonly kinderbetreuung?: { readonly jeKindCent: number; readonly unterJahren: number };
+  };
+
+  readonly selbststaendigNichtPruefbar?: string;
+  /** Ab diesem Vielfachen der Grenze kann das Amt wegen des Vermoegens ablehnen */
+  readonly vermoegenFaktor?: number;
+
+  /** Auskuenfte fuer den Report — nur, wo sie belegt sind */
+  readonly gueltigkeit?: string;
+  readonly zeitraum?: 'vorjahr' | 'letzte12Monate';
+  readonly flaeche?: {
+    readonly qm: readonly [number, number, number, number, number];
+    readonly jeWeitereQm: number;
+    readonly alleinerziehendMitEinemKindQm?: number;
+  };
+  readonly einRaumJePerson?: true;
+  readonly hinweise?: readonly string[];
 }
 
 export interface RegelbedarfKonstanten {

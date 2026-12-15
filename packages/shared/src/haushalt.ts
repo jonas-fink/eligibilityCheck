@@ -198,6 +198,11 @@ export const HaushaltsmitgliedEingabeSchema = z
     hatMerkzeichenG: z.boolean().optional(),
 
     einkommen: EinkommenEingabeSchema,
+    /**
+     * Weihnachts-, Urlaubsgeld und andere Zahlungen, die nicht jeden Monat kommen: brutto je
+     * Jahr, nicht in `bruttoMonatlichCent` enthalten. Wirkt bisher nur beim WBS.
+     */
+    sonderzahlungenJahrCent: EuroAlsCentSchema.pipe(CentSchema).optional(),
     /** SPEC.md 6.2.3 — personenbezogen, weil die Freibetraege altersabhaengig sind */
     vermoegenCent: EuroAlsCentSchema.pipe(CentSchema),
 

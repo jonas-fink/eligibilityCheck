@@ -37,4 +37,5 @@ export { buergergeldModul } from './rules/buergergeld.rules.js';
 export { grundsicherungModul } from './rules/grundsicherung.rules.js';
 export { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
 export { unterhaltsvorschussModul } from './rules/unterhaltsvorschuss.rules.js';
+export { wbsModul } from './rules/wbs.rules.js';
 export { wohngeldModul } from './rules/wohngeld.rules.js';

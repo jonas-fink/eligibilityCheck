@@ -35,6 +35,11 @@ export interface PersonEingaben {
   bruttoMonatlich: string;
   nettoMonatlich: string;
   vermoegen: string;
+  /**
+   * Nur bei Erwachsenen mit Lohn (angestellt, Ausbildung) — Weihnachts-, Urlaubsgeld und
+   * Ähnliches, brutto im Jahr (Euro, Rohtext). Zählt beim WBS (wbs.md 2).
+   */
+  sonderzahlungenJahr: string;
   /** nur bei Kindern (SPEC.md 6.2.5) */
   kindergeld: boolean;
   /**
@@ -115,6 +120,7 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
     bruttoMonatlich: kind ? '0' : '',
     nettoMonatlich: kind ? '0' : '',
     vermoegen: '0',
+    sonderzahlungenJahr: '0',
     kindergeld: kind,
     erwerbsfaehigkeit: 'ja',
     merkzeichenG: false,

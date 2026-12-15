@@ -60,6 +60,28 @@ describe('Fragen zur Grundsicherung (SGB XII) je Person', () => {
     expect(ich).not.toHaveProperty('hatMerkzeichenG');
   });
 
+  it('schickt Sonderzahlungen nur bei Erwachsenen mit Lohn; alte Session-Eintraege zaehlen als 0', () => {
+    const mit = (erwerbsstatusPrimaer: string) => ({
+      erwerbsstatusPrimaer,
+      sonderzahlungenJahr: '1500',
+    });
+    const { sonderzahlungenJahr: _, ...altePerson } = neuePerson('ich', 'p5');
+    const ergebnis = mitglieder(
+      { ...neuePerson('ich', 'p1'), ...mit('angestellt') },
+      { ...neuePerson('partner', 'p2'), ...mit('arbeitslos') },
+      { ...neuePerson('kind', 'k1'), ...mit('ausbildung'), geburtsdatum: '2005-01-01' },
+      { ...neuePerson('kind', 'k2'), ...mit('ausbildung'), geburtsdatum: '2010-01-01' },
+      altePerson as WizardEingaben['personen'][number],
+    );
+    expect(ergebnis.map((m) => m.sonderzahlungenJahrCent)).toEqual([
+      '1500',
+      undefined,
+      '1500',
+      undefined,
+      '0',
+    ]);
+  });
+
   it('schickt die Rentenangaben nur bei "In Rente", nicht bei der Waisenrente eines Kindes', () => {
     const rente = {
       erwerbsstatusPrimaer: 'rente',

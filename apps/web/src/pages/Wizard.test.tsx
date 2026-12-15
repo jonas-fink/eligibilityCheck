@@ -161,7 +161,8 @@ describe('Wizard bis zum Report', () => {
     expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Unterhaltsvorschuss' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeDisabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(3);
+    expect(screen.getByRole('checkbox', { name: 'Wohnberechtigungsschein' })).toBeEnabled();
+    expect(screen.getAllByText('Kommt bald')).toHaveLength(2);
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
@@ -491,6 +492,44 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
       empfaenger: 'kind',
       festgelegt: true,
     });
+  });
+
+  it('fragt Angestellte nach Sonderzahlungen im Jahr und schickt sie in Euro', async () => {
+    const nutzer = userEvent.setup();
+    zeige();
+    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
+    await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
+    await nutzer.type(karte('Kind 1').getByLabelText('Geburtsdatum'), '2018-03-03');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    // Nur bei dir: Das Kind geht zur Schule
+    const sonder = screen.getByLabelText('Sonderzahlungen im Jahr (brutto)');
+    expect(sonder).toHaveValue('0');
+    expect(sonder).toHaveAccessibleDescription(/Weihnachtsgeld/);
+    await nutzer.type(karte('Du').getByLabelText('Bruttoeinkommen im Monat'), '2400');
+    await nutzer.type(karte('Du').getByLabelText('Nettoeinkommen im Monat'), '1700');
+    await nutzer.clear(sonder);
+    await nutzer.type(sonder, 'viel');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(sonder).toHaveAttribute('aria-invalid', 'true');
+    await nutzer.clear(sonder);
+    await nutzer.type(sonder, '2400,50');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+
+    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
+    await waitFor(() => expect(screen.getByLabelText('Bundesland')).toHaveValue('SH'));
+    await nutzer.type(screen.getByLabelText('Kaltmiete im Monat'), '600');
+    await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '0');
+    await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '0');
+    await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '50');
+    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+    await nutzer.click(screen.getByLabelText('Wohnberechtigungsschein'));
+    await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
+
+    await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
+    const geparst = HaushaltEingabeSchema.parse(fuehrePruefungDurch.mock.calls[0]![0].haushalt);
+    expect(geparst.mitglieder[0]?.sonderzahlungenJahrCent).toBe(240050);
+    expect(geparst.mitglieder[1]).not.toHaveProperty('sonderzahlungenJahrCent');
   });
 
   it('fragt bei einer Rente nach Art, Grundrentenzeiten und Zusatzrente', async () => {

@@ -1,4 +1,5 @@
 import type { Konstanten } from './typen.js';
+import { WBS_LAENDER } from './wbs-laender.js';
 
 /**
  * Konstanten-Set fuer den Rechtsstand ab 01.01.2027.
@@ -15,7 +16,8 @@ import type { Konstanten } from './typen.js';
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
- * verkuendet). Der Grundsicherungs-Block ist identisch. Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
+ * verkuendet). Der Grundsicherungs-Block ist identisch, der WBS-Block
+ * ist dieselbe Tabelle (Vorbehalte SH, BW, SN). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
  *
@@ -39,6 +41,27 @@ export const set202701: Konstanten = {
   gueltigBis: '2027-12-31',
 
   vorbehalte: [
+    {
+      pruefenAb: '2027-01-11', // die Tabelle 2026 galt ab 06.01.2026
+      was:
+        'WBS Schleswig-Holstein: neue Einkommensgrenzen zum 01.01.2027 (§ 9 Abs. 2 SHWoFG-DVO, alle zwei Jahre)? ' +
+        'Anlage 1 im Transparenzportal SH suchen. Ja: Summen fuer SH im Set 2027-01 ersetzen (eigene Zeile statt ' +
+        'WBS_LAENDER) und anpassungMoeglichAb entfernen. Nein: nur anpassungMoeglichAb entfernen.',
+    },
+    {
+      pruefenAb: '2027-01-04', // letzter Erlass 01.12.2025; fuer Dezember 2026 war keiner auffindbar
+      was:
+        'WBS Baden-Wuerttemberg: neuer Erlass des MLW zur Bezugsgroesse (zuletzt 71.000 Euro ab 01.12.2025)? ' +
+        'Ja: Grenzen und den Zuschlag bei Schwerbehinderung (5 % der Bezugsgroesse) fuer 2027 ersetzen. ' +
+        'Nein: anpassungMoeglichAb entfernen.',
+    },
+    {
+      pruefenAb: '2027-01-04',
+      was:
+        'WBS Sachsen: Feststellung im Saechsischen Amtsblatt, ob die Grenzen zum 01.01.2027 fortgeschrieben werden ' +
+        '(§ 3 SaechsEinkGrenzVO, nur bei mehr als 4 % Preisanstieg Oktober zu Oktober; Destatis Oktober 2026: 2,8 %). ' +
+        'Erwartet: keine Aenderung.',
+    },
     {
       pruefenAb: '2026-12-19',
       was:
@@ -471,4 +494,8 @@ export const set202701: Konstanten = {
     mindestauszahlungCent: 500, // § 9 Abs. 3 Satz 3 UVG
     tageJeMonat: 30, // UVG-RL 2.2.1
   },
+  // ---------------------------------------------------------------------------
+  // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  wbs: WBS_LAENDER, // eine Tabelle fuer beide Sets, Quellen und Gueltigkeit stehen dort
 };

@@ -56,6 +56,8 @@ describe('Konstanten-Sets', () => {
       stufe2: 57100,
       stufe3: 66900,
     });
+    // WBS: dieselbe Landestabelle (Vorbehalte SH, BW, SN)
+    expect(neu.wbs).toBe(alt.wbs);
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
     expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
   });

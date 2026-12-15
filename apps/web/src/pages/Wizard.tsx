@@ -18,6 +18,7 @@ import { useWizard } from '../hooks/use-wizard.js';
 import {
   BUNDESLAND_OPTIONEN,
   SCHRITTE,
+  bekommtSonderzahlungen,
   beziehtEigeneRente,
   bundeslandAusName,
   fehlerImSchritt,
@@ -290,6 +291,19 @@ export function Wizard() {
                 />
               );
             })}
+            {/* wbs.md 2 — der WBS rechnet mit dem Jahreseinkommen */}
+            {bekommtSonderzahlungen(person, heute()) && (
+              <Feld
+                label={t('wizard.felder.sonderzahlungenJahr')}
+                hinweis={t('wizard.felder.sonderzahlungenJahrHinweis')}
+                // Session-Eintraege von vor dem Feld haben es nicht
+                wert={person.sonderzahlungenJahr ?? '0'}
+                onChange={(wert) => setzePerson(index, 'sonderzahlungenJahr', wert)}
+                fehler={meldung(fehler[fehlerSchluessel(index, 'sonderzahlungenJahr')])}
+                einheit={t('wizard.felder.euro')}
+                inputMode="decimal"
+              />
+            )}
             {/* grundsicherung.md 2 — davon haengen Freibetraege und der Zugang ab */}
             {beziehtEigeneRente(person, heute()) && (
               <>

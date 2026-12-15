@@ -3,6 +3,7 @@ import {
   PruefungRequestSchema,
   SYSTEM_KEYS,
   lebensmonatAm,
+  type BafoegAntwortenWire,
   type ElterngeldAntwortenWire,
   type HaushaltWire,
   type SystemKey,
@@ -77,6 +78,8 @@ interface Fall {
   mitPartner?: boolean;
   ichAnders?: Partial<MitgliedWire> & { lohn?: string };
   partnerLohn?: string;
+  partnerAnders?: Partial<MitgliedWire>;
+  bafoeg?: BafoegAntwortenWire;
   stichtag?: string;
   systeme?: SystemKey[];
 }
@@ -87,6 +90,8 @@ function eingabeFuer({
   mitPartner = false,
   ichAnders,
   partnerLohn = '1500',
+  partnerAnders = {},
+  bafoeg,
   stichtag = '2026-10-15',
   systeme = ['elterngeld'],
 }: Fall) {
@@ -95,7 +100,9 @@ function eingabeFuer({
       pruefungsStichtag: stichtag,
       mitglieder: [
         ichAnders ? person('ich', '1995-03-01', ichAnders) : ich,
-        ...(mitPartner ? [person('partner', '1994-03-01', { lohn: partnerLohn })] : []),
+        ...(mitPartner
+          ? [person('partner', '1994-03-01', { lohn: partnerLohn, ...partnerAnders })]
+          : []),
         ...kinder,
       ],
       wohnsituation: {
@@ -110,7 +117,10 @@ function eingabeFuer({
       },
     },
     interessierendeSysteme: systeme,
-    systemSpecificAnswers: antworten ? { elterngeld: { ...ANTWORTEN, ...antworten } } : {},
+    systemSpecificAnswers: {
+      ...(antworten ? { elterngeld: { ...ANTWORTEN, ...antworten } } : {}),
+      ...(bafoeg ? { bafoeg } : {}),
+    },
   });
   return {
     haushalt: anfrage.haushalt,
@@ -467,7 +477,7 @@ describe('Elterngeld: Hinweise und Nachbarn', () => {
   });
 });
 
-describe('Elterngeld als Einkommen bei Wohngeld, NG und KiZ (§ 10 BEEG, Recherche F9)', () => {
+describe('Elterngeld als Einkommen bei den anderen Leistungen (§ 10 BEEG, Recherche F9)', () => {
   const alle = [...SYSTEM_KEYS];
   const kind = (geburtsdatum = '2026-05-10', id = 'baby') =>
     person(id, geburtsdatum, { kindergeldWirdBezogen: true });
@@ -574,14 +584,150 @@ describe('Elterngeld als Einkommen bei Wohngeld, NG und KiZ (§ 10 BEEG, Recherc
     expect(ohne.eligible).toBe('ja');
   });
 
-  it('nennt Mutterschaftsgeld, Befristung und die Leistungen ohne Elterngeld', () => {
+  it('nennt Mutterschaftsgeld, Befristung und beim WBS, dass es fehlt', () => {
     const fall = { antworten: { mutterschaftsgeld: true } };
     const { text } = ergebnis('buergergeld', fall);
     expect(text).toContain('Das gilt ab dem 3. Lebensmonat');
     expect(text).toContain('zeitlich begrenzt');
-    const gross = { ...fall, kinder: [kind(), kind('2013-01-10', 'gross')] };
-    expect(ergebnis('unterhaltsvorschuss', gross).text).toContain('nicht dazugerechnet');
+    expect(ergebnis('wbs', fall).text).toContain('Elterngeld haben wir hier nicht dazugerechnet');
     expect(ergebnis('elterngeld', fall).text).toContain('schon eingerechnet');
+  });
+
+  describe('Grundsicherung (SGB XII), Paar mit einer erwerbsfaehigen Person', () => {
+    const paar = { mitPartner: true, partnerLohn: '0' };
+    const krank = { partnerAnders: { erwerbsfaehigkeit: 'neinDauerhaft' as const } };
+    const betraege = (fall: Fall) => {
+      const a = rechne({ ...paar, ...krank, ...fall });
+      return [a.grundsicherung!, a.buergergeld!].map((x) => x.berechnung.bedarfslueckeCent);
+    };
+    const gs = (fall: Fall) =>
+      rechne({ ...paar, ...krank, ...fall }).grundsicherung!.berechnung.betragCent;
+
+    it('Elterngeld der kranken Person: 300 − 250 = 50, ohne die 30 Euro Pauschale', () => {
+      // Bedarf 506 + 750 / 3 = 756
+      expect(gs({ antworten: null })).toBe(cent(756));
+      const antworten = { personId: 'partner', nettoVorherCent: '352.5' };
+      expect(gs({ antworten })).toBe(cent(706));
+    });
+
+    it('Elterngeld der anderen Person zaehlt nur ueber ihrem Bedarf und dem des Kindes', () => {
+      // 1.135,88 − 330 = 805,88; darueber 756 selbst und 357 + 250 − 259 = 348 fuer das Kind
+      expect(gs({})).toBe(cent(756));
+      // 1.800 − 330 = 1.470; Ueberschuss 1.470 − 756 − 348 = 366, Rest 756 − 366
+      expect(gs({ antworten: { nettoVorherCent: '3000' } })).toBe(cent(390));
+      // Wie derselbe Betrag als anderes Einkommen: in jeder der beiden Rechnungen genau einmal
+      const sonstiges = (netto: string) => ({
+        antworten: null,
+        ichAnders: {
+          einkommen: {
+            bruttoMonatlichCent: netto,
+            nettoMonatlichCent: netto,
+            arten: {
+              erwerbstaetigkeitCent: '0',
+              renteCent: '0',
+              kapitalertraegeCent: '0',
+              sonstigeCent: netto,
+            },
+          },
+        },
+      });
+      expect(betraege({})).toEqual(betraege(sonstiges('835.88')));
+      expect(betraege({ antworten: { nettoVorherCent: '3000' } })).toEqual(
+        betraege(sonstiges('1500')),
+      );
+    });
+  });
+
+  describe('Unterhaltsvorschuss ab 12: 600 Euro (§ 1 Abs. 1a Satz 1 Nr. 2 UVG)', () => {
+    const uvg = (nettoVorherCent: string | null) =>
+      ergebnis('unterhaltsvorschuss', {
+        kinder: [kind(), kind('2011-01-10', 'gross')],
+        antworten: nettoVorherCent === null ? null : { nettoVorherCent },
+      });
+
+    it('1.135,88 − 300 = 835,88 reichen: 227 fuer das Baby und 394', () => {
+      expect(uvg(null).geschaetzterBetragCent).toBe(cent(227));
+      expect(uvg('1850')).toMatchObject({ eligible: 'ja', geschaetzterBetragCent: cent(621) });
+      expect(uvg('1850').text).toContain('Bei Kindern ab 12 Jahren');
+    });
+
+    it('nur der Teil ueber dem Freibetrag zaehlt: 647,10 − 300 = 347,10 reichen nicht', () => {
+      // E 897,50 × 72,1 %; das ganze Elterngeld laege ueber 600
+      expect(uvg('1000').geschaetzterBetragCent).toBe(cent(227));
+    });
+
+    it('knapp: 900,25 − 300, am unteren Ende der Spanne unter 600 — Grenzbereich', () => {
+      const e = uvg('1487.5');
+      expect(e.eligible).toBe('vielleicht');
+      expect(e.text).toContain('Es ist knapp');
+    });
+
+    it('bei kleinen Kindern aendert Elterngeld nichts, dann steht es auch nicht da', () => {
+      expect(ergebnis('unterhaltsvorschuss', {}).text).not.toContain('Elterngeld');
+    });
+  });
+
+  describe('BAföG (§ 1 Nr. 2 Buchst. f BAföG-EinkommensV)', () => {
+    const teil = {
+      bekannt: true,
+      gruppe: 'angestellt',
+      einkuenfteJahrCent: '0',
+      steuernJahrCent: '0',
+    } as const;
+    const bafoeg: BafoegAntwortenWire = {
+      personId: 'ich',
+      ausbildungsart: 'hochschule',
+      beginn: '2026-10-01',
+      wohnen: 'eigene',
+      krankenversicherung: 'studentisch',
+      staatsangehoerigkeit: 'deutsch',
+      regulaer: 'ja',
+      vorherGearbeitet: 'nein',
+      eltern: {
+        situation: 'verheiratetZusammen',
+        teile: [teil, teil],
+        geschwisterInAusbildung: 0,
+        geschwisterSonstige: 0,
+      },
+    };
+    const studium = { erwerbsstatusPrimaer: 'studium' as const, isStudent: true };
+    const fall = { bafoeg, ichAnders: studium };
+    const wirkung = (f: Fall) => rechne({ ...fall, ...f }).bafoeg!.bafoegWirkung!;
+
+    it('eigenes: 1.800 − 300 − 389 − 770 = 341 weniger, auch was an andere weitergeht', () => {
+      const ohne = wirkung({ antworten: null });
+      const hoch = { antworten: { nettoVorherCent: '3000' } };
+      expect(wirkung(hoch).mindestensCent).toBe(ohne.mindestensCent - cent(341));
+      expect(wirkung(hoch).hoechstensCent).toBe(ohne.hoechstensCent - cent(341));
+      // NG: Wer studiert, ist ausgeschlossen; fuer das Baby zaehlt nur, was ueber dem eigenen Bedarf
+      // von 563 + 202,68 + 375 = 1.140,68 liegt: 992 − 341 − 100 + 1.500 = 2.051
+      const ng = (f: Fall) =>
+        rechne({ ...fall, ...f }).buergergeld!.berechnung.anrechenbaresEinkommenCent!;
+      expect(ng(hoch) - ng({ antworten: null })).toBe(cent(2051 - 1140.68));
+      // 1.135,88 − 300 liegen unter den Freibetraegen
+      expect(wirkung({})).toEqual(ohne);
+    });
+
+    it('unsicheres Elterngeld macht auch das weitergegebene BAföG unsicher', () => {
+      const ohne = wirkung({ antworten: null });
+      const offen = wirkung({ antworten: { andereLeistung: 'lohnersatz' } });
+      expect(offen.hoechstensCent).toBe(ohne.hoechstensCent);
+      // Hoechstens 1.800 + 180: 1.980 − 300 − 1.159 = 521
+      expect(offen.mindestensCent).toBe(ohne.mindestensCent - cent(521));
+    });
+
+    it('BAföG fuer die eine, Elterngeld fuer die andere Person: beides zaehlt, jedes einmal', () => {
+      const paar = { ...fall, mitPartner: true, partnerLohn: '0' };
+      const mit = { ...paar, antworten: { personId: 'partner' } };
+      expect(rechne(mit).bafoeg!.berechnung).toEqual(
+        rechne({ ...paar, antworten: null }).bafoeg!.berechnung,
+      );
+      const ng = (f: Fall) => rechne(f).buergergeld!.berechnung.anrechenbaresEinkommenCent!;
+      expect(ng(mit) - ng({ ...paar, antworten: null })).toBe(cent(805.88));
+      const { text } = ergebnis('buergergeld', mit);
+      expect(text).toContain('Dein BAföG ist hier mit');
+      expect(text).toContain('Das Elterngeld deiner Partnerin oder deines Partners ist hier mit');
+    });
   });
 
   it('nicht ausgewaehlt oder nicht beantwortet: die anderen sieben bleiben genau gleich', () => {

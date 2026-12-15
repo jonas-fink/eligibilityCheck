@@ -505,7 +505,7 @@ function dauerText(hatPartner: boolean): string {
 }
 
 const anrechnungText = (sicher: boolean, laeuft = false) =>
-  `Elterngeld zählt bei Wohngeld, Neuer Grundsicherung und Kinderzuschlag als Einkommen, meist bleiben bis zu 300 Euro im Monat frei. ${
+  `Elterngeld zählt bei anderen Leistungen als Einkommen, zum Beispiel bei Wohngeld, Neuer Grundsicherung, Kinderzuschlag und BAföG. Meist bleiben bis zu 300 Euro im Monat frei. ${
     sicher
       ? 'Wo wir es in diesen Beträgen schon eingerechnet haben, steht es dabei.'
       : laeuft

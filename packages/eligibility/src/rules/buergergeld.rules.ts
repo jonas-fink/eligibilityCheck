@@ -206,6 +206,9 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
   let mehrbedarfGesamt = 0;
   let einkommen = 0;
   let kindergeldGesamt = 0;
+  let kindergeldUeberschuss = 0;
+  // Was von der 30-Euro-Pauschale der kindergeldberechtigten Person ungenutzt bleibt
+  let restPauschaleBerechtigte = 0;
 
   for (const mitglied of haushalt.mitglieder) {
     const regelbedarf = regelbedarfCent(mitglied, haushalt, konstanten.regelbedarf);
@@ -243,22 +246,33 @@ function rechne(haushalt: Haushalt, antworten: unknown, konstanten: Konstanten):
       mitglied.einkommen.arten.erwerbstaetigkeitCent === 0
         ? k.versicherungspauschaleCent
         : 0;
-    const eigenesEinkommen = Math.max(
-      0,
+    const rohesEinkommen =
       Math.max(0, mitglied.einkommen.nettoMonatlichCent - freibetrag) +
-        (mitglied.unterhaltErhaltenCent ?? 0) -
-        pauschale,
-    );
+      (mitglied.unterhaltErhaltenCent ?? 0);
+    const eigenesEinkommen = Math.max(0, rohesEinkommen - pauschale);
     einkommen += eigenesEinkommen;
+    if (mitglied.istHauptantragsteller) {
+      restPauschaleBerechtigte = Math.max(0, pauschale - rohesEinkommen);
+    }
 
     // § 11 Abs. 1 Satz 5 SGB II — Kindergeld ist Einkommen des Kindes, soweit es
-    // dort zur Sicherung des Lebensunterhalts benoetigt wird. Ein Ueberschuss
-    // bleibt nach buergergeld.md 6 unberuecksichtigt.
+    // dort zur Sicherung des Lebensunterhalts benoetigt wird. Den Ueberschuss rechnet
+    // FW-SGB II Rz. 11.40 der kindergeldberechtigten Person zu.
     if (mitglied.istKind && mitglied.kindergeldWirdBezogen === true) {
       const restbedarf = Math.max(0, regelbedarf + mehrbedarf + kduJePerson - eigenesEinkommen);
-      kindergeldGesamt += Math.min(konstanten.kindergeldMonatlichCent, restbedarf);
+      const beimKind = Math.min(konstanten.kindergeldMonatlichCent, restbedarf);
+      kindergeldGesamt += beimKind;
+      kindergeldUeberschuss += konstanten.kindergeldMonatlichCent - beimKind;
     }
   }
+
+  /*
+   * ponytail: kindergeldberechtigt ist die antragstellende Person — der Wizard fragt
+   * nicht, welcher Elternteil das Kindergeld bezieht. Fuer die Summe der BG ist das
+   * gleich; nur die 30-Euro-Pauschale haengt daran: Hatte sie kein eigenes Einkommen,
+   * mindert die Pauschale den Ueberschuss (§ 6 Abs. 1 Nr. 1 GrusiGV).
+   */
+  einkommen += Math.max(0, kindergeldUeberschuss - restPauschaleBerechtigte);
 
   /*
    * Hier und nur hier wird auf volle Cent gerundet: Prozentsaetze auf Regelbedarf

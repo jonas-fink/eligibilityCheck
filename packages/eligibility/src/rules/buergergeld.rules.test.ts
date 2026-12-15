@@ -303,11 +303,13 @@ describe('Neue Grundsicherung — ganze Haushalte (buergergeld.md 3)', () => {
     expect(berechnung.betragCent).toBe(156368);
   });
 
-  it('Kindergeld nur bis zum Restbedarf des Kindes (§ 11 Abs. 1 Satz 5, buergergeld.md 6)', () => {
+  it('Kindergeld beim Kind nur bis zum Restbedarf, der Ueberschuss beim Elternteil (§ 11 Abs. 1 Satz 5, FW Rz. 11.40)', () => {
     /*
      * Wie oben, das Kind erhaelt 600 Euro Unterhalt:
-     * Restbedarf Kind = 707 − 600 = 107 -> nur 107 Euro Kindergeld angerechnet
-     * anrechenbar = 600 + 107 = 707; Luecke = 1.822,68 − 707 = 1.115,68
+     * Restbedarf Kind = 707 − 600 = 107 -> 107 Euro Kindergeld beim Kind
+     * Ueberschuss 259 − 107 = 152 beim Elternteil; der hat kein eigenes Einkommen,
+     * also mindert die 30-Euro-Pauschale den Ueberschuss: 152 − 30 = 122
+     * anrechenbar = 600 + 107 + 122 = 829; Luecke = 1.822,68 − 829 = 993,68
      */
     const h = haushalt(
       [
@@ -317,8 +319,24 @@ describe('Neue Grundsicherung — ganze Haushalte (buergergeld.md 3)', () => {
       { kalt: 550, neben: 100, heiz: 50 },
     );
     const { berechnung } = berechne(h);
-    expect(berechnung.anrechenbaresEinkommenCent).toBe(70700);
-    expect(berechnung.betragCent).toBe(111568);
+    expect(berechnung.anrechenbaresEinkommenCent).toBe(82900);
+    expect(berechnung.betragCent).toBe(99368);
+  });
+
+  it('Kindergeld-Ueberschuss bei erwerbstaetigem Elternteil voll, ohne Pauschale', () => {
+    /*
+     * Wie oben, Elternteil 1.000 brutto / 800 netto. Freibetrag 100 + 0,2 × 420 + 0,3 × 480
+     * = 328 -> 472. Kind: 600 Unterhalt + 107 Kindergeld; Ueberschuss 152 beim Elternteil.
+     * anrechenbar = 472 + 600 + 107 + 152 = 1.331
+     */
+    const h = haushalt(
+      [
+        person('p1', { geburtsdatum: '1995-06-01', ...angestellt(1000, 800) }),
+        kind('k1', '2021-08-01', { unterhaltErhaltenCent: '600' }),
+      ],
+      { kalt: 550, neben: 100, heiz: 50 },
+    );
+    expect(berechne(h).berechnung.anrechenbaresEinkommenCent).toBe(133100);
   });
 
   it('Paar mit zwei Kindern (10, 15), ein Einkommen 2.000 brutto / 1.500 netto -> 1.233 Euro', () => {

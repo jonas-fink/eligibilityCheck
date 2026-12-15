@@ -88,6 +88,9 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
   // Zuerst die Betragsart (SPEC.md 6.5.4), erst danach ein Betrag.
   if (ergebnis.betragsart === 'keineGeldleistung') return null;
 
+  // Der halbe Mindestbetrag mit Zuschlag ist 187,50 Euro; die anderen Systeme zeigen volle Euro
+  const zeige = ergebnis.system === 'elterngeld' ? teilbetrag : formatiereEuroRund;
+
   // Ein Betrag neben "nicht pruefbar" ist ein Widerspruch, den der Nutzer
   // zugunsten des Betrags aufloest (SPEC.md 6.5.3).
   if (ergebnis.eligible === 'nicht_pruefbar') return null;
@@ -95,8 +98,7 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
   if (ergebnis.betragSpanne) {
     return (
       <p className="betrag text-3xl">
-        {formatiereEuroRund(ergebnis.betragSpanne.vonCent)} –{' '}
-        {formatiereEuroRund(ergebnis.betragSpanne.bisCent)}{' '}
+        {zeige(ergebnis.betragSpanne.vonCent)} – {zeige(ergebnis.betragSpanne.bisCent)}{' '}
         <span className="text-base font-normal">{t('report.monatlich')}</span>
       </p>
     );
@@ -106,7 +108,7 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
 
   return (
     <p className="betrag text-3xl">
-      {formatiereEuroRund(ergebnis.geschaetzterBetragCent)}{' '}
+      {zeige(ergebnis.geschaetzterBetragCent)}{' '}
       <span className="text-base font-normal">{t('report.monatlich')}</span>
       {ergebnis.betragAufteilung && ergebnis.geschaetzterBetragCent > 0 && (
         <span className="block text-base font-normal">

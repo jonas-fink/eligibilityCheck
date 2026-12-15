@@ -16,7 +16,7 @@ import { WBS_LAENDER } from './wbs-laender.js';
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
- * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext). Der Grundsicherungs-Block ist identisch, der WBS-Block
+ * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext). Elterngeld ist identisch (Vorbehalte). Der Grundsicherungs-Block ist identisch, der WBS-Block
  * ist dieselbe Tabelle (Vorbehalte SH, BW, SN). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
@@ -41,6 +41,22 @@ export const set202701: Konstanten = {
   gueltigBis: '2027-12-31',
 
   vorbehalte: [
+    {
+      pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026, TOP 29
+      was:
+        'Elterngeld-Reform (BR-Drs. 675/26, BT-Drs. 21/9748): Ergebnis des ersten Durchgangs im Bundesrat ' +
+        'nachlesen (bundesrat.de, Plenarsitzung 1071, TOP 29). Es ist nur eine Stellungnahme, kein Gesetz: keine ' +
+        'Werte aendern. Pruefen, ob der Stichtag 01.11.2027 noch gilt; sonst elterngeld.geburtVor in beiden Sets ' +
+        'anpassen. Danach diesen Eintrag loeschen.',
+    },
+    {
+      pruefenAb: '2027-07-01',
+      was:
+        'Elterngeld-Reform (BT-Drs. 21/9748) im BGBl. verkuendet? Ja: verkuendete Werte als zweiten Satz anlegen ' +
+        'und im Modul nach dem GEBURTSDATUM verzweigen, nicht nach dem Stichtag; Uebergangsrecht (§ 27) pruefen. ' +
+        'Nein: Geburten ab elterngeld.geburtVor bleiben nicht pruefbar, pruefenAb verschieben. Ist der Entwurf ' +
+        'gescheitert, geburtVor entfernen.',
+    },
     {
       pruefenAb: '2027-01-04', // 2025 kam die Bekanntmachung im November
       was:
@@ -548,6 +564,46 @@ export const set202701: Konstanten = {
     studienstarthilfeCent: 100000, // § 56a Abs. 1
     studienstarthilfeUnterJahren: 25, // § 56 Abs. 1
     erhoehungGeplant: true,
+  },
+  // ---------------------------------------------------------------------------
+  // Elterngeld — docs/module-specs/elterngeld-recherche-2026-12.md
+  // ---------------------------------------------------------------------------
+  elterngeld: {
+    geburtAb: '2025-05-01', // § 28 Abs. 1b: davor gilt die Fassung bis 30.04.2025
+    geburtVor: '2027-11-01', // Reform geplant (BT-Drs. 21/9748), nicht beschlossen: keine Werte daraus
+    ersatzrate: {
+      grundPromille: 670, // § 2 Abs. 1 Satz 1
+      hoechstensPromille: 1000, // § 2 Abs. 2 Satz 1
+      mindestensPromille: 650, // § 2 Abs. 2 Satz 2
+      erhoehungUnterCent: 100000,
+      absenkungUeberCent: 120000,
+      schrittCent: 200, // "fuer je 2 Euro"; nur volle Schritte (RL 2.2.1)
+    },
+    hoechstbetragCent: 180000, // § 2 Abs. 1 Satz 2
+    mindestbetragCent: 30000, // § 2 Abs. 4
+    voreinkommenHoechstensCent: 277000, // § 2 Abs. 3 Satz 2
+    geschwisterbonus: {
+      promille: 100, // § 2a Abs. 1 Satz 1
+      mindestensCent: 7500,
+      stufen: [
+        { kinder: 2, unterJahren: 3 }, // Nr. 1
+        { kinder: 3, unterJahren: 6 }, // Nr. 2
+      ],
+      beiBehinderungUnterJahren: 14, // § 2a Abs. 2 Satz 3
+    },
+    mehrlingszuschlagCent: 30000, // § 2a Abs. 4
+    pauschbetragMonatCent: 10250, // § 2c Abs. 1: 1.230 / 12, Stand 01.01.2026
+    wochenstundenHoechstens: 32, // § 1 Abs. 6
+    einkommensgrenzeJahrCent: 17500000, // § 1 Abs. 8, Geburten ab 01.04.2025 (§ 28 Abs. 5)
+    basisBisLebensmonat: 14, // § 4 Abs. 1 Satz 3
+    erstantragBisLebensmonat: 18, // § 7 Abs. 1: drei Lebensmonate zurueck, also noch lueckenlos ab dem 15.
+    plusBisLebensmonat: 32, // § 4 Abs. 1 Satz 4
+    naeherung: {
+      abweichungCent: 3000,
+      abweichungGeringCent: 7000,
+      geringesNettoUnterCent: 100000,
+      hoechstbetragAbNettoCent: 290000,
+    },
   },
   // ---------------------------------------------------------------------------
   // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md

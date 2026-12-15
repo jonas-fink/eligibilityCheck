@@ -15,13 +15,19 @@ import {
 import type {
   PersonEingaben,
   PersonFeld,
+  SystemSchritt,
   WizardEingaben,
   WohnFeld,
 } from '../context/wizard-context.js';
 import { baueBafoegAntworten, bafoegFehler, bafoegFragen } from './bafoeg-fragen.js';
+import {
+  baueElterngeldAntworten,
+  elterngeldFehler,
+  elterngeldFragen,
+} from './elterngeld-fragen.js';
 
 /**
- * Der Wizard in vier Schritten (SPEC.md 5), mit BAföG in fuenf. Welche Felder in welchem Schritt
+ * Der Wizard in vier Schritten (SPEC.md 5), mit BAföG und Elterngeld je einer mehr. Welche Felder in welchem Schritt
  * liegen, steht hier — nicht in den Komponenten, damit Fortschrittsanzeige und
  * Validierung dieselbe Quelle haben.
  *
@@ -31,12 +37,12 @@ import { baueBafoegAntworten, bafoegFehler, bafoegFragen } from './bafoeg-fragen
  * rechnenden Modulen dazu.
  */
 export const SCHRITTE = ['haushalt', 'einkommen', 'wohnen', 'auswahl'] as const;
-/** Kommt nur dazu, wenn die Leistung ausgewaehlt ist — deshalb hinter der Auswahl */
-const ALLE_SCHRITTE = [...SCHRITTE, 'bafoeg'] as const;
-export type Schritt = (typeof ALLE_SCHRITTE)[number];
+/** Kommen nur dazu, wenn die Leistung ausgewaehlt ist — deshalb hinter der Auswahl */
+const SYSTEM_SCHRITTE = ['bafoeg', 'elterngeld'] as const satisfies readonly SystemSchritt[];
+export type Schritt = (typeof SCHRITTE)[number] | SystemSchritt;
 
 export function schritteFuer(systeme: readonly string[]): readonly Schritt[] {
-  return systeme.includes('bafoeg') ? ALLE_SCHRITTE : SCHRITTE;
+  return [...SCHRITTE, ...SYSTEM_SCHRITTE.filter((s) => systeme.includes(s))];
 }
 
 /**
@@ -55,6 +61,7 @@ const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   wohnen: [],
   auswahl: [],
   bafoeg: [],
+  elterngeld: [],
 };
 /** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
 const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
@@ -69,6 +76,7 @@ const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   wohnen: [],
   auswahl: [],
   bafoeg: [],
+  elterngeld: [],
 };
 const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
   haushalt: [],
@@ -76,6 +84,7 @@ const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
   wohnen: ['plz', 'wohnort', 'bundesland', 'kaltmiete', 'nebenkosten', 'heizkosten', 'wohnflaeche'],
   auswahl: [],
   bafoeg: [],
+  elterngeld: [],
 };
 
 export function schrittVollstaendig(
@@ -87,6 +96,9 @@ export function schrittVollstaendig(
   const gefuellt = (wert: string | boolean) => typeof wert !== 'string' || wert.trim().length > 0;
   if (schritt === 'bafoeg') {
     return bafoegFragen(eingaben, heute()).every((feld) => gefuellt(eingaben.bafoeg[feld]));
+  }
+  if (schritt === 'elterngeld') {
+    return elterngeldFragen(eingaben, heute()).every((feld) => gefuellt(eingaben.elterngeld[feld]));
   }
   return (
     WOHNFELDER[schritt].every((feld) => gefuellt(eingaben[feld])) &&
@@ -149,9 +161,10 @@ export function feldFehler(
   systeme: readonly string[] = [],
 ): FeldFehler {
   const fehler: FeldFehler = {};
-  if (systeme.includes('bafoeg')) {
-    for (const [feld, meldung] of Object.entries(bafoegFehler(eingaben, stichtag))) {
-      fehler[`bafoeg.${feld}`] = meldung;
+  const systemFehler = { bafoeg: bafoegFehler, elterngeld: elterngeldFehler };
+  for (const system of SYSTEM_SCHRITTE.filter((s) => systeme.includes(s))) {
+    for (const [feld, meldung] of Object.entries(systemFehler[system](eingaben, stichtag))) {
+      fehler[`${system}.${feld}`] = meldung;
     }
   }
   for (const [pfad, meldung] of Object.entries(pruefeHaushalt(baueHaushalt(eingaben, stichtag)))) {
@@ -169,16 +182,17 @@ export function feldFehler(
             : letztes.replace(/(Cent|Qm)$/, '');
     const schluessel = teile[0] === 'mitglieder' && teile[1] ? `${teile[1]}.${feld}` : feld;
     // Pfade ohne Formularfeld (etwa Rollenfehler auf `mitglieder`) verhindert die UI selbst
-    if (schrittVonSchluessel(schluessel) >= 0) fehler[schluessel] ??= meldung;
+    if (schrittVonSchluessel(schluessel)) fehler[schluessel] ??= meldung;
   }
   return fehler;
 }
 
-function schrittVonSchluessel(schluessel: string): number {
-  if (schluessel.startsWith('bafoeg.')) return ALLE_SCHRITTE.indexOf('bafoeg');
+function schrittVonSchluessel(schluessel: string): Schritt | undefined {
+  const system = SYSTEM_SCHRITTE.find((s) => schluessel.startsWith(`${s}.`));
+  if (system) return system;
   const feld = schluessel.split('.').at(-1) as string;
   const istPerson = schluessel.includes('.');
-  return SCHRITTE.findIndex((schritt) =>
+  return SCHRITTE.find((schritt) =>
     istPerson
       ? [...PERSONENFELDER[schritt], ...BEDINGTE_PERSONENFELDER[schritt]].includes(
           feld as PersonFeld,
@@ -187,16 +201,15 @@ function schrittVonSchluessel(schluessel: string): number {
   );
 }
 
-/** Erster Schritt, in dem ein Fehler steht — dorthin springt der Wizard. */
-export function schrittMitFehler(fehler: FeldFehler): number {
-  const schritte = Object.keys(fehler).map(schrittVonSchluessel);
-  return schritte.length > 0 ? Math.min(...schritte) : -1;
+/** Erster sichtbarer Schritt, in dem ein Fehler steht — dorthin springt der Wizard. */
+export function schrittMitFehler(fehler: FeldFehler, schritte: readonly Schritt[]): number {
+  const betroffen = Object.keys(fehler).map(schrittVonSchluessel);
+  return schritte.findIndex((schritt) => betroffen.includes(schritt));
 }
 
 export function fehlerImSchritt(schritt: Schritt, fehler: FeldFehler): FeldFehler {
-  const index = ALLE_SCHRITTE.indexOf(schritt);
   return Object.fromEntries(
-    Object.entries(fehler).filter(([schluessel]) => schrittVonSchluessel(schluessel) === index),
+    Object.entries(fehler).filter(([schluessel]) => schrittVonSchluessel(schluessel) === schritt),
   );
 }
 
@@ -216,14 +229,17 @@ export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
  * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die zwei Fragen von den
  * Karten der Erwachsenen (buergergeld.md 2); ob jemand 3 Stunden arbeiten kann, steht je
  * Person im Haushalt. Fuer den Unterhaltsvorschuss das Haekchen
- * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG). Fuer BAföG der eigene Schritt, und nur,
- * wenn BAföG ausgewaehlt ist.
+ * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG). Fuer BAföG und Elterngeld der eigene
+ * Schritt, und nur, wenn die Leistung ausgewaehlt ist.
  */
 export function baueSystemAnswers(
   eingaben: WizardEingaben,
   systeme: readonly string[] = [],
 ): NonNullable<PruefungRequestWire['systemSpecificAnswers']> {
   const bafoeg = systeme.includes('bafoeg') ? baueBafoegAntworten(eingaben, heute()) : undefined;
+  const elterngeld = systeme.includes('elterngeld')
+    ? baueElterngeldAntworten(eingaben, heute())
+    : undefined;
   // Aeltere Session-Eintraege kennen die Felder nicht — dort gilt der Regelfall "nein"
   const erwachsene = eingaben.personen.filter((p) => p.rolle !== 'kind');
   return {
@@ -240,6 +256,7 @@ export function baueSystemAnswers(
       ),
     },
     ...(bafoeg ? { bafoeg } : {}),
+    ...(elterngeld ? { elterngeld } : {}),
   };
 }
 

@@ -9,6 +9,17 @@ import type { Modulausgabe, Regelmodul } from './modul.js';
 /** SPEC.md 6.5.2, Regel 1 — Spannen in 10-Euro-Schritten, damit sie als Schaetzung lesbar sind */
 const SPANNEN_RASTER_CENT = 1000;
 
+/** SPEC.md 6.5.2, Regel 1 — Untergrenze ab-, Obergrenze aufgerundet */
+export function aufSpannenRaster(
+  vonCent: number,
+  bisCent: number,
+): { vonCent: number; bisCent: number } {
+  return {
+    vonCent: Math.floor(vonCent / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
+    bisCent: Math.ceil(bisCent / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
+  };
+}
+
 /**
  * SPEC.md 6.5.2 — Spanne um den Punktbetrag eines groben Moduls:
  * delta = max(absolutMin, betrag × relativ); Untergrenze ab-, Obergrenze aufgerundet.
@@ -18,13 +29,7 @@ export function berechneSpanne(
   u: Unschaerfe,
 ): { vonCent: number; bisCent: number } {
   const delta = Math.max(u.absolutMinCent, betragCent * u.relativ);
-  return {
-    vonCent: Math.max(
-      0,
-      Math.floor((betragCent - delta) / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
-    ),
-    bisCent: Math.ceil((betragCent + delta) / SPANNEN_RASTER_CENT) * SPANNEN_RASTER_CENT,
-  };
+  return aufSpannenRaster(Math.max(0, betragCent - delta), betragCent + delta);
 }
 
 /**
@@ -82,8 +87,8 @@ export function toResult(
   let eligible = statusAusBerechnung(berechnung);
 
   // SPEC.md 6.5.2 — grobe Module geben keinen Punktbetrag aus, sondern eine Spanne.
-  // Eine gesetzliche Obergrenze fuer die Kappung (Regel 2) gibt es bei den bisher
-  // groben Modulen nicht.
+  // Module mit eigener Spanne (BAföG, Elterngeld) kappen sie selbst an den gesetzlichen
+  // Grenzen (Regel 2); bei den uebrigen groben Modulen gibt es keine.
   const spanne =
     ausgabe.spanne ??
     (unschaerfe && berechnung.betragCent > 0

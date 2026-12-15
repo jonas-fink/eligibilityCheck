@@ -40,6 +40,15 @@ describe('ErgebnisKarte', () => {
     expect(screen.getByText('Bei der Wohngeldstelle beantragen.')).toBeInTheDocument();
   });
 
+  it('zeigt beim Elterngeld halbe Euro, statt aufzurunden (187,50)', () => {
+    const betrag = { geschaetzterBetragCent: 18750 };
+    zeige(ergebnis({ ...betrag, system: 'elterngeld' }));
+    expect(screen.getByText('187,50 €')).toBeInTheDocument();
+    // Die anderen Leistungen zeigen weiter volle Euro
+    zeige(ergebnis(betrag));
+    expect(screen.getByText('188 €')).toBeInTheDocument();
+  });
+
   it('traegt bei "nicht_pruefbar" keinen Betrag (SPEC.md 6.5.3)', () => {
     // Ein Betrag neben "nicht pruefbar" ist ein Widerspruch, den der Nutzer
     // zugunsten des Betrags aufloest

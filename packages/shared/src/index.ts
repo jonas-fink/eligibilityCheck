@@ -1,5 +1,6 @@
 export * from './api.js';
 export * from './bafoeg.js';
+export * from './elterngeld.js';
 export * from './ergebnis.js';
 export * from './geld.js';
 export * from './haushalt.js';

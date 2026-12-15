@@ -59,6 +59,7 @@ export interface Konstanten {
   readonly kinderzuschlag: KinderzuschlagKonstanten;
   readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
   readonly bafoeg: BafoegKonstanten;
+  readonly elterngeld: ElterngeldKonstanten;
   /** § 9 WoFG und Landesrecht — null: fuer dieses Land liegen keine belegten Werte vor */
   readonly wbs: Readonly<Record<Bundesland, WbsLandesregel | null>>;
 }
@@ -116,6 +117,65 @@ export interface BafoegKonstanten {
   readonly studienstarthilfeUnterJahren: number;
   /** nur fuer den Hinweis im Report: Erhoehung geplant, nicht beschlossen */
   readonly erhoehungGeplant: boolean;
+}
+
+/** Elterngeld — docs/module-specs/elterngeld.md. Prozentsaetze in ganzen Promille. */
+export interface ElterngeldKonstanten {
+  /**
+   * Geburten, fuer die diese Werte gelten (§ 28 Abs. 1b, geplante Reform). Massgeblich ist das
+   * Geburtsdatum, nicht der Stichtag. `geburtVor` ist der erste Tag, den wir nicht rechnen.
+   */
+  readonly geburtAb: string;
+  readonly geburtVor: string;
+  /** § 2 Abs. 1, 2 — je volle `schrittCent` ein Promille mehr oder weniger */
+  readonly ersatzrate: {
+    readonly grundPromille: number;
+    readonly hoechstensPromille: number;
+    readonly mindestensPromille: number;
+    readonly erhoehungUnterCent: number;
+    readonly absenkungUeberCent: number;
+    readonly schrittCent: number;
+  };
+  /** § 2 Abs. 1 Satz 2, Abs. 4; ElterngeldPlus jeweils die Haelfte (§ 4a Abs. 2) */
+  readonly hoechstbetragCent: number;
+  readonly mindestbetragCent: number;
+  /** § 2 Abs. 3 Satz 2 — mehr zaehlt vom frueheren Einkommen nicht */
+  readonly voreinkommenHoechstensCent: number;
+  /** § 2a */
+  readonly geschwisterbonus: {
+    readonly promille: number;
+    readonly mindestensCent: number;
+    /** so viele Kinder, jedes juenger als `unterJahren`; das neue Kind zaehlt mit */
+    readonly stufen: readonly { readonly kinder: number; readonly unterJahren: number }[];
+    readonly beiBehinderungUnterJahren: number;
+  };
+  readonly mehrlingszuschlagCent: number;
+  /**
+   * § 2c Abs. 1 — ein Zwoelftel des Arbeitnehmer-Pauschbetrags nach dem Stand vom 1. Januar des
+   * Jahres VOR der Geburt. Deshalb nicht `arbeitnehmerPauschbetragJahrCent`: Steigt der Betrag
+   * 2027, wirkt das hier erst fuer Geburten ab 2028.
+   */
+  readonly pauschbetragMonatCent: number;
+  /** § 1 Abs. 6 */
+  readonly wochenstundenHoechstens: number;
+  /** § 1 Abs. 8 */
+  readonly einkommensgrenzeJahrCent: number;
+  /** Grenzen in Lebensmonaten: § 4 Abs. 1, § 7 Abs. 1 */
+  readonly basisBisLebensmonat: number;
+  readonly erstantragBisLebensmonat: number;
+  readonly plusBisLebensmonat: number;
+  /**
+   * Unser "Netto minus Pauschbetrag" trifft das Elterngeld-Netto (§§ 2c bis 2f) nur ungefaehr.
+   * Abweichung des Elterngeldes, eigene Vergleichsrechnung (Recherche F4), kein Rechtswert.
+   */
+  readonly naeherung: {
+    readonly abweichungCent: number;
+    /** unter `geringesNettoUnterCent` ist die Naeherung schlechter (Midijob) */
+    readonly abweichungGeringCent: number;
+    readonly geringesNettoUnterCent: number;
+    /** ab diesem Netto ist der Hoechstbetrag sicher */
+    readonly hoechstbetragAbNettoCent: number;
+  };
 }
 
 /** Einkommensgrenze aus Grundwerten; der Kinderbetrag kommt zum Personenzuschlag HINZU */

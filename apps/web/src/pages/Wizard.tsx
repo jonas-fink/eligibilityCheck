@@ -12,6 +12,7 @@ import {
   type SystemKey,
 } from '@eligibilitycheck/shared';
 import { BafoegSchritt } from './BafoegSchritt.js';
+import { ElterngeldSchritt } from './ElterngeldSchritt.js';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
 import { useGemeinden } from '../hooks/use-gemeinden.js';
@@ -52,7 +53,7 @@ export function Wizard() {
     eingaben,
     interessierendeSysteme,
     setzeFeld: setzeWert,
-    setzeBafoeg,
+    setzeAntwort,
     setzePerson: setzePersonWert,
     fuegePersonHinzu,
     entfernePerson,
@@ -149,7 +150,7 @@ export function Wizard() {
         if (Object.keys(hier).length > 0) return setFehler(hier);
         if (!letzter) return weiter();
         // Steht noch ein Fehler in einem früheren Schritt, dorthin statt zum Server
-        const zurueckZu = schrittMitFehler(alle);
+        const zurueckZu = schrittMitFehler(alle, schritte);
         if (zurueckZu >= 0) {
           setFehler(fehlerImSchritt(schritte[zurueckZu] as Schritt, alle));
           return springe(zurueckZu);
@@ -455,8 +456,21 @@ export function Wizard() {
           stichtag={heute()}
           fehler={(feld) => meldung(fehler[`bafoeg.${feld}`])}
           setze={(feld, wert) => {
-            setzeBafoeg(feld, wert);
+            setzeAntwort('bafoeg', feld, wert);
             vergissFehler(`bafoeg.${feld}`);
+          }}
+          titel={(person) => personTitel(t, eingaben.personen, eingaben.personen.indexOf(person))}
+        />
+      )}
+
+      {aktuell === 'elterngeld' && (
+        <ElterngeldSchritt
+          eingaben={eingaben}
+          stichtag={heute()}
+          fehler={(feld) => meldung(fehler[`elterngeld.${feld}`])}
+          setze={(feld, wert) => {
+            setzeAntwort('elterngeld', feld, wert);
+            vergissFehler(`elterngeld.${feld}`);
           }}
           titel={(person) => personTitel(t, eingaben.personen, eingaben.personen.indexOf(person))}
         />

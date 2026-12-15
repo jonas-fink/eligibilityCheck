@@ -58,6 +58,8 @@ describe('Konstanten-Sets', () => {
     });
     // BAföG: Betraege 2027 unveraendert; der Hinweis auf die geplante Erhoehung kommt dazu
     expect(neu.bafoeg).toEqual({ ...alt.bafoeg, erhoehungGeplant: true });
+    // Elterngeld: gilt nach dem Geburtsdatum, nicht nach dem Set
+    expect(neu.elterngeld).toEqual(alt.elterngeld);
     // WBS: dieselbe Landestabelle (Vorbehalte SH, BW, SN)
     expect(neu.wbs).toBe(alt.wbs);
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.

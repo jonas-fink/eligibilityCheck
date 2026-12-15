@@ -23,7 +23,8 @@
       "einkommen": "Was kommt monatlich herein?",
       "wohnen": "Wie wohnst du?",
       "auswahl": "Was interessiert dich?",
-      "bafoeg": "Wie ist das mit der Schule oder dem Studium?"
+      "bafoeg": "Wie ist das mit der Schule oder dem Studium?",
+      "elterngeld": "Wie ist das mit deinem Baby und der Arbeit?"
     },
     "felder": {
       "geburtsdatum": "Geburtsdatum",
@@ -204,6 +205,65 @@
           "rente": "In Rente oder Pension",
           "nichtErwerbstaetig": "Nicht erwerbstätig",
           "selbststaendig": "Selbstständig"
+        }
+      }
+    },
+    "elterngeld": {
+      "fuerWen": "Die Fragen gelten für: {{wer}}. Mit „du“ ist hier diese Person gemeint.",
+      "kind": "Es geht um dein jüngstes Kind, geboren am {{datum}}.",
+      "ohneFragen": {
+        "keinKind": "In deinem Haushalt ist kein Kind eingetragen, für das es noch Elterngeld gibt. Deshalb stellen wir hier keine Fragen. Im Ergebnis steht, was vor und nach der Geburt wichtig ist. Ist dein Kind schon da, geh zurück und trag es bei „Wer wohnt bei dir?“ ein.",
+        "reform": "Für Geburten ab November 2027 ist eine Reform geplant, aber noch nicht beschlossen. Deshalb können wir den Betrag noch nicht ausrechnen und stellen hier keine Fragen."
+      },
+      "frage": {
+        "person": "Für wen sollen wir Elterngeld prüfen?",
+        "laufend": "Bekommt schon jemand Elterngeld für dieses Kind?",
+        "mehrlinge": "Mehrere Kinder haben dasselbe Geburtsdatum. Sind es Zwillinge oder Mehrlinge?",
+        "einkommenUeberGrenze": "Lag das zu versteuernde Einkommen im Jahr {{jahr}} über 175.000 Euro?",
+        "wochenstunden": "Wie viele Stunden arbeitest du pro Woche, während du Elterngeld bekommst?",
+        "stundenAusnahme": "Machst du eine Berufsausbildung oder arbeitest du in der Kindertagespflege?",
+        "aufenthaltGesichert": "Hast du die Staatsangehörigkeit eines EU-Landes oder einen unbefristeten Aufenthalt?",
+        "einkommensart": "Woher kam dein Einkommen vor der Geburt?",
+        "andereLeistung": "Bekommst du nach der Geburt eine dieser Leistungen?",
+        "mutterschaftsgeld": "Bekommst du nach der Geburt Mutterschaftsgeld von der Krankenkasse?",
+        "nettoVorher": "Wie viel Lohn hattest du vor der Geburt netto im Monat?",
+        "nettoNachher": "Wie viel Lohn bekommst du netto im Monat, während du Elterngeld bekommst?",
+        "variante": "Welches Elterngeld möchtest du ausrechnen?"
+      },
+      "hinweis": {
+        "person": "Wir rechnen für eine Person. Für die andere kannst du danach eine zweite Prüfung machen.",
+        "einkommenUeberGrenze": "Wohnen beide Eltern mit dem Kind zusammen, zählt die Summe von beiden. Die Zahl steht im Steuerbescheid. Sie ist niedriger als das Brutto.",
+        "wochenstunden": "Der Durchschnitt im Monat. Arbeitest du in dieser Zeit nicht, trag 0 ein.",
+        "aufenthaltGesichert": "Deutsch zählt natürlich auch dazu, ebenso Island, Liechtenstein, Norwegen und die Schweiz. Unbefristet heißt: Niederlassungserlaubnis oder Erlaubnis zum Daueraufenthalt-EU.",
+        "einkommensart": "Auch ein kleiner Nebenverdienst aus selbstständiger Arbeit zählt.",
+        "andereLeistung": "Nicht gemeint sind Kindergeld, Neue Grundsicherung, Wohngeld, BAföG und das Mutterschaftsgeld.",
+        "mutterschaftsgeld": "Meistens ja, wenn du das Kind geboren hast, angestellt bist und selbst gesetzlich versichert. Die einmaligen 210 Euro vom Bundesamt für Soziale Sicherung zählen nicht.",
+        "nettoVorher": "Der Durchschnitt aus den zwölf Monaten vor dem Monat der Geburt ({{von}} bis {{bis}}). Lass Monate weg, in denen du Mutterschaftsgeld, Elterngeld für ein älteres Kind oder wegen einer Krankheit durch die Schwangerschaft weniger Lohn bekommen hast. Nimm dafür Monate davor. Nicht mitzählen: Weihnachtsgeld, Urlaubsgeld, Abfindungen und steuerfreie Zuschläge. Monate ohne Lohn zählen mit 0 Euro, auch wenn du Arbeitslosengeld oder Krankengeld bekommen hast. Hattest du gar keinen Lohn, trag 0 ein.",
+        "nettoNachher": "Auch hier ohne Weihnachtsgeld, Urlaubsgeld und andere einmalige Zahlungen.",
+        "variante": "Im Ergebnis nennen wir dir auch den Betrag für das andere."
+      },
+      "antwort": {
+        "ja": "Ja",
+        "nein": "Nein",
+        "unsicher": "Weiß ich nicht",
+        "laufend": {
+          "nein": "Nein, noch niemand",
+          "ich": "Ja, ich",
+          "andererElternteil": "Ja, aber nur der andere Elternteil"
+        },
+        "einkommensart": {
+          "nurLohn": "Nur Lohn aus Deutschland, oder ich hatte kein Einkommen",
+          "selbststaendig": "Auch oder nur aus selbstständiger Arbeit, Gewerbe oder Landwirtschaft",
+          "ausland": "Auch oder nur aus dem Ausland"
+        },
+        "andereLeistung": {
+          "keine": "Nein, keine davon",
+          "lohnersatz": "Arbeitslosengeld, Krankengeld oder eine Rente",
+          "elterngeldAelteresKind": "Elterngeld für ein älteres Kind"
+        },
+        "variante": {
+          "basis": "Basiselterngeld: höherer Betrag, kürzere Zeit",
+          "plus": "ElterngeldPlus: höchstens halb so viel, bis zu doppelt so lange"
         }
       }
     },

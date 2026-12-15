@@ -157,12 +157,13 @@ describe('Wizard bis zum Report', () => {
     expect(wohngeld).toBeEnabled();
     expect(wohngeld).toHaveAccessibleDescription(/Zuschuss zur Miete/);
 
-    // Ohne Modul nicht waehlbar — sonst kaeme ein leerer Report
+    // Alle acht Leistungen rechnen
     expect(screen.getByRole('checkbox', { name: 'Kinderzuschlag' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Unterhaltsvorschuss' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'BAföG' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Wohnberechtigungsschein' })).toBeEnabled();
-    expect(screen.getAllByText('Kommt bald')).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Elterngeld' })).toBeEnabled();
+    expect(screen.queryByText('Kommt bald')).toBeNull();
   });
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {

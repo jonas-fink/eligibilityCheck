@@ -14,7 +14,7 @@ import type {
   Modulausgabe,
   Regelmodul,
 } from '../modul.js';
-import { euroText } from './gemeinsam.js';
+import { euroText, mitAnrede, monatText } from './gemeinsam.js';
 import { rundeAufEuro } from './kinderzuschlag.rules.js';
 
 /**
@@ -165,15 +165,7 @@ export const bafoegModul: Regelmodul = {
         ausschluss,
       },
       berechnung: { ...berechnung, betrifftPersonId: person.id },
-      begruendung: person.istHauptantragsteller
-        ? begruendung
-        : {
-            ...begruendung,
-            erfuellteKriterien: [
-              `Dieses Ergebnis gilt für ${person.istKind ? 'dein Kind' : 'deine Partnerin oder deinen Partner'}. Mit „du“ ist hier diese Person gemeint.`,
-              ...begruendung.erfuellteKriterien,
-            ],
-          },
+      begruendung: mitAnrede(begruendung, person),
     };
   },
 };
@@ -556,21 +548,6 @@ function ehegattenfreibetragCent(
   return Math.max(0, k.freibetragEigenerEhegatteCent - ehegatte.einkommen.nettoMonatlichCent);
 }
 
-const MONATE = [
-  'Januar',
-  'Februar',
-  'März',
-  'April',
-  'Mai',
-  'Juni',
-  'Juli',
-  'August',
-  'September',
-  'Oktober',
-  'November',
-  'Dezember',
-] as const;
-
 /** §§ 56 bis 56b — Hinweis mit Frist (Ende des Monats nach dem Beginn), keine Rechnung */
 function studienstarthilfeText(
   beginn: string,
@@ -590,9 +567,8 @@ function studienstarthilfeText(
   ) {
     return [];
   }
-  const monat = `${MONATE[Number(frist.slice(5)) - 1]} ${frist.slice(0, 4)}`;
   return [
-    `Zusätzlich möglich: ${euroText(k.studienstarthilfeCent)} Studienstarthilfe, einmalig und geschenkt. Sie gibt es beim ersten Studium, wenn du oder deine Familie für dich im Monat vor dem Beginn Neue Grundsicherung, Sozialhilfe, Grundsicherung, Kinderzuschlag, Wohngeld oder Asylbewerberleistungen bekommen habt. Das Einkommen der Eltern zählt dabei nicht. Beantrage sie bis Ende ${monat} über BAföG Digital (§ 56 BAföG).`,
+    `Zusätzlich möglich: ${euroText(k.studienstarthilfeCent)} Studienstarthilfe, einmalig und geschenkt. Sie gibt es beim ersten Studium, wenn du oder deine Familie für dich im Monat vor dem Beginn Neue Grundsicherung, Sozialhilfe, Grundsicherung, Kinderzuschlag, Wohngeld oder Asylbewerberleistungen bekommen habt. Das Einkommen der Eltern zählt dabei nicht. Beantrage sie bis Ende ${monatText(frist)} über BAföG Digital (§ 56 BAföG).`,
   ];
 }
 

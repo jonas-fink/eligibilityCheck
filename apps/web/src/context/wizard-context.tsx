@@ -116,6 +116,24 @@ const BAFOEG_FELDER = [
 ] as const;
 export type BafoegFeld = (typeof BAFOEG_FELDER)[number];
 
+/** Fragen des Elterngeld-Schritts, alle als Rohtext (schemas/elterngeld-fragen.ts) */
+const ELTERNGELD_FELDER = [
+  'person',
+  'laufend',
+  'mehrlinge',
+  'einkommenUeberGrenze',
+  'wochenstunden',
+  'stundenAusnahme',
+  'aufenthaltGesichert',
+  'einkommensart',
+  'andereLeistung',
+  'mutterschaftsgeld',
+  'nettoVorher',
+  'nettoNachher',
+  'variante',
+] as const;
+export type ElterngeldFeld = (typeof ELTERNGELD_FELDER)[number];
+
 export interface WizardEingaben {
   /** immer mit genau einer Person der Rolle 'ich' an erster Stelle */
   personen: PersonEingaben[];
@@ -130,6 +148,7 @@ export interface WizardEingaben {
   heizkosten: string;
   wohnflaeche: string;
   bafoeg: Record<BafoegFeld, string>;
+  elterngeld: Record<ElterngeldFeld, string>;
 }
 
 export interface WizardState {
@@ -170,6 +189,9 @@ export function neuePerson(rolle: Rolle, id: string): PersonEingaben {
   };
 }
 
+const leer = <F extends string>(felder: readonly F[]) =>
+  Object.fromEntries(felder.map((feld) => [feld, ''])) as Record<F, string>;
+
 export const LEERE_EINGABEN: WizardEingaben = {
   personen: [neuePerson('ich', 'p1')],
   plz: '',
@@ -181,14 +203,18 @@ export const LEERE_EINGABEN: WizardEingaben = {
   nebenkosten: '',
   heizkosten: '',
   wohnflaeche: '',
-  bafoeg: Object.fromEntries(BAFOEG_FELDER.map((feld) => [feld, ''])) as Record<BafoegFeld, string>,
+  bafoeg: leer(BAFOEG_FELDER),
+  elterngeld: leer(ELTERNGELD_FELDER),
 };
 
 const ANFANG: WizardState = { schritt: 0, eingaben: LEERE_EINGABEN, interessierendeSysteme: [] };
 
+/** Leistungen mit eigenem Schritt */
+export type SystemSchritt = 'bafoeg' | 'elterngeld';
+
 type Aktion =
   | { art: 'feldGeaendert'; feld: WohnFeld; wert: string }
-  | { art: 'bafoegGeaendert'; feld: BafoegFeld; wert: string }
+  | { art: 'antwortGeaendert'; system: SystemSchritt; feld: string; wert: string }
   | { art: 'personGeaendert'; id: string; feld: PersonFeld; wert: string | boolean }
   | { art: 'personHinzugefuegt'; rolle: Rolle; id: string }
   | { art: 'personEntfernt'; id: string }
@@ -202,12 +228,12 @@ function reduziere(state: WizardState, aktion: Aktion): WizardState {
   switch (aktion.art) {
     case 'feldGeaendert':
       return { ...state, eingaben: { ...state.eingaben, [aktion.feld]: aktion.wert } };
-    case 'bafoegGeaendert':
+    case 'antwortGeaendert':
       return {
         ...state,
         eingaben: {
           ...state.eingaben,
-          bafoeg: { ...state.eingaben.bafoeg, [aktion.feld]: aktion.wert },
+          [aktion.system]: { ...state.eingaben[aktion.system], [aktion.feld]: aktion.wert },
         },
       };
     case 'personGeaendert':
@@ -252,11 +278,15 @@ function mitPersonen(
   return { ...state, eingaben: { ...state.eingaben, personen: aendere(state.eingaben.personen) } };
 }
 
-export type WohnFeld = Exclude<keyof WizardEingaben, 'personen' | 'bafoeg'>;
+export type WohnFeld = Exclude<keyof WizardEingaben, 'personen' | SystemSchritt>;
 
 export interface WizardKontext extends WizardState {
   setzeFeld(feld: WohnFeld, wert: string): void;
-  setzeBafoeg(feld: BafoegFeld, wert: string): void;
+  setzeAntwort<S extends SystemSchritt>(
+    system: S,
+    feld: keyof WizardEingaben[S] & string,
+    wert: string,
+  ): void;
   setzePerson(id: string, feld: PersonFeld, wert: string | boolean): void;
   fuegePersonHinzu(rolle: 'partner' | 'kind'): void;
   entfernePerson(id: string): void;
@@ -275,8 +305,8 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   const setzeFeld = useCallback((feld: WohnFeld, wert: string) => {
     dispatch({ art: 'feldGeaendert', feld, wert });
   }, []);
-  const setzeBafoeg = useCallback((feld: BafoegFeld, wert: string) => {
-    dispatch({ art: 'bafoegGeaendert', feld, wert });
+  const setzeAntwort = useCallback((system: SystemSchritt, feld: string, wert: string) => {
+    dispatch({ art: 'antwortGeaendert', system, feld, wert });
   }, []);
   const setzePerson = useCallback((id: string, feld: PersonFeld, wert: string | boolean) => {
     dispatch({ art: 'personGeaendert', id, feld, wert });
@@ -303,7 +333,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       setzeFeld,
-      setzeBafoeg,
+      setzeAntwort,
       setzePerson,
       fuegePersonHinzu,
       entfernePerson,
@@ -316,7 +346,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     [
       state,
       setzeFeld,
-      setzeBafoeg,
+      setzeAntwort,
       setzePerson,
       fuegePersonHinzu,
       entfernePerson,

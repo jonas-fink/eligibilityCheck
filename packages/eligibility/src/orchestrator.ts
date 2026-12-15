@@ -22,6 +22,7 @@ import type {
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 import { bafoegModul } from './rules/bafoeg.rules.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
+import { elterngeldModul } from './rules/elterngeld.rules.js';
 import { euroText, fuerPerson } from './rules/gemeinsam.js';
 import { grundsicherungModul } from './rules/grundsicherung.rules.js';
 import { kinderzuschlagModul } from './rules/kinderzuschlag.rules.js';
@@ -47,6 +48,7 @@ const MODULE: readonly Regelmodul[] = [
   kinderzuschlagModul,
   unterhaltsvorschussModul,
   bafoegModul,
+  elterngeldModul,
   wbsModul,
 ];
 

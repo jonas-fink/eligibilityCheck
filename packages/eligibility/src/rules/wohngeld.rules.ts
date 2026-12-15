@@ -89,9 +89,11 @@ export function jahreseinkommenCent(
   mitglied: Haushaltsmitglied,
   pauschbetraege: { arbeitnehmerJahrCent: number; renteJahrCent: number },
 ): number {
-  const jahresbruttoCent = mitglied.einkommen.bruttoMonatlichCent * 12;
+  // § 15 Abs. 3 WoGG — Sonderzuwendungen zaehlen zu je einem Zwoelftel, also im Jahr voll
+  const sonderzahlungenCent = mitglied.sonderzahlungenJahrCent ?? 0;
+  const jahresbruttoCent = mitglied.einkommen.bruttoMonatlichCent * 12 + sonderzahlungenCent;
   const nichtselbststaendig = mitglied.isEmployed || mitglied.erwerbsstatusPrimaer === 'ausbildung';
-  const arbeitslohnCent = mitglied.einkommen.arten.erwerbstaetigkeitCent * 12;
+  const arbeitslohnCent = mitglied.einkommen.arten.erwerbstaetigkeitCent * 12 + sonderzahlungenCent;
   const renteCent = mitglied.einkommen.arten.renteCent * 12;
   /*
    * § 14 Abs. 2 Nr. 19 WoGG — Unterhalt, den die Empfaengerin nach § 22 Nr. 1 Satz 2

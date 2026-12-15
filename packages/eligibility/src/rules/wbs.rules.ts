@@ -151,11 +151,7 @@ function merke(liste: MoeglicherAbzug[], cent: number, text: string): void {
 
 /**
  * Jahreseinkommen nach Werbungskosten, vor den Pauschalabzuegen (§ 21 WoFG und die
- * Landesregeln). Lohn, Rente, Gewinn und Unterhalt wie beim Wohngeld; dazu die
- * Sonderzahlungen, die zum Jahreslohn gehoeren.
- *
- * ponytail: Der Arbeitnehmer-Pauschbetrag ist schon auf den Monatslohn gedeckelt. Nur wer
- * unter 102,50 Euro im Monat verdient und Sonderzahlungen bekommt, steht hier zu hoch.
+ * Landesregeln). Lohn mit Sonderzahlungen, Rente, Gewinn und Unterhalt wie beim Wohngeld.
  */
 function jahresbasisCent(
   m: Haushaltsmitglied,
@@ -178,9 +174,7 @@ function jahresbasisCent(
     jahreseinkommenCent(m, {
       arbeitnehmerJahrCent: konstanten.arbeitnehmerPauschbetragJahrCent,
       renteJahrCent: konstanten.rentenPauschbetragJahrCent,
-    }) +
-    (m.sonderzahlungenJahrCent ?? 0) -
-    unterhaltPauschaleCent
+    }) - unterhaltPauschaleCent
   );
 }
 

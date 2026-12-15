@@ -31,7 +31,7 @@
       "nettoMonatlich": "Nettoeinkommen im Monat",
       "vermoegen": "Ersparnisse insgesamt",
       "sonderzahlungenJahr": "Sonderzahlungen im Jahr (brutto)",
-      "sonderzahlungenJahrHinweis": "Zum Beispiel Weihnachtsgeld, Urlaubsgeld oder Bonus, zusammen für ein ganzes Jahr. Nur, was noch nicht im Monatsbetrag steckt. Das zählt derzeit nur beim Wohnberechtigungsschein. Bekommst du nichts davon, bleibt es bei 0.",
+      "sonderzahlungenJahrHinweis": "Zum Beispiel Weihnachtsgeld, Urlaubsgeld oder Bonus, zusammen für ein ganzes Jahr. Nur, was noch nicht im Monatsbetrag steckt. Das zählt beim Wohngeld und beim Wohnberechtigungsschein. Bekommst du nichts davon, bleibt es bei 0.",
       "unterhaltErhalten": "Unterhalt vom anderen Elternteil im Monat",
       "unterhaltErhaltenHinweis": "Was der andere Elternteil regelmäßig für dieses Kind zahlt. Kommt nichts oder nur unregelmäßig etwas, bleibt es bei 0.",
       "unterhaltGezahlt": "Gezahlter Unterhalt im Monat",

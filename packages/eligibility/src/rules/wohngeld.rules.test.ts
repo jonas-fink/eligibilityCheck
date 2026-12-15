@@ -358,6 +358,15 @@ describe('Jahreseinkommen nach § 14 WoGG — Arbeitnehmer-Pauschbetrag (§ 9a E
     expect(jahreseinkommenCent(mitglied('rente', 5), pauschbetrag)).toBe(0);
   });
 
+  it('Sonderzahlungen zaehlen im Jahr voll (§ 15 Abs. 3 WoGG), ein Pauschbetrag fuer beides', () => {
+    // 1.800 × 12 + 13. Gehalt 1.800 − 1.230 = 22.170
+    const m = { ...mitglied('angestellt', 1800), sonderzahlungenJahrCent: 180000 };
+    expect(euro(jahreseinkommenCent(m, pauschbetrag))).toBe(22_170);
+    // 50 × 12 + 900 − 1.230 = 270: Der Pauschbetrag ist auf Lohn samt Sonderzahlung gedeckelt
+    const klein = { ...mitglied('ausbildung', 50), sonderzahlungenJahrCent: 90000 };
+    expect(euro(jahreseinkommenCent(klein, pauschbetrag))).toBe(270);
+  });
+
   it('macht kleine Einkuenfte nicht negativ (§ 9a Satz 2 EStG)', () => {
     expect(jahreseinkommenCent(mitglied('ausbildung', 50), pauschbetrag)).toBe(0);
   });

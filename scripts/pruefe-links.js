@@ -22,10 +22,24 @@ async function pruefe(url) {
   }
 }
 
+/*
+ * ponytail: Ein Verbindungs-Timeout zaehlt nur als Warnung. Manche Landesserver
+ * (elterngeld.hessen.de) antworten Rechnern ausserhalb Deutschlands gar nicht, und
+ * GitHub prueft aus den USA. Fehlerseiten und unbekannte Domains schlagen weiter
+ * fehl. Grenze: Ein Server, der ganz abgeschaltet wird, faellt so nur als Warnung
+ * auf — dann den Lauf auf einen Rechner in Deutschland verlegen.
+ */
+const istTimeout = (grund) => /Timeout/i.test(grund);
+
 const tot = [];
 for (const url of adressen) {
   // Ein zweiter Versuch, damit ein einzelner Aussetzer keinen Alarm ausloest
   const grund = (await pruefe(url)) && (await pruefe(url));
+  if (grund && istTimeout(grund)) {
+    console.log(`??? ${url} (${grund})`);
+    console.log(`::warning::Keine Verbindung zu ${url} — von hier gesperrt oder abgeschaltet?`);
+    continue;
+  }
   console.log(`${grund ? 'TOT' : 'ok '} ${url}`);
   if (grund) tot.push(`${url} (${grund})`);
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { statusRolle, type EligibilityResult } from '@eligibilitycheck/shared';
+import { findeAntragswege, type Antragsweg } from '../antragswege.js';
 import { formatiereEuro, formatiereEuroRund } from '../utils/geld.js';
 import { StatusPille } from './StatusPille.js';
 
@@ -12,9 +13,11 @@ import { StatusPille } from './StatusPille.js';
  */
 export function ErgebnisKarte({
   ergebnis,
+  bundesland,
   nichtAusgewaehlt = false,
 }: {
   ergebnis: EligibilityResult;
+  bundesland?: string;
   nichtAusgewaehlt?: boolean;
 }) {
   const { t } = useTranslation();
@@ -70,7 +73,7 @@ export function ErgebnisKarte({
         </div>
       )}
 
-      <NaechsteSchritte ergebnis={ergebnis} />
+      <NaechsteSchritte ergebnis={ergebnis} bundesland={bundesland} />
 
       {/* SPEC.md 6.5.5 — Pflichtbestandteil JEDER Ergebnisanzeige, nicht nur der Seite */}
       <p className="ergebnis-fussnote">{t('report.disclaimer')}</p>
@@ -129,11 +132,29 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
  * SPEC.md 6.5.3 — jeder Status hat einen festen Handlungsempfehlungs-Slot. Bei
  * `nachrangig` gibt es KEINEN eigenen Antragsweg: Dort stuende sonst eine
  * Antragsanleitung fuer genau die Leistung, die gerade ausgeschlossen wurde.
+ * `nicht_pruefbar` nennt nur, wo man es klaeren kann (6.5.6).
  */
-function NaechsteSchritte({ ergebnis }: { ergebnis: EligibilityResult }) {
+function NaechsteSchritte({
+  ergebnis,
+  bundesland,
+}: {
+  ergebnis: EligibilityResult;
+  bundesland: string | undefined;
+}) {
   const { t } = useTranslation();
   if (ergebnis.eligible === 'nachrangig' || ergebnis.eligible === 'nein') return null;
-  if (ergebnis.eligible === 'nicht_pruefbar') return null;
+
+  const { online, stelle } = findeAntragswege(ergebnis.system, bundesland);
+  const leistung = t(`systeme.${ergebnis.system}`);
+
+  if (ergebnis.eligible === 'nicht_pruefbar') {
+    return (
+      <div className="naechster-schritt">
+        <span className="titel">{t('report.klaeren')}</span>
+        <AntragsLink weg={stelle} leistung={leistung} />
+      </div>
+    );
+  }
 
   return (
     <div className="naechster-schritt">
@@ -153,6 +174,40 @@ function NaechsteSchritte({ ergebnis }: { ergebnis: EligibilityResult }) {
         <span className="titel">{t('report.zustaendig')}</span>{' '}
         {ergebnis.naechsteSchritte.zustaendigeStelle}
       </p>
+      {online && <AntragsLink weg={online} leistung={leistung} klasse="btn btn-sekundaer" />}
+      <AntragsLink weg={stelle} leistung={leistung} />
     </div>
+  );
+}
+
+/**
+ * Auf Papier ist ein Link wertlos; dort steht stattdessen die Adresse
+ * ausgeschrieben (SPEC.md 6.5.6).
+ */
+function AntragsLink({
+  weg,
+  leistung,
+  klasse = 'bedienbar inline-flex items-center underline',
+}: {
+  weg: Antragsweg;
+  leistung: string;
+  klasse?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <a
+        href={weg.url}
+        target="_blank"
+        rel="noreferrer"
+        className={`nur-bildschirm self-start ${klasse}`}
+      >
+        {t(weg.label)} <span className="nur-vorlesen">{t('report.wege.zusatz', { leistung })}</span>
+      </a>
+      <p className="nur-druck wrap-anywhere">
+        {t(weg.label)}: {weg.url}
+      </p>
+      {weg.hinweis && <p className="text-md">{t(weg.hinweis)}</p>}
+    </>
   );
 }

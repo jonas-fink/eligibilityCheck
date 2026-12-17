@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "pruefe:links": "node --import tsx scripts/pruefe-links.js",
     "dev:api": "npm run dev --workspace @eligibilitycheck/api",
     "dev:web": "npm run dev --workspace @eligibilitycheck/web"
   },

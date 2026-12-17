@@ -24,10 +24,10 @@ function ergebnis(ueberschreibung: Partial<EligibilityResult> = {}): Eligibility
   };
 }
 
-function zeige(e: EligibilityResult) {
+function zeige(e: EligibilityResult, bundesland = '') {
   return render(
     <I18nextProvider i18n={i18n}>
-      <ErgebnisKarte ergebnis={e} />
+      <ErgebnisKarte ergebnis={e} bundesland={bundesland} />
     </I18nextProvider>,
   );
 }
@@ -102,6 +102,43 @@ describe('ErgebnisKarte', () => {
       expect(pille?.textContent?.trim().length).toBeGreaterThan(0);
       unmount();
     }
+  });
+
+  it.each(['ja', 'vielleicht'] as const)(
+    'verlinkt bei "%s" Online-Antrag und Stelle, ohne Herkunft preiszugeben (SPEC.md 6.5.6)',
+    (eligible) => {
+      zeige(ergebnis({ system: 'bafoeg', eligible }));
+      const links = screen.getAllByRole('link', { name: /BAföG, öffnet in neuem Tab/ });
+      expect(links.map((link) => link.textContent)).toEqual([
+        expect.stringContaining('Online beantragen'),
+        expect.stringContaining('Zuständige Stelle finden'),
+      ]);
+      expect(links[0]).toHaveAttribute('href', 'https://www.bafoeg-digital.de/');
+      for (const link of links) {
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noreferrer');
+      }
+      // Auf Papier steht die Adresse ausgeschrieben
+      expect(screen.getByText(/: https:\/\/www\.bafoeg-digital\.de\/$/)).toHaveClass('nur-druck');
+    },
+  );
+
+  it('verlinkt bei "nicht_pruefbar" nur die Stelle, nicht den Antrag (SPEC.md 6.5.6)', () => {
+    zeige(ergebnis({ system: 'bafoeg', eligible: 'nicht_pruefbar' }));
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Zuständige Stelle finden/ })).toBeInTheDocument();
+  });
+
+  it.each(['nein', 'nachrangig'] as const)('zeigt bei "%s" keinen Link', (eligible) => {
+    zeige(ergebnis({ system: 'bafoeg', eligible }));
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText(/https:/)).toBeNull();
+  });
+
+  it('sagt beim Elterngeld, dass je nach Land noch Ausdruck und Post folgen', () => {
+    zeige(ergebnis({ system: 'elterngeld' }), 'BE');
+    expect(screen.getByRole('link', { name: /Antrag online ausfüllen/ })).toBeInTheDocument();
+    expect(screen.getByText(/ausdrucken, unterschreiben und per Post/)).toBeInTheDocument();
   });
 
   it('traegt den Disclaimer auf jeder Karte (SPEC.md 6.5.5)', () => {

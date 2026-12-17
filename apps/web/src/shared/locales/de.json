@@ -307,6 +307,17 @@
     "naechsterSchritt": "Was jetzt zu tun ist",
     "unterlagen": "Das brauchst du dafür",
     "zustaendig": "Zuständig ist",
+    "wege": {
+      "online": "Online beantragen",
+      "onlineAusfuellen": "Antrag online ausfüllen",
+      "ausdruckenJeNachLand": "Je nach Bundesland musst du den Antrag danach noch ausdrucken, unterschreiben und per Post schicken.",
+      "ohneAusweisAusdrucken": "Mit dem Online-Ausweis kannst du digital unterschreiben. Sonst druckst du den Antrag aus, unterschreibst ihn und schickst ihn per Post.",
+      "ausdruckenUndSchicken": "Danach druckst du den Antrag aus, ihr unterschreibt ihn beide und schickt ihn per Post.",
+      "jobcenterKommunal": "Das gilt für die meisten Jobcenter. Wird deins allein von der Stadt oder dem Landkreis geführt, stellst du den Antrag dort. Welches zuständig ist, zeigt dir der Link darunter.",
+      "stelle": "Zuständige Stelle finden",
+      "zusatz": "({{leistung}}, öffnet in neuem Tab)"
+    },
+    "klaeren": "Hier kannst du es klären",
     "fehltUns": "Das fehlt uns",
     "disclaimer": "Dies ist eine unverbindliche Schätzung und keine Rechtsberatung. Verbindlich entscheidet allein die zuständige Stelle.",
     "nochmal": "Angaben ändern",

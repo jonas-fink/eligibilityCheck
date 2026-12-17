@@ -174,6 +174,8 @@ export function Report() {
 
   const { ergebnisse, rechtsstandVersion, rechtsstandAktuell } = zustand.antwort;
   const ausgewaehlt = new Set(interessierendeSysteme);
+  // Aus den festgehaltenen Angaben, mit denen auch gerechnet wurde
+  const { bundesland } = angaben.current.eingaben;
 
   const haupt = ergebnisse.filter(
     (e) => ausgewaehlt.has(e.system) || e.eligible === 'ja' || e.eligible === 'vielleicht',
@@ -205,6 +207,7 @@ export function Report() {
           <ErgebnisKarte
             key={ergebnis.system}
             ergebnis={ergebnis}
+            bundesland={bundesland}
             nichtAusgewaehlt={!ausgewaehlt.has(ergebnis.system)}
           />
         ))}
@@ -220,7 +223,12 @@ export function Report() {
           </summary>
           <div className="mt-4 flex flex-col gap-5">
             {auchGeprueft.map((ergebnis) => (
-              <ErgebnisKarte key={ergebnis.system} ergebnis={ergebnis} nichtAusgewaehlt />
+              <ErgebnisKarte
+                key={ergebnis.system}
+                ergebnis={ergebnis}
+                bundesland={bundesland}
+                nichtAusgewaehlt
+              />
             ))}
           </div>
         </details>

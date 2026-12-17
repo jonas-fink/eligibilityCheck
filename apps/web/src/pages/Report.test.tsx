@@ -79,6 +79,28 @@ describe('Ladezustand (design-system.md 8)', () => {
   });
 });
 
+describe('Antragswege (SPEC.md 6.5.6)', () => {
+  it('waehlt den Online-Antrag nach dem Bundesland aus den Angaben', async () => {
+    sessionStorage.setItem(
+      'eligibilitycheck.wizard',
+      JSON.stringify({
+        schritt: 3,
+        eingaben: { personen: [{ id: 'p1', rolle: 'ich' }], bundesland: 'BE' },
+        interessierendeSysteme: ['elterngeld'],
+      }),
+    );
+    fuehrePruefungDurch.mockResolvedValue({
+      ...ANTWORT,
+      ergebnisse: [ergebnis('elterngeld', 'ja')],
+    });
+    zeige();
+    expect(await screen.findByRole('link', { name: /Antrag online ausfüllen/ })).toHaveAttribute(
+      'href',
+      'https://www.mein-elterngeldantrag.de/',
+    );
+  });
+});
+
 describe('Fehler beim Rechnen', () => {
   it('versucht es bei Verbindungsabbruch erneut — mit denselben Angaben', async () => {
     fuehrePruefungDurch.mockRejectedValueOnce(new NetzwerkFehler());

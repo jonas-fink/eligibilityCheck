@@ -1,0 +1,27 @@
+name: Links
+
+# Getrennt von der CI, damit eine Stoerung beim Amt keinen Push blockiert.
+# GitHub mailt bei Fehlschlag.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Antragswege erreichbar
+        run: npm run pruefe:links

@@ -58,6 +58,7 @@ const paarungen: [vordergrund: string, hintergrund: string, minimum: number][] =
   ),
   ['ink', 'muted', TEXT],
   ['ink-soft', 'muted', TEXT],
+  ['brand', 'muted', TEXT],
   // Schaltflaechentext auf Pink, auch im Hover
   ['on-brand', 'brand', TEXT],
   ['on-brand', 'brand-active', TEXT],

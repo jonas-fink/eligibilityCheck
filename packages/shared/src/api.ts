@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BafoegAntwortenSchema } from './bafoeg.js';
 import { ElterngeldAntwortenSchema } from './elterngeld.js';
 import { EligibilityResultSchema } from './ergebnis.js';
+import { FolgeleistungHinweisSchema } from './folgeleistungen.js';
 import { HaushaltEingabeSchema } from './haushalt.js';
 import { SystemKeySchema, type SystemKey } from './system.js';
 
@@ -65,6 +66,8 @@ export const PruefungResponseSchema = z.object({
   rechtsstandVersion: RechtsstandVersionSchema,
   /** false -> UI zeigt den Veraltungs-Hinweis (docs/architektur.md 12.2) */
   rechtsstandAktuell: z.boolean(),
+  /** SPEC.md 6.5.7 — Hinweise unter den Ergebniskarten; leer, wenn nichts ausgeloest ist */
+  folgeleistungen: z.array(FolgeleistungHinweisSchema),
 });
 export type PruefungResponse = z.infer<typeof PruefungResponseSchema>;
 

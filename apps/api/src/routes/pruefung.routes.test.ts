@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { Writable } from 'node:stream';
+import { PruefungResponseSchema } from '@eligibilitycheck/shared';
 import { erstelleApp } from '../app.js';
 import { ladeEnv } from '../config/env.js';
 
@@ -105,6 +106,44 @@ describe('POST /api/v1/pruefung', () => {
     expect(wohngeld.eligible).toBe('ja');
     expect(wohngeld.geschaetzterBetragCent).toBe(36100);
     expect(wohngeld.datenlage).toBe('vollstaendig');
+    // Wohngeld befreit nicht vom Rundfunkbeitrag, ohne Kind kein Bildungspaket (SPEC.md 6.5.7)
+    expect(antwort.body.folgeleistungen).toEqual([]);
+  });
+
+  it('liefert Folgeleistungen nach dem Vertrag (SPEC.md 6.5.7)', async () => {
+    // Ohne Einkommen und Vermoegen: Neue Grundsicherung -> Befreiung vom Rundfunkbeitrag
+    const mitglied = RECHNENDER_HAUSHALT.mitglieder[0]!;
+    const antwort = await request(erstelleApp(env))
+      .post('/api/v1/pruefung')
+      .send({
+        haushalt: {
+          ...RECHNENDER_HAUSHALT,
+          mitglieder: [
+            {
+              ...mitglied,
+              erwerbsstatusPrimaer: 'arbeitslos',
+              isEmployed: false,
+              isUnemployed: true,
+              einkommen: {
+                bruttoMonatlichCent: '0',
+                nettoMonatlichCent: '0',
+                arten: {
+                  erwerbstaetigkeitCent: '0',
+                  renteCent: '0',
+                  kapitalertraegeCent: '0',
+                  sonstigeCent: '0',
+                },
+              },
+              vermoegenCent: '0',
+            },
+          ],
+        },
+        interessierendeSysteme: ['buergergeld'],
+      });
+
+    expect(antwort.status).toBe(200);
+    const body = PruefungResponseSchema.parse(antwort.body);
+    expect(body.folgeleistungen.map((h) => h.id)).toEqual(['rundfunkbeitrag']);
   });
 
   it('fragt nicht_pruefbar zurueck, wenn die Postleitzahl mehrere Mietstufen trifft', async () => {

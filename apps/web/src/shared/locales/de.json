@@ -339,6 +339,78 @@
     "aufteilung": "{{zuschuss}} Zuschuss, {{darlehen}} zinsloses Darlehen",
     "nurZuschuss": "alles Zuschuss, nichts zurückzuzahlen"
   },
+  "folgeleistungen": {
+    "ueberschrift": "Das kann noch dazukommen",
+    "einleitung": "Diese Leistungen hängen an einer anderen. Ob es sie gibt, steht erst fest, wenn die andere Leistung bewilligt ist — unser Ergebnis ist noch kein Bescheid.",
+    "frist": "Frist:",
+    "fuerPerson": "Das betrifft: {{wer}}. Mit „du“ ist hier diese Person gemeint.",
+    "name": {
+      "buergergeld": "Neue Grundsicherung",
+      "grundsicherung": "Grundsicherung",
+      "kinderzuschlag": "Kinderzuschlag",
+      "wohngeld": "Wohngeld",
+      "bafoeg": "BAföG"
+    },
+    "bewilligt": {
+      "buergergeld": "eure Neue Grundsicherung",
+      "buergergeld_allein": "deine Neue Grundsicherung",
+      "grundsicherung": "deine Grundsicherung",
+      "kinderzuschlag": "dein Kinderzuschlag",
+      "wohngeld": "dein Wohngeld",
+      "bafoeg": "dein BAföG"
+    },
+    "studienstarthilfe": {
+      "name": "Studienstarthilfe",
+      "titel": "Studienstarthilfe: {{betrag}} einmalig zum Studienstart",
+      "bezug": {
+        "buergergeld": "Neue Grundsicherung",
+        "grundsicherung": "Grundsicherung",
+        "kinderzuschlag": "Kinderzuschlag für dich",
+        "wohngeld": "Wohngeld"
+      },
+      "bedingung": "Wenn im {{monat}} {{leistung}} bewilligt ist und du dich zum ersten Mal an einer Hochschule einschreibst, kannst du {{betrag}} Studienstarthilfe bekommen.",
+      "bedingungVorbei": "Wenn ihr im {{monat}} {{leistung}} bezogen habt und du dich zum ersten Mal an einer Hochschule einschreibst, kannst du {{betrag}} Studienstarthilfe bekommen.",
+      "bedingungVorbei_allein": "Wenn du im {{monat}} {{leistung}} bezogen hast und dich zum ersten Mal an einer Hochschule einschreibst, kannst du {{betrag}} Studienstarthilfe bekommen.",
+      "zuschuss": "Du musst sie nicht zurückzahlen, und sie zählt bei anderen Sozialleistungen nicht als Einkommen.",
+      "frist": "{{datum}}. Antrag nur online über BAföG Digital, mit BundID. Fehlt der Bescheid noch, stell den Antrag trotzdem rechtzeitig und reich ihn nach.",
+      "link": "Studienstarthilfe bei BAföG Digital beantragen"
+    },
+    "bildungUndTeilhabe": {
+      "name": "Bildung und Teilhabe",
+      "titel_one": "Bildung und Teilhabe für dein Kind",
+      "titel_other": "Bildung und Teilhabe für deine Kinder",
+      "bedingung_one": "Wenn {{leistung}} bewilligt ist, gibt es für dein Kind zusätzlich:",
+      "bedingung_other": "Wenn {{leistung}} bewilligt ist, gibt es für deine Kinder zusätzlich:",
+      "deinKind": "Dein Kind",
+      "schulbedarf": "{{betrag}} Schulbedarf zum {{datum}}",
+      "schulbedarfVorbehalt": "{{betrag}} Schulbedarf zum {{datum}} — so steht es in einem Gesetz, das noch nicht verkündet ist",
+      "bildung": "Geld für Schulausflüge und Klassenfahrten, das gemeinsame Mittagessen, wenn nötig die Fahrkarte zur Schule und Nachhilfe",
+      "teilhabe": "{{betrag}} im Monat für Sportverein, Musikschule oder Freizeiten, wenn dafür Kosten entstehen",
+      "kita": "Geht dein Kind in die Kita oder Tagespflege: Geld für Ausflüge und das gemeinsame Mittagessen",
+      "kindergeld": "Das gilt, wenn für dieses Kind Kindergeld zusteht.",
+      "sgb2": "Das ist mit dem Antrag auf Neue Grundsicherung schon beantragt.",
+      "sgb2Lernfoerderung": "Nur Nachhilfe (Lernförderung) musst du extra beantragen, beim Jobcenter.",
+      "sgb2Frist": "Für die Zeit vor dem Antrag auf Neue Grundsicherung gibt es nichts.",
+      "bkgg": "Das musst du selbst beantragen — nicht bei der Familienkasse, sondern bei der Stelle für Bildung und Teilhabe deiner Stadt oder deines Landkreises.",
+      "bkggFrist": "Ansprüche verfallen {{monate}} Monate nach dem Monat, in dem sie entstanden sind.",
+      "bkggNachholen": "Habt ihr im {{monat}} schon {{leistung}} bezogen, könnt ihr den Schulbedarf von damals noch bis {{datum}} beantragen.",
+      "bkggNachholen_allein": "Hast du im {{monat}} schon {{leistung}} bezogen, kannst du den Schulbedarf von damals noch bis {{datum}} beantragen.",
+      "link": "Anlaufstellen für Bildung und Teilhabe finden"
+    },
+    "rundfunkbeitrag": {
+      "name": "Befreiung vom Rundfunkbeitrag",
+      "titel": "Befreiung vom Rundfunkbeitrag",
+      "bedingung": "Wenn {{leistung}} bewilligt ist, könnt ihr euch vom Rundfunkbeitrag befreien lassen.",
+      "bedingung_allein": "Wenn {{leistung}} bewilligt ist, kannst du dich vom Rundfunkbeitrag befreien lassen.",
+      "ersparnis": "Das spart {{betrag}} im Monat (Stand {{stand}}).",
+      "bafoeg": "Das gilt nur, solange du nicht bei deinen Eltern wohnst. Es gilt für dich und deine Ehe- oder Lebenspartner·in, nicht für Mitbewohner·innen.",
+      "antrag": "Das passiert nicht automatisch: Formular online ausfüllen, ausdrucken, unterschreiben und mit einer Kopie des Bescheids an den Beitragsservice schicken. Warte, bis du den Bescheid hast.",
+      "haertefall": "Lehnt das Amt ab, weil euer Einkommen nur um weniger als den Rundfunkbeitrag über dem Bedarf liegt, könnt ihr mit dem Ablehnungsbescheid eine Befreiung als Härtefall beantragen.",
+      "haertefall_allein": "Lehnt das Amt ab, weil dein Einkommen nur um weniger als den Rundfunkbeitrag über dem Bedarf liegt, kannst du mit dem Ablehnungsbescheid eine Befreiung als Härtefall beantragen.",
+      "frist": "Keine feste Frist. Die Befreiung gilt ab dem Monat, ab dem der Bescheid gilt, höchstens {{jahre}} Jahre rückwirkend.",
+      "link": "Befreiung beim Beitragsservice beantragen"
+    }
+  },
   "datenquellen": {
     "ueberschrift": "Woher unsere Daten kommen",
     "einleitung": "Diese Seite nennt für jeden verwendeten Datensatz Herausgeber, Stand, Rechtsgrundlage und Lizenz.",

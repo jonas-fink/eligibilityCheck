@@ -16,7 +16,8 @@ import { WBS_LAENDER } from './wbs-laender.js';
  * Gegenueber 2026-01 geaendert: version, gueltigVon, gueltigBis,
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
- * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext). Elterngeld ist identisch (Vorbehalte). Der Grundsicherungs-Block ist identisch, der WBS-Block
+ * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext), folgeleistungen (Schulbedarf 2027 unter
+ * Vorbehalt, Rundfunkbeitrag offen). Elterngeld ist identisch (Vorbehalte). Der Grundsicherungs-Block ist identisch, der WBS-Block
  * ist dieselbe Tabelle (Vorbehalte SH, BW, SN). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
@@ -91,7 +92,17 @@ export const set202701: Konstanten = {
         'Haushaltsbegleitgesetz 2027 (BR-Drs. 688/26, neuer § 134 SGB XII) im BGBl. verkuendet? Ja: Regelbedarfe ' +
         '563/506/451/471/390/357 Euro bis 30.06.2028 bestaetigt (gilt fuer die Neue Grundsicherung und die ' +
         'Grundsicherung im Alter/bei Erwerbsminderung samt ihren Freibetragsdeckeln), VORBEHALT-Kommentare entfernen. ' +
-        'Nein: Regelbedarfsstufen-Fortschreibungsverordnung 2027 suchen und Werte uebernehmen.',
+        'Nein: Regelbedarfsstufen-Fortschreibungsverordnung 2027 suchen und Werte uebernehmen. ' +
+        'Ausserdem § 34 Abs. 3a n.F. und § 134 Abs. 2 n.F. SGB XII: Schulbedarf Feb. 2027 65 Euro, Aug. 2027 ' +
+        '130 Euro bestaetigt -> in folgeleistungen.bildungUndTeilhabe.schulbedarf `bestaetigt: true` setzen. ' +
+        'Nein: Anlage zu § 34 SGB XII auf eine Zeile 2027 pruefen.',
+    },
+    {
+      pruefenAb: '2027-04-01', // 19.12.2026: Beitrag 2027 nur aus Sekundaerquellen (Verfahren beim BVerfG)
+      was:
+        'Rundfunkbeitrag ab 01.01.2027 beim Beitragsservice bestaetigen (rundfunkbeitrag.de, Seite ' +
+        '"Empfaenger von Sozialleistungen"). Ja: folgeleistungen.rundfunkbeitrag.beitrag mit Betrag und ' +
+        'Abrufdatum setzen. Nein: pruefenAb verschieben; der Hinweis nennt bis dahin keinen Betrag.',
     },
     {
       pruefenAb: '2027-01-08', // 19.12.2026: BMWSB hat nur die Liste 2023; Anlage abgedruckt in BR-Drs. 738/26 (nur PDF)
@@ -595,4 +606,41 @@ export const set202701: Konstanten = {
   // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md
   // ---------------------------------------------------------------------------
   wbs: WBS_LAENDER, // eine Tabelle fuer beide Sets, Quellen und Gueltigkeit stehen dort
+  // ---------------------------------------------------------------------------
+  // Folgeleistungen (SPEC.md 6.5.7) — docs/module-specs/folgeleistungen.md 5
+  // ---------------------------------------------------------------------------
+  folgeleistungen: {
+    studienstarthilfe: {
+      einmaligCent: 100000, // § 56a Abs. 1 BAföG, unbefristet
+      unterJahren: 25, // § 56 Abs. 1 S. 1 BAföG
+      // Antrag nur ueber BAföG Digital (§ 56 Abs. 3 S. 2), erreichbar 19.12.2026
+      link: 'https://bafoeg-digital.de/studienstarthilfe',
+    },
+    bildungUndTeilhabe: {
+      // Die Anlage zu § 34 SGB XII hat keine Zeile 2027, eine RBSFV 2027 gibt es nicht (folgeleistungen.md 3.3)
+      schulbedarf: [
+        // [R], nicht ausdruecklich im Gesetz — VORBEHALT Haushaltsbegleitgesetz 2027 (pruefenAb 2027-01-08):
+        // § 34 Abs. 3a n.F.: 2. Halbjahr = 50 % des 1. desselben Schuljahres (130 Euro aus 2026)
+        { faelligAm: '2027-02-01', betragCent: 6500, bestaetigt: false },
+        // § 134 Abs. 2 n.F.: naechste Fortschreibung erst zum 01.07.2028, also bleiben 130 Euro
+        { faelligAm: '2027-08-01', betragCent: 13000, bestaetigt: false },
+      ],
+      teilhabeMonatlichCent: 1500, // § 28 Abs. 7 S. 1 SGB II, § 34 Abs. 7 S. 1 SGB XII, fester Betrag
+      bildungUnterJahren: 25, // § 28 Abs. 1 S. 2 SGB II, ueber § 6b Abs. 2 S. 2 auch BKGG
+      teilhabeUnterJahren: 18, // § 28 Abs. 7 S. 1 SGB II
+      kitaBedingungUnterJahren: 7, // keine Norm, siehe typen.ts
+      verjaehrungMonate: 12, // § 6b Abs. 2a BKGG
+      // BMAS, Anlaufstellen Bildungspaket. Die PVOG-Kennung fuer den BKGG-Weg ist nicht ermittelt
+      // (folgeleistungen.md 7 Nr. 1)
+      link: 'https://www.bmas.de/DE/Arbeit/Grundsicherung-fuer-Arbeitsuchende/Bildungspaket/Anlaufstellen/anlaufstellen.html',
+    },
+    rundfunkbeitrag: {
+      // 2027 nicht bestaetigt (Verfahren beim BVerfG, nur Sekundaerquellen; folgeleistungen.md 7 Nr. 2).
+      // Der Hinweis nennt dann keinen Betrag. Vorbehalt pruefenAb 2027-04-01.
+      beitrag: null,
+      rueckwirkungJahre: 3, // § 4 Abs. 4 S. 2 RBStV
+      // Beitragsservice, Formular "Befreiung oder Ermaessigung beantragen", erreichbar 19.12.2026
+      link: 'https://www.rundfunkbeitrag.de/buergerinnen-und-buerger/formulare/befreiung-oder-ermaessigung-beantragen',
+    },
+  },
 };

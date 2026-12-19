@@ -32,7 +32,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Nachtrag**: A2.4 Karte mit örtlichen Wegen (Subagent, Review, Browser: Molfsee per Rückfrage, Köln mit und ohne Stelle). Im Review behoben: Gemeinde blieb nach PLZ-Wechsel stehen (auch für die Mietstufe)
 **Nachtrag**: `nicht_pruefbar` zeigt bei örtlichen Leistungen die PVOG-Stelle (ohne Antragslinks); „Zuständig ist …“ entfällt, sobald PVOG eine Stelle liefert ([SPEC.md](SPEC.md) 6.5.6)
 **Nachtrag**: B1 Recherche Folgeleistungen ([folgeleistungen.md](docs/module-specs/folgeleistungen.md)); Wohngeld befreit nicht vom Rundfunkbeitrag, BuT beim KiZ/Wohngeld nur auf eigenen Antrag
-**Als Nächstes**: B2/B3 Funktion `folgeleistungen` und Block im Report; ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: B2/B3 `ermittleFolgeleistungen` + Block „Das kann noch dazukommen“ (Subagent, Review, § 56/56a/56b BAföG, § 6b BKGG, § 4 RBStV selbst nachgelesen, Browser geprüft). Neuer Vorbehalt Rundfunkbeitrag 2027 (`2027-04-01`)
+**Als Nächstes**: C Berufsausbildungsbeihilfe ([PROJEKT.md](PROJEKT.md) 8), beginnend mit der Recherche; ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

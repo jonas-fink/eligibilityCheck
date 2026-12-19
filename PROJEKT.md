@@ -136,7 +136,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 **Als Nächstes**:
 
 1. **Vorbehalte 2027**: Prüftermine 02.01., 04.01., 08.01., 11.01., 15.01.2027 (Details unter „Termine“) — an jedem wird die CI rot
-2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A fertig, B1 fertig, als Nächstes B2/B3
+2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A und B fertig, als Nächstes C (Berufsausbildungsbeihilfe)
 3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
 
 **Offene Punkte (bewusst liegen gelassen)**:
@@ -201,8 +201,8 @@ Aufgenommen am 2026-12-17. Fachliches und Technisches steht in [SPEC.md](SPEC.md
 ### B — Folgeleistungen
 
 1. Normen, Beträge und Fristen prüfen — **fertig 2026-12-19**: [folgeleistungen.md](docs/module-specs/folgeleistungen.md) (Kernaussagen zu § 56 BAföG, § 6b BKGG, § 4 RBStV selbst nachgelesen)
-2. Eine reine Funktion in `packages/eligibility`: Ergebnisse und Haushalt rein, Hinweise raus. Neues Feld `folgeleistungen` in der API-Antwort
-3. Block „Das kann noch dazukommen“ im Report und in der Druckansicht
+2. Eine reine Funktion in `packages/eligibility`: Ergebnisse und Haushalt rein, Hinweise raus. Neues Feld `folgeleistungen` in der API-Antwort — **fertig 2026-12-19**
+3. Block „Das kann noch dazukommen“ im Report und in der Druckansicht — **fertig 2026-12-19**, im Browser geprüft
 
 **Fertig, wenn**: je Folgeleistung ein Test mit Auslöser und einer ohne besteht und kein Text einen Bezug behauptet, den wir nicht kennen.
 

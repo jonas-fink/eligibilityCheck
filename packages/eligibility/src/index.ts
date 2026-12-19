@@ -9,6 +9,7 @@ export {
   type Unschaerfe,
 } from './constants/index.js';
 export { berechneSpanne, statusAusBerechnung, toResult } from './ergebnis.js';
+export { ermittleFolgeleistungen, type FolgeleistungsEingabe } from './folgeleistungen.js';
 export type {
   Begruendung,
   Berechnungseingabe,

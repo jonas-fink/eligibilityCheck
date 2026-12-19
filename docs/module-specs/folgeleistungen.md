@@ -254,6 +254,8 @@ Nie: „Du bist befreit“ oder „Wohngeld befreit“.
 
 ## 5. Konstanten (Vorschlag)
 
+> **Umgesetzt 2026-12-19** (B2): Block `folgeleistungen` in beiden Konstanten-Sets, Feldnamen leicht abweichend verschachtelt; maßgeblich ist `packages/eligibility/src/constants/typen.ts`. Funktion `ermittleFolgeleistungen` in `packages/eligibility/src/folgeleistungen.ts`, Antwortfeld `folgeleistungen` (Schema in `packages/shared/src/folgeleistungen.ts`). Bewusst nicht abgedeckt: Schüler·innen unter 25, die selbst Antragsteller oder Partner sind (nur Kinder lösen BuT aus). Die Kita-Altersgrenze (unter 7) ist eine eigene Annahme ohne Norm.
+
 Neuer Block `folgeleistungen` in `constants/2026-01.ts` und `2027-01.ts`:
 
 | Feld | 2026-01 | 2027-01 | Quelle |
@@ -321,12 +323,12 @@ Gemeinsam: `ich` = Hauptantragsteller·in. Ergebnisse sind die Status aus der AP
 
 | # | Haushalt | BAföG-Antworten | Ergebnisse | Erwartet |
 | --- | --- | --- | --- | --- |
-| R1 | ich, Partner, Kind | — | `buergergeld` ja | **rundfunkbeitragBefreiung**, Grund Neue Grundsicherung, ganzer Haushalt, Bescheid abwarten, max. 3 Jahre zurück |
+| R1 | ich, Partner, Kind | — | `buergergeld` ja | **rundfunkbeitrag**, Grund Neue Grundsicherung, ganzer Haushalt, Bescheid abwarten, max. 3 Jahre zurück |
 | R2 | ich, Partner, Kind | — | `wohngeld` ja, `kinderzuschlag` ja | **kein** Hinweis (Wohngeld und KiZ nicht in § 4 Abs. 1) |
-| R3 | ich (2003, `studium`), allein | `hochschule`, `wohnen: 'eigene'` | `bafoeg` ja | **rundfunkbeitragBefreiung**, Grund BAföG, Zusatz „nicht bei den Eltern, nicht für Mitbewohner“ |
+| R3 | ich (2003, `studium`), allein | `hochschule`, `wohnen: 'eigene'` | `bafoeg` ja | **rundfunkbeitrag**, Grund BAföG, Zusatz „nicht bei den Eltern, nicht für Mitbewohner“ |
 | R4 | ich (1975), Kind F (2005, `studium`) | F: `hochschule` (Kind → bei den Eltern) | `bafoeg` ja | **kein** Hinweis (§ 4 Abs. 1 Nr. 5: wohnt bei den Eltern) |
 | R5 | ich (2004, `studium`), allein | `hochschule`, `wohnen: 'eigentumDerEltern'` | `bafoeg` ja | **kein** Hinweis (nicht bestätigt, 4.2) |
-| R6 | ich (1958), allein | — | `grundsicherung` vielleicht | **rundfunkbeitragBefreiung**, Grund Grundsicherung, mit Härtefall-Satz (Abs. 6 S. 2) |
+| R6 | ich (1958), allein | — | `grundsicherung` vielleicht | **rundfunkbeitrag**, Grund Grundsicherung, mit Härtefall-Satz (Abs. 6 S. 2) |
 | R7 | ich (1990, `angestellt`), allein, Merkzeichen G | — | alle `nein` | **kein** Hinweis (G ist nicht RF; keine Ermäßigung ableitbar) |
 
 **Zum Prüfen jeder Ausgabe** (PROJEKT.md 8 B, „Fertig, wenn“): Kein Hinweistext enthält „du bekommst“, „du bist befreit“ oder einen Satz ohne „Wenn … bewilligt ist“ / „bezogen habt“. Ein Test durchsucht alle erzeugten Texte danach.

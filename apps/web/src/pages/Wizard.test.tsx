@@ -14,6 +14,7 @@ import { i18n } from '../shared/i18n.js';
 const ANTWORT: PruefungResponse = {
   rechtsstandVersion: '2026-01',
   rechtsstandAktuell: true,
+  folgeleistungen: [],
   ergebnisse: [
     {
       system: 'wohngeld',

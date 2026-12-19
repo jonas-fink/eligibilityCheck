@@ -62,6 +62,51 @@ export interface Konstanten {
   readonly elterngeld: ElterngeldKonstanten;
   /** § 9 WoFG und Landesrecht — null: fuer dieses Land liegen keine belegten Werte vor */
   readonly wbs: Readonly<Record<Bundesland, WbsLandesregel | null>>;
+  /** Hinweise unter den Ergebniskarten (SPEC.md 6.5.7) — docs/module-specs/folgeleistungen.md 5 */
+  readonly folgeleistungen: FolgeleistungenKonstanten;
+}
+
+/** Folgeleistungen — docs/module-specs/folgeleistungen.md. Keine Rechnung, nur Hinweise. */
+export interface FolgeleistungenKonstanten {
+  readonly studienstarthilfe: {
+    /** § 56a Abs. 1 BAföG — einmalig */
+    readonly einmaligCent: number;
+    /** § 56 Abs. 1 S. 1 BAföG — das 25. Lebensjahr bei Beginn noch nicht vollendet */
+    readonly unterJahren: number;
+    readonly link: string;
+  };
+  readonly bildungUndTeilhabe: {
+    /**
+     * § 28 Abs. 3 SGB II, § 34 Abs. 3, 3a SGB XII mit Anlage — Teilbetraege des Schulbedarfs, die
+     * in diesem Rechtsstand faellig werden. Der Hinweis nennt den naechsten ueber alle Sets
+     * hinweg; `bestaetigt: false` haengt an einem Vorbehalt dieses Sets.
+     */
+    readonly schulbedarf: readonly {
+      readonly faelligAm: string;
+      readonly betragCent: number;
+      readonly bestaetigt: boolean;
+    }[];
+    /** § 28 Abs. 7 S. 1 SGB II, § 34 Abs. 7 S. 1 SGB XII — Pauschale je Monat */
+    readonly teilhabeMonatlichCent: number;
+    /** § 28 Abs. 1 S. 2 SGB II (Bildung), Abs. 7 S. 1 (Teilhabe) */
+    readonly bildungUnterJahren: number;
+    readonly teilhabeUnterJahren: number;
+    /**
+     * Keine Norm: Bis zu diesem Alter fragt der Hinweis bei Kindern, die nicht zur Schule gehen,
+     * nach Kita oder Tagespflege (§ 28 Abs. 2 S. 2, Abs. 6 S. 1 Nr. 2 SGB II). Schulpflicht ab 6.
+     */
+    readonly kitaBedingungUnterJahren: number;
+    /** § 6b Abs. 2a BKGG — nur fuer den BKGG-Weg */
+    readonly verjaehrungMonate: number;
+    readonly link: string;
+  };
+  readonly rundfunkbeitrag: {
+    /** null: fuer diesen Rechtsstand nicht bestaetigt, der Hinweis nennt keinen Betrag */
+    readonly beitrag: { readonly monatlichCent: number; readonly stand: string } | null;
+    /** § 4 Abs. 4 S. 2 RBStV */
+    readonly rueckwirkungJahre: number;
+    readonly link: string;
+  };
 }
 
 /** BAföG — docs/module-specs/bafoeg.md */

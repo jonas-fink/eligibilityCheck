@@ -62,6 +62,20 @@ describe('Konstanten-Sets', () => {
     expect(neu.elterngeld).toEqual(alt.elterngeld);
     // WBS: dieselbe Landestabelle (Vorbehalte SH, BW, SN)
     expect(neu.wbs).toBe(alt.wbs);
+    // Folgeleistungen: nur die Schulbedarf-Termine 2027 (Vorbehalt HBG 2027) und der offene Rundfunkbeitrag
+    expect({
+      ...neu.folgeleistungen,
+      bildungUndTeilhabe: { ...neu.folgeleistungen.bildungUndTeilhabe, schulbedarf: [] },
+      rundfunkbeitrag: { ...neu.folgeleistungen.rundfunkbeitrag, beitrag: null },
+    }).toEqual({
+      ...alt.folgeleistungen,
+      bildungUndTeilhabe: { ...alt.folgeleistungen.bildungUndTeilhabe, schulbedarf: [] },
+      rundfunkbeitrag: { ...alt.folgeleistungen.rundfunkbeitrag, beitrag: null },
+    });
+    expect(neu.folgeleistungen.bildungUndTeilhabe.schulbedarf.every((s) => !s.bestaetigt)).toBe(
+      true,
+    );
+    expect(neu.folgeleistungen.rundfunkbeitrag.beitrag).toBeNull(); // 2027 nicht bestaetigt
     expect(neu.wohngeld.bagatellgrenzeCent).toBe(1500); // § 21 Abs. 1 Nr. 1 WoGG n.F.
     expect(neu.kindergeldMonatlichCent).toBe(25900); // § 66 Abs. 1 EStG
   });

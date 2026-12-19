@@ -7,6 +7,7 @@ import { fuehrePruefungDurch } from '../api/pruefung.js';
 import { leereSession } from '../context/wizard-context.js';
 import { istOertlich } from '../antragswege.js';
 import { ErgebnisKarte } from '../components/ErgebnisKarte.js';
+import { Folgeleistungen } from '../components/Folgeleistungen.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import { useWohngemeinde } from '../hooks/use-wohngemeinde.js';
 import { baueHaushalt, baueSystemAnswers, heute } from '../schemas/wizard-schritte.js';
@@ -193,7 +194,13 @@ export function Report() {
     );
   }
 
-  const { ergebnisse, rechtsstandVersion, rechtsstandAktuell } = zustand.antwort;
+  // `folgeleistungen` fehlt bei einer API von vor SPEC.md 6.5.7 — dann gibt es den Block nicht
+  const {
+    ergebnisse,
+    folgeleistungen = [],
+    rechtsstandVersion,
+    rechtsstandAktuell,
+  } = zustand.antwort;
   const ausgewaehlt = new Set(interessierendeSysteme);
   // Aus den festgehaltenen Angaben, mit denen auch gerechnet wurde
   const { bundesland } = angaben.current.eingaben;
@@ -256,6 +263,9 @@ export function Report() {
           </div>
         </details>
       )}
+
+      {/* SPEC.md 6.5.7 — unter allen Ergebniskarten, auch auf Papier; ohne Hinweise kein Block */}
+      <Folgeleistungen hinweise={folgeleistungen} personen={angaben.current.eingaben.personen} />
 
       <div className="flex flex-wrap gap-3">
         {/* Kein Server-PDF: der Browser druckt oder speichert als PDF (design-system.md 8) */}

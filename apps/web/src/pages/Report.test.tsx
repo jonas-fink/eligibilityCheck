@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
@@ -28,6 +28,7 @@ const ergebnis = (
 const ANTWORT: PruefungResponse = {
   rechtsstandVersion: '2026-01',
   rechtsstandAktuell: true,
+  folgeleistungen: [],
   ergebnisse: [ergebnis('wohngeld', 'ja'), ergebnis('kinderzuschlag', 'nein')],
 };
 
@@ -239,5 +240,43 @@ describe('Druckansicht des Reports (design-system.md 8)', () => {
     expect(block.open).toBe(true);
     fireEvent(window, new Event('afterprint'));
     expect(block.open).toBe(false);
+  });
+});
+
+describe('Folgeleistungen (SPEC.md 6.5.7)', () => {
+  const RUNDFUNK = {
+    id: 'rundfunkbeitrag',
+    ausgeloestDurch: ['buergergeld'],
+    link: 'https://www.rundfunkbeitrag.de/buergerinnen-und-buerger/formulare/befreiung-oder-ermaessigung-beantragen',
+    haertefall: false,
+    beitrag: { monatlichCent: 1836, stand: '2026-12-19' },
+    rueckwirkungJahre: 3,
+  } as const;
+
+  it('zeigt den Block unter den Ergebniskarten, auch fuer den Druck mit ausgeschriebener Adresse', async () => {
+    fuehrePruefungDurch.mockResolvedValue({
+      ...ANTWORT,
+      ergebnisse: [ergebnis('buergergeld', 'ja')],
+      folgeleistungen: [RUNDFUNK],
+    });
+    zeige();
+
+    const block = await screen.findByRole('region', { name: 'Das kann noch dazukommen' });
+    const karte = screen.getByRole('heading', { level: 3, name: 'Neue Grundsicherung' });
+    // Unter den Karten: Der Block folgt im Dokument der letzten Ergebniskarte
+    expect(karte.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(block).getByRole('heading', { level: 3, name: 'Befreiung vom Rundfunkbeitrag' }),
+    ).toBeVisible();
+    expect(
+      within(block).getByText(`Befreiung beim Beitragsservice beantragen: ${RUNDFUNK.link}`),
+    ).toHaveClass('nur-druck');
+  });
+
+  it('fehlt, wenn die API keine Hinweise liefert', async () => {
+    zeige();
+    await screen.findByText('Anspruch wahrscheinlich');
+    expect(screen.queryByRole('region', { name: 'Das kann noch dazukommen' })).toBeNull();
+    expect(screen.queryByText('Das kann noch dazukommen')).toBeNull();
   });
 });

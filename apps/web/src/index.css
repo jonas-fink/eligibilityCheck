@@ -554,7 +554,8 @@
     padding: 0 !important;
   }
 
-  .ergebnis {
+  .ergebnis,
+  .folgeleistung {
     break-inside: avoid;
     animation: none !important;
   }

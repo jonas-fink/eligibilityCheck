@@ -458,4 +458,40 @@ export const set202601: Konstanten = {
   // Wohnberechtigungsschein — docs/module-specs/wbs-recherche-2026-12.md
   // ---------------------------------------------------------------------------
   wbs: WBS_LAENDER, // eine Tabelle fuer beide Sets, Quellen und Gueltigkeit stehen dort
+  // ---------------------------------------------------------------------------
+  // Folgeleistungen (SPEC.md 6.5.7) — docs/module-specs/folgeleistungen.md 5
+  // ---------------------------------------------------------------------------
+  folgeleistungen: {
+    studienstarthilfe: {
+      einmaligCent: 100000, // § 56a Abs. 1 BAföG, unbefristet
+      unterJahren: 25, // § 56 Abs. 1 S. 1 BAföG
+      // Antrag nur ueber BAföG Digital (§ 56 Abs. 3 S. 2), erreichbar 19.12.2026
+      link: 'https://bafoeg-digital.de/studienstarthilfe',
+    },
+    bildungUndTeilhabe: {
+      // Anlage zu § 34 SGB XII, Zeile 2026 [P]; im SGB II ueber § 28 Abs. 3, im BKGG ueber § 6b Abs. 2
+      schulbedarf: [
+        { faelligAm: '2026-02-01', betragCent: 6500, bestaetigt: true }, // 2. Halbjahr 2025/26
+        { faelligAm: '2026-08-01', betragCent: 13000, bestaetigt: true }, // 1. Halbjahr 2026/27
+      ],
+      teilhabeMonatlichCent: 1500, // § 28 Abs. 7 S. 1 SGB II, § 34 Abs. 7 S. 1 SGB XII, fester Betrag
+      bildungUnterJahren: 25, // § 28 Abs. 1 S. 2 SGB II, ueber § 6b Abs. 2 S. 2 auch BKGG
+      teilhabeUnterJahren: 18, // § 28 Abs. 7 S. 1 SGB II
+      kitaBedingungUnterJahren: 7, // keine Norm, siehe typen.ts
+      verjaehrungMonate: 12, // § 6b Abs. 2a BKGG
+      // BMAS, Anlaufstellen Bildungspaket. Die PVOG-Kennung fuer den BKGG-Weg ist nicht ermittelt
+      // (folgeleistungen.md 7 Nr. 1)
+      link: 'https://www.bmas.de/DE/Arbeit/Grundsicherung-fuer-Arbeitsuchende/Bildungspaket/Anlaufstellen/anlaufstellen.html',
+    },
+    rundfunkbeitrag: {
+      /*
+       * Beitragsservice, "Empfaenger von Sozialleistungen" und "Menschen mit Behinderung", abgerufen
+       * 19.12.2026 [A]. Kein Normwert (Rundfunkfinanzierungsstaatsvertrag), deshalb mit Stand.
+       */
+      beitrag: { monatlichCent: 1836, stand: '2026-12-19' },
+      rueckwirkungJahre: 3, // § 4 Abs. 4 S. 2 RBStV
+      // Beitragsservice, Formular "Befreiung oder Ermaessigung beantragen", erreichbar 19.12.2026
+      link: 'https://www.rundfunkbeitrag.de/buergerinnen-und-buerger/formulare/befreiung-oder-ermaessigung-beantragen',
+    },
+  },
 };

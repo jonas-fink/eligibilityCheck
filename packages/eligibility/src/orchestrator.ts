@@ -13,7 +13,7 @@ import {
 import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/index.js';
 import { berechneSpanne, toResult } from './ergebnis.js';
 import type {
-  BafoegWirkung,
+  BafoegAusschluss,
   ElterngeldWirkung,
   Modulausgabe,
   NeueGrundsicherungFuerUvg,
@@ -21,6 +21,7 @@ import type {
   Sgb12ImHaushalt,
 } from './modul.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
+import { babModul } from './rules/bab.rules.js';
 import { bafoegModul } from './rules/bafoeg.rules.js';
 import { buergergeldModul } from './rules/buergergeld.rules.js';
 import { elterngeldModul } from './rules/elterngeld.rules.js';
@@ -49,6 +50,7 @@ const MODULE: readonly Regelmodul[] = [
   kinderzuschlagModul,
   unterhaltsvorschussModul,
   bafoegModul,
+  babModul,
   elterngeldModul,
   wbsModul,
 ];
@@ -92,7 +94,15 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   );
   const gerechnet = MODULE.filter((modul) => zuRechnen.has(modul.system));
   const module = gerechnet.filter((modul) => fuerReport.has(modul.system));
-  const reihenfolge = ordneNachAnrechnung(gerechnet, ANRECHNUNGS_RULES);
+  // Die BAB zuerst: Die Grundsicherung braucht ihren Ausschluss (§ 22 SGB XII), ohne dass die BAB
+  // dort als Einkommen zaehlt (keine Anrechnungsregel, die die Reihenfolge erzwingt)
+  const reihenfolge = ordneNachAnrechnung(
+    [
+      ...gerechnet.filter((m) => m.system === 'bab'),
+      ...gerechnet.filter((m) => m.system !== 'bab'),
+    ],
+    ANRECHNUNGS_RULES,
+  );
 
   /**
    * Ein Lauf ueber alle Module. `kizWegVerneint`: Der Weg ueber den Kinderzuschlag ist
@@ -105,7 +115,7 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
   ): { ausgaben: Ausgaben; wahlrecht: boolean } => {
     const ausgaben: Ausgaben = {};
     for (const modul of reihenfolge) {
-      const bafoeg = ausgaben.bafoeg?.bafoegWirkung;
+      const foerderungen = ausbildungsfoerderungen(ausgaben);
       const elterngeld = ANRECHNUNGS_RULES.some(
         (r) => r.quelle === 'elterngeld' && r.ziel === modul.system,
       )
@@ -113,7 +123,11 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
         : undefined;
       const elterngeldBasis =
         elterngeld && zaehltElterngeld(elterngeld, haushalt) ? elterngeld.mitteCent : 0;
-      const rechneMit = (bafoegCent: number, elterngeldCent = elterngeldBasis) =>
+      /** Gerechnet wird mit dem, was mindestens sicher ist; vor Beginn der Ausbildung mit nichts */
+      const basis: FoerderBetraege = Object.fromEntries(
+        foerderungen.map((f) => [f.quelle, f.abBeginn ? 0 : f.mindestensCent]),
+      );
+      const rechneMit = (betraege: FoerderBetraege, elterngeldCent = elterngeldBasis) =>
         modul.berechne({
           // orchestrator.md 6 — Einkommen aus bereits gerechneten Quell-Leistungen
           haushalt: mitAnrechnung(
@@ -122,7 +136,7 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
               : haushalt,
             modul.system,
             mitElterngeldBetrag(
-              mitBafoegBetrag(ausgaben, modul.system, bafoegCent),
+              mitFoerderBetrag(ausgaben, modul.system, foerderungen, betraege),
               modul.system,
               elterngeldCent,
             ),
@@ -135,41 +149,51 @@ export function berechneAusgaben(eingabe: PruefungsEingabe): {
           ...(modul.system === 'buergergeld' && ausgaben.grundsicherung
             ? { sgb12ImHaushalt: sgb12ImHaushalt(ausgaben.grundsicherung.berechnung, konstanten) }
             : {}),
-          ...(bafoeg
+          ...(foerderungen.length > 0
             ? {
-                bafoegImHaushalt: {
-                  personId: bafoeg.personId,
-                  einkommenCent: bafoegCent,
-                  ausgeschlossen: bafoeg.ausschluss[modul.system] === 'ausgeschlossen',
-                },
+                ausbildungsfoerderungImHaushalt: foerderungen.map((f) => ({
+                  leistung: f.quelle,
+                  personId: f.personId,
+                  einkommenCent: zaehltAlsEinkommen(f.quelle, modul.system)
+                    ? f.anrechenbarCent(modul.system, betraege[f.quelle] ?? 0)
+                    : 0,
+                  ausgeschlossen: f.ausschluss[modul.system] === 'ausgeschlossen',
+                })),
               }
             : {}),
         });
-      const bafoegBasis = bafoeg && !bafoeg.abBeginn ? bafoeg.mindestensCent : 0;
-      const ausgabe = rechneMit(bafoegBasis);
+      const ausgabe = rechneMit(basis);
       // Sofort, nicht erst nach der Schleife: Die NG muss erfahren, dass eine
       // Grundsicherung (SGB XII) unsicher ist
-      const markiert = markiereAusbildung(
+      let erklaert = markiereAusbildung(
         ausgabe,
         haushalt,
         ausgaben.grundsicherung?.berechnung,
-        bafoeg,
+        foerderungen,
       );
       const unscharfBisNull = (a: Modulausgabe) =>
         reichtSpanneBisNull(a.berechnung, modul.unschaerfe?.(konstanten));
-      const mitBafoegText = bafoeg
-        ? erklaereBafoeg(markiert, ausgabe, haushalt, bafoeg, rechneMit, unscharfBisNull)
-        : markiert;
+      for (const f of foerderungen) {
+        erklaert = erklaereFoerderung(
+          erklaert,
+          ausgabe,
+          haushalt,
+          f,
+          foerderungen,
+          (cent) => rechneMit({ ...basis, [f.quelle]: cent }),
+          unscharfBisNull,
+        );
+      }
       ausgaben[modul.system] = elterngeld
         ? erklaereElterngeld(
-            mitBafoegText,
+            erklaert,
             ausgabe,
             haushalt,
             elterngeld,
-            (cent) => rechneMit(bafoegBasis, cent),
+            (cent) => rechneMit(basis, cent),
             unscharfBisNull,
           )
-        : mitBafoegText;
+        : erklaert;
     }
 
     // SPEC.md 6.5.2 Regel 3: Erreicht die Spanne eines groben Moduls die Null, ist
@@ -338,6 +362,24 @@ export const ANRECHNUNGS_RULES: readonly EinkommensanrechnungsRule[] = [
     beschreibung:
       '§ 82 Abs. 1 SGB XII — in der Liste der Ausnahmen fehlt BAföG; § 83 Abs. 1 (anderer Zweck) nur als Hinweis',
   },
+  // BAB: Grundlage der Anteile ist `mitFoerderBetrag` (bab.md 6). Kein Kinderzuschlag (BAB setzt
+  // Wohnen ausserhalb voraus, bab.md 6.4), keine Grundsicherung (dort nur § 22 SGB XII, 6.3).
+  {
+    id: 'bab-als-einkommen-wohngeld',
+    quelle: 'bab',
+    ziel: 'wohngeld',
+    anteil: 0.5,
+    beschreibung:
+      '§ 14 Abs. 2 Nr. 27 Buchst. d WoGG — die Haelfte der als Zuschuss erbrachten Berufsausbildungsbeihilfe',
+  },
+  {
+    id: 'bab-als-einkommen-neue-grundsicherung',
+    quelle: 'bab',
+    ziel: 'buergergeld',
+    anteil: 1,
+    beschreibung:
+      '§ 11a Abs. 3 Satz 2 Nr. 4 SGB II — voll, ohne den Bedarf nach § 64 Abs. 3 Satz 1 SGB III (Kinderbetreuung)',
+  },
   // Anrechenbar ist nur der Teil ueber dem Freibetrag nach § 10 BEEG: `mitElterngeldBetrag`
   {
     id: 'elterngeld-als-einkommen-wohngeld',
@@ -467,65 +509,139 @@ export function mitAnrechnung(
 }
 
 /**
- * Die Regeln rechnen mit `teilbetraege`. Beim BAföG steht dort, was ausgezahlt wird; anrechenbar ist
- * weniger: nie § 14b, beim Wohngeld nur der Zuschuss. `foerderungCent` ist schon ohne § 14b.
+ * BAföG und Berufsausbildungsbeihilfe — beide wirken gleich auf die anderen Leistungen
+ * (orchestrator.md 5.3, 6.5), nur der anrechenbare Teil unterscheidet sich.
  */
-function mitBafoegBetrag(ausgaben: Ausgaben, ziel: SystemKey, foerderungCent: number): Ausgaben {
-  const { bafoeg } = ausgaben;
-  const wirkung = bafoeg?.bafoegWirkung;
-  if (!bafoeg || !wirkung) return ausgaben;
-  const betragCent = ziel === 'wohngeld' ? foerderungCent * wirkung.zuschussanteil : foerderungCent;
-  const teilbetraege = [{ personId: wirkung.personId, betragCent }];
-  return { ...ausgaben, bafoeg: { ...bafoeg, berechnung: { ...bafoeg.berechnung, teilbetraege } } };
+type Foerderquelle = 'bafoeg' | 'bab';
+type FoerderBetraege = Partial<Record<Foerderquelle, number>>;
+
+interface Ausbildungsfoerderung {
+  readonly quelle: Foerderquelle;
+  readonly personId: string;
+  readonly abBeginn: boolean;
+  /** BAföG ohne § 14b, BAB ganz */
+  readonly mindestensCent: number;
+  readonly hoechstensCent: number;
+  readonly ausschluss: Partial<Record<SystemKey, BafoegAusschluss>>;
+  /** Was von `cent` bei `ziel` vor dem Anteil der Regel als Einkommen zaehlt */
+  anrechenbarCent(ziel: SystemKey, cent: number): number;
+}
+
+function ausbildungsfoerderungen(ausgaben: Ausgaben): Ausbildungsfoerderung[] {
+  const bafoeg = ausgaben.bafoeg?.bafoegWirkung;
+  const bab = ausgaben.bab?.babWirkung;
+  return [
+    ...(bafoeg
+      ? [
+          {
+            ...bafoeg,
+            quelle: 'bafoeg' as const,
+            // § 14 Abs. 2 Nr. 27 Buchst. a WoGG — beim Wohngeld nur der Zuschuss
+            anrechenbarCent: (ziel: SystemKey, cent: number) =>
+              ziel === 'wohngeld' ? cent * bafoeg.zuschussanteil : cent,
+          },
+        ]
+      : []),
+    ...(bab
+      ? [
+          {
+            ...bab,
+            quelle: 'bab' as const,
+            // § 11a Abs. 3 Satz 2 Nr. 4 SGB II — ohne den Bedarf nach § 64 Abs. 3 Satz 1 SGB III
+            anrechenbarCent: (ziel: SystemKey, cent: number) =>
+              ziel === 'buergergeld' ? Math.max(0, cent - bab.kinderbetreuungCent) : cent,
+          },
+        ]
+      : []),
+  ];
+}
+
+const zaehltAlsEinkommen = (quelle: Foerderquelle, ziel: SystemKey) =>
+  ANRECHNUNGS_RULES.some((r) => r.quelle === quelle && r.ziel === ziel);
+
+/**
+ * Die Regeln rechnen mit `teilbetraege`. Bei BAföG und BAB steht dort, was ausgezahlt wird;
+ * anrechenbar ist oft weniger (`anrechenbarCent`).
+ */
+function mitFoerderBetrag(
+  ausgaben: Ausgaben,
+  ziel: SystemKey,
+  foerderungen: readonly Ausbildungsfoerderung[],
+  betraege: FoerderBetraege,
+): Ausgaben {
+  let ergebnis = ausgaben;
+  for (const f of foerderungen) {
+    const quelle = ausgaben[f.quelle]!;
+    const betragCent = f.anrechenbarCent(ziel, betraege[f.quelle] ?? 0);
+    const teilbetraege = [{ personId: f.personId, betragCent }];
+    ergebnis = {
+      ...ergebnis,
+      [f.quelle]: { ...quelle, berechnung: { ...quelle.berechnung, teilbetraege } },
+    };
+  }
+  return ergebnis;
 }
 
 /**
- * orchestrator.md 6.5 — sagt bei jeder anderen Leistung, was BAföG dort aendert. Gerechnet ist sie
- * mit dem Betrag, der mindestens sicher ist (oft 0). Ist mehr moeglich, rechnet `rechneMit` das
- * Hoechste nach: Kippt die Aussage, wird sie ein Grenzbereich, sonst steht dort der Hinweis.
+ * orchestrator.md 6.5 — sagt bei jeder anderen Leistung, was BAföG oder BAB dort aendert. Gerechnet
+ * ist sie mit dem Betrag, der mindestens sicher ist (oft 0). Ist mehr moeglich, rechnet `rechneMit`
+ * das Hoechste nach: Kippt die Aussage, wird sie ein Grenzbereich, sonst steht dort der Hinweis.
  * ponytail: nur die beiden Enden; dazwischen koennte ein KiZ ueber dem Mindesteinkommen liegen.
  */
-function erklaereBafoeg(
+function erklaereFoerderung(
   ausgabe: Modulausgabe,
   roh: Modulausgabe,
   haushalt: Haushalt,
-  bafoeg: BafoegWirkung,
-  rechneMit: (bafoegCent: number) => Modulausgabe,
+  f: Ausbildungsfoerderung,
+  alle: readonly Ausbildungsfoerderung[],
+  rechneMit: (cent: number) => Modulausgabe,
   unscharfBisNull: (a: Modulausgabe) => boolean,
 ): Modulausgabe {
   const { system } = roh.berechnung;
-  const regel = ANRECHNUNGS_RULES.find((r) => r.quelle === 'bafoeg' && r.ziel === system);
-  if (!regel || (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, bafoeg))) {
+  const regel = ANRECHNUNGS_RULES.find((r) => r.quelle === f.quelle && r.ziel === system);
+  if (!regel || (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, alle))) {
     return ausgabe;
   }
-  const person = haushalt.mitglieder.find((m) => m.id === bafoeg.personId)!;
+  const person = haushalt.mitglieder.find((m) => m.id === f.personId)!;
+  const bab = f.quelle === 'bab';
+  const name = bab ? 'Berufsausbildungsbeihilfe' : 'BAföG';
   const deins = person.istHauptantragsteller
-    ? 'Dein BAföG'
+    ? bab
+      ? 'Deine Berufsausbildungsbeihilfe'
+      : 'Dein BAföG'
     : person.istKind
-      ? 'Das BAföG deines Kindes'
-      : 'Das BAföG deiner Partnerin oder deines Partners';
+      ? `${bab ? 'Die' : 'Das'} ${name} deines Kindes`
+      : `${bab ? 'Die' : 'Das'} ${name} deiner Partnerin oder deines Partners`;
   const gleich = (a: Modulausgabe, b: Modulausgabe) =>
     JSON.stringify(a.berechnung) === JSON.stringify(b.berechnung);
   const istOffen = (a: Modulausgabe) => a.berechnung.betragCent > 0 || a.berechnung.imGrenzbereich;
-  const { mindestensCent, hoechstensCent } = bafoeg;
+  const { mindestensCent, hoechstensCent } = f;
 
-  if (bafoeg.abBeginn) {
+  if (f.abBeginn) {
     if (!istOffen(roh)) return ausgabe;
     return ergaenze(
       ausgabe,
-      'Dieses Ergebnis gilt nur, bis die Ausbildung beginnt. Danach zählt BAföG hier als Einkommen. Der Betrag kann sich dann ändern oder ganz wegfallen.',
+      `Dieses Ergebnis gilt nur, bis die Ausbildung beginnt. Danach zählt ${name} hier als Einkommen. Der Betrag kann sich dann ändern oder ganz wegfallen.`,
     );
   }
 
   let ergebnis = ausgabe;
   if (mindestensCent > 0 && !gleich(roh, rechneMit(0))) {
-    const anteil = regel.anteil * (system === 'wohngeld' ? bafoeg.zuschussanteil : 1);
-    const zusatz = {
-      wohngeld: ' Es zählt nur die Hälfte von dem, was geschenkt ist (§ 14 WoGG).',
-      grundsicherung:
-        ' Einen Teil davon kann das Amt frei lassen, wenn er nur für die Ausbildung gedacht ist (§ 83 SGB XII).',
-    }[system as string];
-    const text = `${deins} ist hier mit ${euroText(Math.round(mindestensCent * anteil))} im Monat als Einkommen eingerechnet, bevor Freibeträge abgehen.${zusatz ?? ''}`;
+    const eingerechnet = Math.round(regel.anteil * f.anrechenbarCent(system, mindestensCent));
+    const zusatz = bab
+      ? {
+          wohngeld: ' Es zählt nur die Hälfte (§ 14 WoGG).',
+          buergergeld:
+            eingerechnet < mindestensCent
+              ? ' Der Zuschlag für die Kinderbetreuung zählt nicht (§ 11a SGB II).'
+              : undefined,
+        }[system as string]
+      : {
+          wohngeld: ' Es zählt nur die Hälfte von dem, was geschenkt ist (§ 14 WoGG).',
+          grundsicherung:
+            ' Einen Teil davon kann das Amt frei lassen, wenn er nur für die Ausbildung gedacht ist (§ 83 SGB XII).',
+        }[system as string];
+    const text = `${deins} ist hier mit ${euroText(eingerechnet)} im Monat als Einkommen eingerechnet, bevor Freibeträge abgehen.${zusatz ?? ''}`;
     ergebnis = istOffen(ausgabe)
       ? ergaenze(ergebnis, text)
       : {
@@ -540,7 +656,7 @@ function erklaereBafoeg(
 
   const mehr = rechneMit(hoechstensCent);
   if (gleich(roh, mehr) || !(istOffen(roh) || istOffen(mehr))) return ergebnis;
-  const hoechstes = `Beim höchsten möglichen BAföG (${euroText(hoechstensCent)} im Monat)`;
+  const hoechstes = `${bab ? 'Bei der höchsten möglichen' : 'Beim höchsten möglichen'} ${name} (${euroText(hoechstensCent)} im Monat)`;
   const text =
     `${deins} zählt hier als Einkommen. Wie viel es wird, steht noch nicht fest. ` +
     (mindestensCent > 0
@@ -909,12 +1025,40 @@ function istFraglich(calc?: ModuleCalculation): boolean {
  */
 const AUSBILDUNG_AB_JAHREN = 15;
 
+/** Rangfolge, wenn BAföG und BAB fuer dieselbe Person etwas sagen: das Strengere gilt */
+const AUSSCHLUSS_RANG: readonly BafoegAusschluss[] = [
+  'nicht',
+  'mitAntrag',
+  'offen',
+  'ausgeschlossen',
+];
+
+/** Was BAföG- und BAB-Antworten zusammen fuer diese Person bei `system` sagen */
+function ausschlussFuer(
+  m: Haushaltsmitglied,
+  system: SystemKey,
+  foerderungen: readonly Ausbildungsfoerderung[],
+): BafoegAusschluss | undefined {
+  const urteile = foerderungen
+    .filter((f) => f.personId === m.id)
+    .flatMap((f) => f.ausschluss[system] ?? []);
+  if (urteile.length === 0) return undefined;
+  return urteile.reduce((a, b) =>
+    AUSSCHLUSS_RANG.indexOf(b) > AUSSCHLUSS_RANG.indexOf(a) ? b : a,
+  );
+}
+
 /**
- * § 20 Abs. 2 WoGG verlangt, dass ALLE im Haushalt in einer foerderungsfaehigen Ausbildung sind.
- * Die Antworten gelten einer Person; leben dort weitere, bleibt es beim Grenzbereich.
+ * § 20 Abs. 2 WoGG verlangt, dass ALLEN im Haushalt BAföG oder BAB dem Grunde nach zusteht. Sicher
+ * ist das nur, wenn die Antworten fuer jede Person "ausgeschlossen" sagen; sonst Grenzbereich.
  */
-const istWohngeldAusgeschlossen = (haushalt: Haushalt, bafoeg?: BafoegWirkung) =>
-  haushalt.mitglieder.length === 1 && bafoeg?.ausschluss.wohngeld === 'ausgeschlossen';
+const istWohngeldAusgeschlossen = (
+  haushalt: Haushalt,
+  foerderungen: readonly Ausbildungsfoerderung[],
+) =>
+  haushalt.mitglieder.every(
+    (m) => ausschlussFuer(m, 'wohngeld', foerderungen) === 'ausgeschlossen',
+  );
 
 const istImStudium = (m: Haushaltsmitglied) => m.isStudent || m.erwerbsstatusPrimaer === 'studium';
 
@@ -933,14 +1077,16 @@ const istImStudium = (m: Haushaltsmitglied) => m.isStudent || m.erwerbsstatusPri
 function markiereAusbildung(
   ausgabe: Modulausgabe,
   haushalt: Haushalt,
-  gs?: ModuleCalculation,
-  bafoeg?: BafoegWirkung,
+  gs: ModuleCalculation | undefined,
+  foerderungen: readonly Ausbildungsfoerderung[],
 ): Modulausgabe {
   const { system } = ausgabe.berechnung;
   const { mitglieder, pruefungsStichtag } = haushalt;
-  const urteil = (m: Haushaltsmitglied) =>
-    m.id === bafoeg?.personId ? bafoeg.ausschluss[system] : undefined;
-  if (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, bafoeg)) {
+  const urteil = (m: Haushaltsmitglied) => ausschlussFuer(m, system, foerderungen);
+  if (system === 'wohngeld' && istWohngeldAusgeschlossen(haushalt, foerderungen)) {
+    const nurBab = foerderungen.every(
+      (f) => f.quelle === 'bab' || f.ausschluss.wohngeld !== 'ausgeschlossen',
+    );
     return {
       berechnung: {
         system,
@@ -953,7 +1099,11 @@ function markiereAusbildung(
       begruendung: {
         erfuellteKriterien: [],
         nichtErfuellteKriterien: [
-          'Wer allein wohnt und eine Ausbildung macht, die mit BAföG gefördert werden kann, bekommt kein Wohngeld (§ 20 Abs. 2 WoGG). Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist. Wurde dir Wohngeld schon vorher bewilligt, läuft es bis zum Ende des Bescheids weiter.',
+          mitglieder.length > 1
+            ? 'Wenn alle im Haushalt eine Ausbildung machen, die mit BAföG oder Berufsausbildungsbeihilfe gefördert werden kann, gibt es kein Wohngeld (§ 20 Abs. 2 WoGG). Das gilt auch, wenn davon nichts gezahlt wird, weil das Einkommen zu hoch ist. Wurde euch Wohngeld schon vorher bewilligt, läuft es bis zum Ende des Bescheids weiter.'
+            : nurBab
+              ? 'Wer allein wohnt und eine Ausbildung macht, für die es Berufsausbildungsbeihilfe geben kann, bekommt kein Wohngeld (§ 20 Abs. 2 WoGG). Das gilt auch, wenn keine Berufsausbildungsbeihilfe gezahlt wird, weil die Vergütung oder das Einkommen der Eltern zu hoch ist. Wurde dir Wohngeld schon vorher bewilligt, läuft es bis zum Ende des Bescheids weiter.'
+              : 'Wer allein wohnt und eine Ausbildung macht, die mit BAföG gefördert werden kann, bekommt kein Wohngeld (§ 20 Abs. 2 WoGG). Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist. Wurde dir Wohngeld schon vorher bewilligt, läuft es bis zum Ende des Bescheids weiter.',
         ],
       },
     };

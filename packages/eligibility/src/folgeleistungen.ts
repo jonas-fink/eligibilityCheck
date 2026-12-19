@@ -1,5 +1,6 @@
 import {
   alterAmStichtag,
+  type BabAntworten,
   type BafoegAntworten,
   type BildungUndTeilhabeHinweis,
   type ButKind,
@@ -39,6 +40,7 @@ export function ermittleFolgeleistungen(eingabe: FolgeleistungsEingabe): Folgele
     konstanten,
     ergebnis: (system) => eingabe.ergebnisse.find((e) => e.system === system),
     bafoeg: eingabe.systemSpecificAnswers?.['bafoeg'] as BafoegAntworten | undefined,
+    bab: eingabe.systemSpecificAnswers?.['bab'] as BabAntworten | undefined,
   };
   return [studienstarthilfe(kontext), bildungUndTeilhabe(kontext), rundfunkbeitrag(kontext)].filter(
     (h): h is FolgeleistungHinweis => h !== undefined,
@@ -52,6 +54,7 @@ interface Kontext {
   readonly ergebnis: (system: SystemKey) => EligibilityResult | undefined;
   /** schon an der API-Grenze geparst (PruefungRequestSchema) */
   readonly bafoeg: BafoegAntworten | undefined;
+  readonly bab: BabAntworten | undefined;
 }
 
 /**
@@ -208,31 +211,37 @@ function schulbedarfUeberAlleSets() {
 
 function rundfunkbeitrag(k: Kontext): RundfunkbeitragHinweis | undefined {
   const regel = k.konstanten.folgeleistungen.rundfunkbeitrag;
-  const bafoegPerson = k.haushalt.mitglieder.find((m) => m.id === k.bafoeg?.personId);
+  const personFuer = (system: 'bafoeg' | 'bab') =>
+    k.haushalt.mitglieder.find((m) => m.id === k[system]?.personId);
 
-  // § 4 Abs. 1 Nr. 3 (vom Beitragsservice auf das Grundsicherungsgeld angewandt), Nr. 2, Nr. 5a.
+  // § 4 Abs. 1 Nr. 3 (vom Beitragsservice auf das Grundsicherungsgeld angewandt), Nr. 2, Nr. 5a, b.
   // Wohngeld und Kinderzuschlag befreien nicht.
-  const ausgeloestDurch = (['buergergeld', 'grundsicherung', 'bafoeg'] as const).filter(
+  const ausgeloestDurch = (['buergergeld', 'grundsicherung', 'bafoeg', 'bab'] as const).filter(
     (system) => {
       if (!istAusgeloest(k.ergebnis(system))) return false;
-      if (system !== 'bafoeg') return true;
+      if (system !== 'bafoeg' && system !== 'bab') return true;
       // Nr. 5: nur „nicht bei den Eltern wohnende Empfaenger“. Wohnung im Eigentum der Eltern:
-      // nicht bestaetigt, deshalb kein Hinweis (folgeleistungen.md 4.2)
-      return bafoegPerson !== undefined && !bafoegPerson.istKind && k.bafoeg?.wohnen === 'eigene';
+      // nicht bestaetigt, deshalb kein Hinweis (folgeleistungen.md 4.2, bab.md 9). Die BAB setzt
+      // Wohnen ausserhalb ohnehin voraus (bab.md 6.4).
+      const person = personFuer(system);
+      return person !== undefined && !person.istKind && k[system]?.wohnen === 'eigene';
     },
   );
   if (!isNichtLeer(ausgeloestDurch)) return undefined;
 
   // § 4 Abs. 6 S. 2 — nur wenn die Grundsicherung allein im Grenzbereich liegt
-  const sozialhilfe = ausgeloestDurch.filter((s) => s !== 'bafoeg');
+  const sozialhilfe = ausgeloestDurch.filter((s) => s !== 'bafoeg' && s !== 'bab');
   const haertefall =
     sozialhilfe.length > 0 && sozialhilfe.every((s) => k.ergebnis(s)?.eligible === 'vielleicht');
 
+  // Steht BAföG oder BAB vorn, gilt die Befreiung nur dieser Person (und Ehe-/Lebenspartner)
+  const erste = ausgeloestDurch[0];
+  const foerderPerson = erste === 'bafoeg' || erste === 'bab' ? personFuer(erste) : undefined;
   return {
     id: 'rundfunkbeitrag',
     ausgeloestDurch,
     link: regel.link,
-    ...(ausgeloestDurch[0] === 'bafoeg' && bafoegPerson ? { personId: bafoegPerson.id } : {}),
+    ...(foerderPerson ? { personId: foerderPerson.id } : {}),
     haertefall,
     ...(regel.beitrag ? { beitrag: regel.beitrag } : {}),
     rueckwirkungJahre: regel.rueckwirkungJahre,

@@ -19,6 +19,7 @@ import type {
   WizardEingaben,
   WohnFeld,
 } from '../context/wizard-context.js';
+import { BAB_OPTIONAL, babFehler, babFragen, baueBabAntworten } from './bab-fragen.js';
 import { baueBafoegAntworten, bafoegFehler, bafoegFragen } from './bafoeg-fragen.js';
 import {
   baueElterngeldAntworten,
@@ -27,7 +28,7 @@ import {
 } from './elterngeld-fragen.js';
 
 /**
- * Der Wizard in vier Schritten (SPEC.md 5), mit BAföG und Elterngeld je einer mehr. Welche Felder in welchem Schritt
+ * Der Wizard in vier Schritten (SPEC.md 5), mit BAföG, BAB und Elterngeld je einer mehr. Welche Felder in welchem Schritt
  * liegen, steht hier — nicht in den Komponenten, damit Fortschrittsanzeige und
  * Validierung dieselbe Quelle haben.
  *
@@ -38,7 +39,11 @@ import {
  */
 export const SCHRITTE = ['haushalt', 'einkommen', 'wohnen', 'auswahl'] as const;
 /** Kommen nur dazu, wenn die Leistung ausgewaehlt ist — deshalb hinter der Auswahl */
-const SYSTEM_SCHRITTE = ['bafoeg', 'elterngeld'] as const satisfies readonly SystemSchritt[];
+const SYSTEM_SCHRITTE = [
+  'bafoeg',
+  'bab',
+  'elterngeld',
+] as const satisfies readonly SystemSchritt[];
 export type Schritt = (typeof SCHRITTE)[number] | SystemSchritt;
 
 export function schritteFuer(systeme: readonly string[]): readonly Schritt[] {
@@ -61,6 +66,7 @@ const PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   wohnen: [],
   auswahl: [],
   bafoeg: [],
+  bab: [],
   elterngeld: [],
 };
 /** Felder, die nur bei Bedarf erscheinen: keine Weiter-Sperre, aber ihr Fehler hat einen Ort */
@@ -76,6 +82,7 @@ const BEDINGTE_PERSONENFELDER: Record<Schritt, readonly PersonFeld[]> = {
   wohnen: [],
   auswahl: [],
   bafoeg: [],
+  bab: [],
   elterngeld: [],
 };
 const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
@@ -84,6 +91,7 @@ const WOHNFELDER: Record<Schritt, readonly WohnFeld[]> = {
   wohnen: ['plz', 'wohnort', 'bundesland', 'kaltmiete', 'nebenkosten', 'heizkosten', 'wohnflaeche'],
   auswahl: [],
   bafoeg: [],
+  bab: [],
   elterngeld: [],
 };
 
@@ -96,6 +104,11 @@ export function schrittVollstaendig(
   const gefuellt = (wert: string | boolean) => typeof wert !== 'string' || wert.trim().length > 0;
   if (schritt === 'bafoeg') {
     return bafoegFragen(eingaben, heute()).every((feld) => gefuellt(eingaben.bafoeg[feld]));
+  }
+  if (schritt === 'bab') {
+    return babFragen(eingaben, heute(), systeme).every(
+      (feld) => BAB_OPTIONAL.includes(feld) || gefuellt(eingaben.bab[feld]),
+    );
   }
   if (schritt === 'elterngeld') {
     return elterngeldFragen(eingaben, heute()).every((feld) => gefuellt(eingaben.elterngeld[feld]));
@@ -161,7 +174,11 @@ export function feldFehler(
   systeme: readonly string[] = [],
 ): FeldFehler {
   const fehler: FeldFehler = {};
-  const systemFehler = { bafoeg: bafoegFehler, elterngeld: elterngeldFehler };
+  const systemFehler = {
+    bafoeg: bafoegFehler,
+    bab: (e: WizardEingaben, tag: string) => babFehler(e, tag, systeme),
+    elterngeld: elterngeldFehler,
+  };
   for (const system of SYSTEM_SCHRITTE.filter((s) => systeme.includes(s))) {
     for (const [feld, meldung] of Object.entries(systemFehler[system](eingaben, stichtag))) {
       fehler[`${system}.${feld}`] = meldung;
@@ -229,7 +246,7 @@ export const SYSTEM_OPTIONEN = SYSTEM_KEYS;
  * trifft (wohngeld.md 4.4). Fuer die Neue Grundsicherung die zwei Fragen von den
  * Karten der Erwachsenen (buergergeld.md 2); ob jemand 3 Stunden arbeiten kann, steht je
  * Person im Haushalt. Fuer den Unterhaltsvorschuss das Haekchen
- * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG). Fuer BAföG und Elterngeld der eigene
+ * auf der Partnerkarte (§ 1 Abs. 1 Nr. 2, Abs. 3 UVG). Fuer BAföG, BAB und Elterngeld der eigene
  * Schritt, und nur, wenn die Leistung ausgewaehlt ist.
  */
 export function baueSystemAnswers(
@@ -237,6 +254,7 @@ export function baueSystemAnswers(
   systeme: readonly string[] = [],
 ): NonNullable<PruefungRequestWire['systemSpecificAnswers']> {
   const bafoeg = systeme.includes('bafoeg') ? baueBafoegAntworten(eingaben, heute()) : undefined;
+  const bab = systeme.includes('bab') ? baueBabAntworten(eingaben, heute(), systeme) : undefined;
   const elterngeld = systeme.includes('elterngeld')
     ? baueElterngeldAntworten(eingaben, heute())
     : undefined;
@@ -256,6 +274,7 @@ export function baueSystemAnswers(
       ),
     },
     ...(bafoeg ? { bafoeg } : {}),
+    ...(bab ? { bab } : {}),
     ...(elterngeld ? { elterngeld } : {}),
   };
 }

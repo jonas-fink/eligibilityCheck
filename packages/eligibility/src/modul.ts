@@ -32,20 +32,28 @@ export interface Berechnungseingabe {
    * (orchestrator.md 6.4). Fehlt es, rechnet das Modul alle Personen mit.
    */
   readonly sgb12ImHaushalt?: Sgb12ImHaushalt;
-  /** Das BAföG einer Person im Haushalt, wenn die Fragen dazu beantwortet sind (orchestrator.md 6.5) */
-  readonly bafoegImHaushalt?: BafoegImHaushalt;
+  /**
+   * BAföG und Berufsausbildungsbeihilfe im Haushalt, je Leistung und Person, wenn die Fragen dazu
+   * beantwortet sind (orchestrator.md 6.5)
+   */
+  readonly ausbildungsfoerderungImHaushalt?: readonly AusbildungsfoerderungImHaushalt[];
 }
 
-export interface BafoegImHaushalt {
+export interface AusbildungsfoerderungImHaushalt {
+  readonly leistung: 'bafoeg' | 'bab';
   readonly personId: string;
-  /** ohne § 14b, mit Darlehen; steckt schon in `einkommen.arten.sonstigeCent` der Person */
+  /**
+   * Was davon bei DIESER Leistung als Einkommen zaehlt (BAföG ohne § 14b, mit Darlehen; BAB ohne
+   * § 64 Abs. 3 bei der NG); steckt schon in `einkommen.arten.sonstigeCent` der Person. 0, wenn es
+   * hier nicht zaehlt.
+   */
   readonly einkommenCent: number;
   /** Die Person bekommt DIESE Leistung wegen ihrer Ausbildung sicher nicht */
   readonly ausgeschlossen: boolean;
 }
 
 /**
- * Ausschluss wegen einer Ausbildung, die dem Grunde nach gefoerdert wird:
+ * Ausschluss wegen einer Ausbildung, die dem Grunde nach mit BAföG oder BAB gefoerdert wird:
  *  - 'mitAntrag': § 7 Abs. 6 Nr. 2 SGB II — kein Ausschluss, solange BAföG beantragt ist, gezahlt
  *    wird oder nur am Einkommen oder Vermoegen scheitert
  *  - 'offen': Ob die Ausbildung gefoerdert wird, steht nach den Antworten nicht fest
@@ -63,6 +71,20 @@ export interface BafoegWirkung {
   /** 1/2 an Hochschulen, sonst 1 (§ 17 BAföG) */
   readonly zuschussanteil: number;
   /** Fehlt ein System, gilt die Regel ohne BAföG-Antworten (`markiereAusbildung`) */
+  readonly ausschluss: Partial<Record<SystemKey, BafoegAusschluss>>;
+}
+
+/** Was die anderen Leistungen von der Berufsausbildungsbeihilfe wissen muessen (bab.md 6) */
+export interface BabWirkung {
+  readonly personId: string;
+  /** Die Ausbildung beginnt erst in einem spaeteren Monat: heute zaehlt noch nichts */
+  readonly abBeginn: boolean;
+  /** BAB mit dem Zuschlag fuer Kinderbetreuung; ungleich, wenn etwas offen ist */
+  readonly mindestensCent: number;
+  readonly hoechstensCent: number;
+  /** § 64 Abs. 3 S. 1 SGB III — zaehlt bei der NG nicht als Einkommen (§ 11a Abs. 3 S. 2 Nr. 4 SGB II) */
+  readonly kinderbetreuungCent: number;
+  /** Fehlt ein System, sagen die BAB-Antworten dort nichts (`markiereAusbildung`) */
   readonly ausschluss: Partial<Record<SystemKey, BafoegAusschluss>>;
 }
 
@@ -137,6 +159,8 @@ export interface Modulausgabe {
   readonly betragsart?: Betragsart;
   /** nur BAföG */
   readonly bafoegWirkung?: BafoegWirkung;
+  /** nur Berufsausbildungsbeihilfe */
+  readonly babWirkung?: BabWirkung;
   /** nur Elterngeld; fehlt, solange die Fragen nicht beantwortet sind oder es keins gibt */
   readonly elterngeldWirkung?: ElterngeldWirkung;
   /** nur Kinderzuschlag */

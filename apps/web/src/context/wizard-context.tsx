@@ -116,6 +116,44 @@ const BAFOEG_FELDER = [
 ] as const;
 export type BafoegFeld = (typeof BAFOEG_FELDER)[number];
 
+/**
+ * Fragen des BAB-Schritts, alle als Rohtext (schemas/bab-fragen.ts). Die Felder mit dem Namen eines
+ * BAföG-Felds bedeuten dasselbe; zeigt der BAföG-Schritt sie fuer dieselbe Person, gilt die Antwort dort.
+ */
+const BAB_FELDER = [
+  'person',
+  'art',
+  'wohnen',
+  'wohnheim',
+  'erste',
+  'beginn',
+  'staat',
+  'weitWeg',
+  'verheiratet',
+  'frueherVerheiratet',
+  'sozialeGruende',
+  'fahrkostenBekannt',
+  'fahrkosten',
+  'heimfahrt',
+  'nebenjob',
+  'ehegatteBekannt',
+  'ehegatteGruppe',
+  'ehegatteEinkuenfte',
+  'ehegatteSteuern',
+  'situation',
+  'eltern1Bekannt',
+  'eltern1Gruppe',
+  'eltern1Einkuenfte',
+  'eltern1Steuern',
+  'eltern2Bekannt',
+  'eltern2Gruppe',
+  'eltern2Einkuenfte',
+  'eltern2Steuern',
+  'geschwisterInAusbildung',
+  'geschwisterSonstige',
+] as const;
+export type BabFeld = (typeof BAB_FELDER)[number];
+
 /** Fragen des Elterngeld-Schritts, alle als Rohtext (schemas/elterngeld-fragen.ts) */
 const ELTERNGELD_FELDER = [
   'person',
@@ -148,6 +186,7 @@ export interface WizardEingaben {
   heizkosten: string;
   wohnflaeche: string;
   bafoeg: Record<BafoegFeld, string>;
+  bab: Record<BabFeld, string>;
   elterngeld: Record<ElterngeldFeld, string>;
 }
 
@@ -204,13 +243,14 @@ export const LEERE_EINGABEN: WizardEingaben = {
   heizkosten: '',
   wohnflaeche: '',
   bafoeg: leer(BAFOEG_FELDER),
+  bab: leer(BAB_FELDER),
   elterngeld: leer(ELTERNGELD_FELDER),
 };
 
 const ANFANG: WizardState = { schritt: 0, eingaben: LEERE_EINGABEN, interessierendeSysteme: [] };
 
 /** Leistungen mit eigenem Schritt */
-export type SystemSchritt = 'bafoeg' | 'elterngeld';
+export type SystemSchritt = 'bafoeg' | 'bab' | 'elterngeld';
 
 type Aktion =
   | { art: 'feldGeaendert'; feld: WohnFeld; wert: string }

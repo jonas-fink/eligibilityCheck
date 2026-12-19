@@ -47,6 +47,12 @@ export const ANTRAGSWEGE: Record<SystemKey, Wege> = {
     // Zuständigkeitsfinder, auf den bafög.de selbst verweist
     stelle: stelle('https://bafoeg-digital.de/#zustaendiges-amt-suchen'),
   },
+  bab: {
+    // Der Online-Antrag, auf den die BAB-Seite der BA und ihre eServices-Uebersicht verweisen (19.12.2026)
+    online: online('https://web.arbeitsagentur.de/babonline/ui/pd/neu'),
+    // Dieselbe Suche wie beim Kinderzuschlag, ohne Einschraenkung auf die Familienkassen
+    stelle: stelle('https://web.arbeitsagentur.de/portal/dienststellensuche/'),
+  },
   kinderzuschlag: {
     online: online('https://www.arbeitsagentur.de/familie-und-kinder/kinderzuschlag'),
     // So verlinkt die Kinderzuschlag-Seite der BA selbst

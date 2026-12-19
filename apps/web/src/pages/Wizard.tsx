@@ -11,6 +11,7 @@ import {
   UNTERHALTSEMPFAENGER,
   type SystemKey,
 } from '@eligibilitycheck/shared';
+import { BabSchritt } from './BabSchritt.js';
 import { BafoegSchritt } from './BafoegSchritt.js';
 import { ElterngeldSchritt } from './ElterngeldSchritt.js';
 import { Auswahl } from '../components/Auswahl.js';
@@ -465,6 +466,20 @@ export function Wizard() {
           setze={(feld, wert) => {
             setzeAntwort('bafoeg', feld, wert);
             vergissFehler(`bafoeg.${feld}`);
+          }}
+          titel={(person) => personTitel(t, eingaben.personen, eingaben.personen.indexOf(person))}
+        />
+      )}
+
+      {aktuell === 'bab' && (
+        <BabSchritt
+          eingaben={eingaben}
+          stichtag={heute()}
+          systeme={interessierendeSysteme}
+          fehler={(feld) => meldung(fehler[`bab.${feld}`])}
+          setze={(feld, wert) => {
+            setzeAntwort('bab', feld, wert);
+            vergissFehler(`bab.${feld}`);
           }}
           titel={(person) => personTitel(t, eingaben.personen, eingaben.personen.indexOf(person))}
         />

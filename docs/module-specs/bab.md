@@ -295,6 +295,15 @@ Label ergänzen: „Ausbildung in einem Betrieb (Lehre, auch Pflegeausbildung)�
 - Wegstreckenentschädigung bei Autofahrten (§ 5 Abs. 1 BRKG): Nutzer·in trägt den Betrag selbst ein; kein eigener Rechner.
 - Wohnung im Eigentum der Eltern: ob der Beitragsservice dann befreit, bleibt **nicht bestätigt** (wie BAföG, folgeleistungen.md 4.1).
 
+**Umsetzung 2026-12-19 (C2/C3), zusätzliche Annahmen:**
+
+- Freibetrag nach § 11b Abs. 2b S. 1 Nr. 2 SGB II für Azubis unter 25 in der Neuen Grundsicherung nicht gebaut; BAB geht dort mit der allgemeinen 100-€-Regel ein.
+- Kein BAB-Einkommen beim Kinderzuschlag und bei der Grundsicherung SGB XII (dort nur der Ausschluss nach § 22 SGB XII).
+- Renten, Miet- und Kapitaleinkünfte der Auszubildenden laufen wie beim BAföG über den Nebenjob-Topf mit 389 € Freibetrag.
+- Unter 18 und Fahrzeit „weiß nicht“ ohne andere Ausnahme: gerechnet wird nur der Fall „weit weg“, Status `vielleicht`.
+- Sonderzahlungen zählen als Ausbildungsvergütung, durch 12 geteilt.
+- Wohngeld bei Alleinwohnenden: `nachrangig` statt `nein`, wenn die Neue Grundsicherung zusätzlich greift; der Grund § 20 Abs. 2 WoGG steht trotzdem zuerst.
+
 ## 10. Rechtsstand 2027 und 30. BAföGÄndG
 
 Am 01.01.2027 ändert sich **kein** BAB-Wert [P, R]. Der BAföG-Freibetrag 389 → 413 € (Vorbehalt im Set `2027-01`) betrifft BAB nur beim Nebenjob.

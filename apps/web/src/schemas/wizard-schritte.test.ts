@@ -153,6 +153,7 @@ describe('gezahlter Unterhalt (Recherche Q3)', () => {
         heizkosten: '0',
         wohnflaeche: '50',
         bafoeg: LEERE_EINGABEN.bafoeg,
+        bab: LEERE_EINGABEN.bab,
         elterngeld: LEERE_EINGABEN.elterngeld,
       },
       '2026-12-14',

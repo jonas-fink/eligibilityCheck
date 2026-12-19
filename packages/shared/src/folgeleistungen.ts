@@ -98,7 +98,7 @@ export type BildungUndTeilhabeHinweis = z.infer<typeof BildungUndTeilhabeHinweis
 export const RundfunkbeitragHinweisSchema = z.object({
   id: z.literal('rundfunkbeitrag'),
   ...Gemeinsam,
-  /** nur bei BAföG: wer es bekommt (§ 4 Abs. 1 Nr. 5, Abs. 3 — sie und Ehe-/Lebenspartner) */
+  /** nur bei BAföG und BAB: wer es bekommt (§ 4 Abs. 1 Nr. 5, Abs. 3 — sie und Ehe-/Lebenspartner) */
   personId: z.string().min(1).optional(),
   /** § 4 Abs. 6 S. 2 — die Grundleistung liegt nur im Grenzbereich */
   haertefall: z.boolean(),

@@ -17,7 +17,7 @@ import { WBS_LAENDER } from './wbs-laender.js';
  * kindergeldMonatlichCent, wohngeld.bagatellgrenzeCent, neu
  * wohngeld.vermoegensgrenze, unterhaltsvorschuss.mindestunterhaltCent (8. MinUhV-AendV,
  * verkuendet), bafoeg.erhoehungGeplant (nur Hinweistext), folgeleistungen (Schulbedarf 2027 unter
- * Vorbehalt, Rundfunkbeitrag offen). Elterngeld ist identisch (Vorbehalte). Der Grundsicherungs-Block ist identisch, der WBS-Block
+ * Vorbehalt, Rundfunkbeitrag offen). Elterngeld und BAB sind identisch (Vorbehalte). Der Grundsicherungs-Block ist identisch, der WBS-Block
  * ist dieselbe Tabelle (Vorbehalte SH, BW, SN). Der Kinderzuschlag-Block ist identisch (Hoechstbetrag
  * 297 Euro als gesetzliche Untergrenze, Vorbehalt). Ein Test sichert, dass
  * sich sonst nichts unterscheidet (index.test.ts).
@@ -562,6 +562,29 @@ export const set202701: Konstanten = {
     studienstarthilfeCent: 100000, // § 56a Abs. 1
     studienstarthilfeUnterJahren: 25, // § 56 Abs. 1
     erhoehungGeplant: true,
+  },
+  // ---------------------------------------------------------------------------
+  // Berufsausbildungsbeihilfe (§§ 56–72 SGB III) — docs/module-specs/bab.md 11
+  // Unveraendert gegenueber 2026-01 (bab.md 10): Am 01.01.2027 aendert sich kein BAB-Wert.
+  // Werte aus dem 30. BAföGÄndG (Entwurf) bewusst NICHT, siehe vorbehalte. Alle Werte gelten seit 01.08.2024 (29. BAföGÄndG, § 455a SGB III; FW-Stand 08/2024).
+  // Bedarf (§ 61 Abs. 1: bafoeg.grundbedarfCent.fachschuleKolleg + bafoeg.unterkunftCent.auswaerts),
+  // Sozialpauschale und Elternfreibetraege liest das Modul aus `bafoeg` ("jeweils geltende").
+  // ---------------------------------------------------------------------------
+  bab: {
+    arbeitskleidungCent: 1600, // § 64 Abs. 1 SGB III
+    kinderbetreuungJeKindCent: 16000, // § 64 Abs. 3 S. 1 SGB III
+    // ANNAHME, nicht bestaetigt: "aufsichtsbeduerftig" nennt weder Gesetz noch FW 64 mit Alter;
+    // unter 14 wie § 14b BAföG (bab.md 9)
+    kinderbetreuungKindUnterJahren: 14,
+    pendelfahrtenHoechstensCent: 58800, // § 63 Abs. 3 S. 3 i.V.m. § 86 Nr. 1, 2 SGB III: 420 + 168
+    freibetragVerguetungCent: 8500, // § 67 Abs. 2 S. 2 Nr. 3 SGB III, nur bei Nichterreichbarkeit
+    freibetragElternZusatzCent: 90100, // § 67 Abs. 2 S. 2 Nr. 3 SGB III, nur bei Nichterreichbarkeit
+    // FW 67.2 B 21.1.31 "fuer Bewilligungszeitraeume ab 01.08.2024": 15 % ueber 1.255 Euro im Monat.
+    // NICHT BESTAETIGT, ob die BA die Grenze fuer 2026/2027 angepasst hat (bab.md 9, 13)
+    steuerpauschale: { satz: 0.15, freiMonatCent: 125500 },
+    volljaehrigAbJahren: 18, // § 60 Abs. 2 Nr. 1 SGB III
+    mindestbetragCent: 1000, // § 71 S. 2 SGB III
+    bewilligungszeitraumMonate: 18, // § 69 Abs. 1 S. 2 SGB III, Regelfall
   },
   // ---------------------------------------------------------------------------
   // Elterngeld — docs/module-specs/elterngeld-recherche-2026-12.md

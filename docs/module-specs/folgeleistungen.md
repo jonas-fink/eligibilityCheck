@@ -238,7 +238,7 @@ Link: Antragsweg aus PVOG (Leistungskennung **nicht ermittelt**, siehe 7), sonst
 
 **Ermäßigung RF**: Der Wizard fragt keine Schwerbehinderung (`hasDisability` ist immer `false`, nur Merkzeichen G wird erfragt). Merkzeichen G ist nicht RF. → Kein Auslöser. Keine neue Frage (SPEC 6.5.7).
 
-**BAB, Ausbildungsgeld**: kommen mit Schritt C (`bab`).
+**BAB** (§ 4 Abs. 1 Nr. 5 Buchst. b): Auslöser `bab` mit `ja`/`vielleicht`, Person nicht `istKind`, `wohnen` = `eigene` (Eigentum der Eltern nicht bestätigt, wie BAföG); `personId` und Zusatztext wie beim BAföG (bab.md 6.4). **Ausbildungsgeld** (§ 122 SGB III): nicht abgebildet.
 
 ### 4.3 Text
 

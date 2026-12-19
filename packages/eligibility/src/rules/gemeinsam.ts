@@ -8,7 +8,9 @@ import type { Begruendung } from '../modul.js';
  */
 
 export function euroText(cent: number): string {
-  return `${(cent / 100).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Euro`;
+  // "74,50 Euro", nicht "74,5 Euro"; ganze Betraege ohne Nachkommastellen
+  const stellen = cent % 100 === 0 ? 0 : 2;
+  return `${(cent / 100).toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: 2 })} Euro`;
 }
 
 /** "Fuer dich", "Fuer dein erwachsenes Kind" — wenn ein Ergebnis je Person gilt */

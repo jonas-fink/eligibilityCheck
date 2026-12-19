@@ -1,6 +1,11 @@
 import { alterAmStichtag, type Einkommen, type Haushaltsmitglied } from '@eligibilitycheck/shared';
 import type { Konstanten, KinderzuschlagKonstanten } from '../constants/typen.js';
-import type { BafoegImHaushalt, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type {
+  AusbildungsfoerderungImHaushalt,
+  Berechnungseingabe,
+  Modulausgabe,
+  Regelmodul,
+} from '../modul.js';
 import {
   bafoegAbsetzbetragCent,
   DATENLUECKE_SELBSTSTAENDIG,
@@ -169,7 +174,7 @@ export const kinderzuschlagModul: Regelmodul = {
     let kindergeldUeberschussCent = 0;
     const kindErgebnisse: KindErgebnis[] = kizKinder.map((kind) => {
       const anrechnungCent =
-        kindeseinkommenCent(kind, konstanten, eingabe.bafoegImHaushalt) *
+        kindeseinkommenCent(kind, konstanten, eingabe.ausbildungsfoerderungImHaushalt) *
         k.minderungssatzKindeseinkommen;
       const bedarfKindCent = regelbedarfCent(kind, haushalt, konstanten.regelbedarf) + kopfteilCent;
       // DA-KiZ B.3 Abs. 2 Satz 5–8 (Stand 20.02.2026): reichen 45 % des Kindeseinkommens
@@ -247,7 +252,11 @@ export const kinderzuschlagModul: Regelmodul = {
       // Person nicht unter 0.
       const pauschaleCent = Math.max(
         bruttoErwerbCent > 0 ? 0 : konstanten.buergergeld.versicherungspauschaleCent,
-        bafoegAbsetzbetragCent(elternteil, konstanten.buergergeld, eingabe.bafoegImHaushalt),
+        bafoegAbsetzbetragCent(
+          elternteil,
+          konstanten.buergergeld,
+          eingabe.ausbildungsfoerderungImHaushalt,
+        ),
       );
       const eigenesAnderesCent = Math.max(
         0,
@@ -368,7 +377,7 @@ export const kinderzuschlagModul: Regelmodul = {
 function kindeseinkommenCent(
   kind: Haushaltsmitglied,
   konstanten: Konstanten,
-  bafoeg?: BafoegImHaushalt,
+  bafoeg?: readonly AusbildungsfoerderungImHaushalt[],
 ): number {
   const netto = teileNettoAuf(kind.einkommen);
   const freibetragCent = erwerbstaetigenfreibetragCent(

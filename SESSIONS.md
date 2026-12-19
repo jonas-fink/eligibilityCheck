@@ -34,7 +34,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Nachtrag**: B1 Recherche Folgeleistungen ([folgeleistungen.md](docs/module-specs/folgeleistungen.md)); Wohngeld befreit nicht vom Rundfunkbeitrag, BuT beim KiZ/Wohngeld nur auf eigenen Antrag
 **Nachtrag**: B2/B3 `ermittleFolgeleistungen` + Block „Das kann noch dazukommen“ (Subagent, Review, § 56/56a/56b BAföG, § 6b BKGG, § 4 RBStV selbst nachgelesen, Browser geprüft). Neuer Vorbehalt Rundfunkbeitrag 2027 (`2027-04-01`)
 **Nachtrag**: C1 BAB-Recherche ([bab.md](docs/module-specs/bab.md), 12 Testvektoren); SPEC 3.1 Punkt 2 korrigiert; BvB nur Hinweis; Vorbehalt 30. BAföGÄndG auf 18.01.2027 vorgezogen (betrifft auch BAB)
-**Als Nächstes**: C2 Modul `bab` und Wizard-Schritt; ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: C2–C4 Modul `bab`, Wizard-Schritt, Wirkung auf Wohngeld/NG/SGB XII/Rundfunk, BAföG verweist auf BAB (Subagent; Review: keine erwarteten Beträge alter Tests geändert, TV 1 und TV 8 nachgerechnet, Browser über die echte API). Annahmen in [bab.md](docs/module-specs/bab.md) 9
+**Als Nächstes**: D Kartenbrett — beginnt mit einem Entwurf im Browser, den der Nutzer abnimmt ([PROJEKT.md](PROJEKT.md) 8); ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

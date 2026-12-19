@@ -58,6 +58,9 @@ describe('Konstanten-Sets', () => {
     });
     // BAföG: Betraege 2027 unveraendert; der Hinweis auf die geplante Erhoehung kommt dazu
     expect(neu.bafoeg).toEqual({ ...alt.bafoeg, erhoehungGeplant: true });
+    // BAB: am 01.01.2027 aendert sich kein Wert (bab.md 10); das 30. BAföGÄndG ist nur Vorbehalt
+    expect(neu.bab).toEqual(alt.bab);
+    expect(neu.bab.freibetragVerguetungCent).toBe(8500); // § 67 Abs. 2 S. 2 Nr. 3 SGB III
     // Elterngeld: gilt nach dem Geburtsdatum, nicht nach dem Set
     expect(neu.elterngeld).toEqual(alt.elterngeld);
     // WBS: dieselbe Landestabelle (Vorbehalte SH, BW, SN)

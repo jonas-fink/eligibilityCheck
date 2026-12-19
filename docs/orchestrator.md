@@ -293,9 +293,22 @@ Folgen für den Vorrang:
 | Teilzeit; allgemeine Schule bei den Eltern (§ 2 Abs. 1a BAföG)          | nicht            | nicht            | nicht            |
 | ab 45 ohne Ausnahme                                                     | nicht            | offen            | offen            |
 | andere oder EU-Staatsangehörigkeit, Frage 7 „nein“/„unsicher“, ab 45 mit möglicher Ausnahme, Schulweg offen | offen | offen | offen |
-| betriebliche Ausbildung; Beginn in einem späteren Monat                 | wie ohne Antwort | wie ohne Antwort | wie ohne Antwort |
+| betriebliche Ausbildung (BAföG); Beginn in einem späteren Monat         | wie ohne Antwort | wie ohne Antwort | wie ohne Antwort |
 
-- `ausgeschlossen`: Wohngeld `nein` nur im Einpersonenhaushalt, denn § 20 Abs. 2 WoGG verlangt alle; sonst gilt die Regel ohne Antworten. NG und Grundsicherung rechnen die Person heraus (6.5).
+**Mit BAB-Antworten** (`Modulausgabe.babWirkung.ausschluss`, bab.md 6):
+
+| Antworten                                                               | Wohngeld         | NG               | Grundsicherung   |
+| ----------------------------------------------------------------------- | ---------------- | ---------------- | ---------------- |
+| § 57 und § 60 SGB III erfüllt (auch bei 0 Euro)                         | ausgeschlossen   | nicht            | ausgeschlossen   |
+| dasselbe im Wohnheim/Internat mit voller Verpflegung (§ 61 Abs. 2)      | ausgeschlossen   | ausgeschlossen   | ausgeschlossen   |
+| bei den Eltern; unter 18 erreichbar ohne Ausnahme; zweite Ausbildung    | nicht            | nicht            | nicht            |
+| Weg, soziale Gründe, erste Ausbildung oder Staatsangehörigkeit offen    | offen            | nicht (Wohnheim: offen) | offen     |
+| berufsvorbereitende Maßnahme (nur Hinweis)                              | offen            | nicht            | offen            |
+| schulisch; Beginn in einem späteren Monat                               | wie ohne Antwort | wie ohne Antwort | wie ohne Antwort |
+
+Haben BAföG und BAB für dieselbe Person etwas gesagt, gilt das Strengere (`ausgeschlossen` > `offen` > `mitAntrag` > `nicht`).
+
+- `ausgeschlossen`: Wohngeld `nein`, wenn es für **jede** Person im Haushalt `ausgeschlossen` ist (BAföG oder BAB, § 20 Abs. 2 WoGG „allen“), also auch Studentin + Azubi in einer WG; sonst gilt die Regel ohne Antworten. NG und Grundsicherung rechnen die Person heraus (6.5).
 - `mitAntrag` (§ 7 Abs. 6 Nr. 2 SGB II): kein Ausschluss, mit Hinweis, dass BAföG beantragt sein muss.
 - `offen`: `vielleicht`, nie ja oder nein.
 - Ab 45 ohne Ausnahme: § 7 Abs. 5 SGB II und § 22 SGB XII stellen auf die Ausbildung ab, nicht auf das Alter (§ 27 Abs. 3 S. 2 SGB II). Deshalb dort `offen` statt „kein Ausschluss“.

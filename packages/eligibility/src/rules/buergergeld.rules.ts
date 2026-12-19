@@ -11,7 +11,7 @@ import type {
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
 import type {
-  BafoegImHaushalt,
+  AusbildungsfoerderungImHaushalt,
   Begruendung,
   Berechnungseingabe,
   Modulausgabe,
@@ -283,18 +283,21 @@ interface PersonNachSgb2 {
 }
 
 /**
- * § 11b Abs. 2b Satz 4, 5 SGB II — vom BAföG gehen mindestens 100 Euro ab, "wenn die Absetzung
- * nicht bereits" beim Lohn erfolgt ist. EIGENE AUSLEGUNG: Bei weniger als 100 Euro Lohn bleibt der
- * Rest der 100 Euro fuer das BAföG (wie in § 11b Abs. 2 bei mehreren Einnahmen).
+ * § 11b Abs. 2b Satz 4, 5 SGB II — von BAföG und BAB (§ 11a Abs. 3 Satz 2 Nr. 3, 4) gehen
+ * mindestens 100 Euro ab, "wenn die Absetzung nicht bereits" beim Lohn erfolgt ist. EIGENE
+ * AUSLEGUNG: Bei weniger als 100 Euro Lohn bleibt der Rest der 100 Euro fuer die Foerderung (wie in
+ * § 11b Abs. 2 bei mehreren Einnahmen). Bei der BAB mit Verguetung bleibt so meist nichts (bab.md 6.2).
  */
 export function bafoegAbsetzbetragCent(
   mitglied: Haushaltsmitglied,
   k: BuergergeldKonstanten,
-  bafoeg?: BafoegImHaushalt,
+  foerderung: readonly AusbildungsfoerderungImHaushalt[] = [],
 ): number {
-  if (bafoeg?.personId !== mitglied.id) return 0;
+  const einkommenCent = foerderung
+    .filter((f) => f.personId === mitglied.id)
+    .reduce((summe, f) => summe + f.einkommenCent, 0);
   return Math.min(
-    bafoeg.einkommenCent,
+    einkommenCent,
     Math.max(0, k.bafoegAbsetzbetragCent - mitglied.einkommen.arten.erwerbstaetigkeitCent),
   );
 }
@@ -308,7 +311,7 @@ export function rechnePersonNachSgb2(
   haushalt: Haushalt,
   antworten: unknown,
   konstanten: Konstanten,
-  bafoeg?: BafoegImHaushalt,
+  bafoeg?: readonly AusbildungsfoerderungImHaushalt[],
 ): PersonNachSgb2 {
   const k = konstanten.buergergeld;
   const alter = (m: Haushaltsmitglied) =>
@@ -387,18 +390,37 @@ function istAltersrentner(
   );
 }
 
-const istWegenStudiumAusgeschlossen = (m: Haushaltsmitglied, bafoeg?: BafoegImHaushalt) =>
-  !!bafoeg?.ausgeschlossen && bafoeg.personId === m.id;
+/** Die Foerderung, wegen der die Person sicher ausgeschlossen ist (§ 7 Abs. 5 SGB II) */
+const ausschlussWegenAusbildung = (
+  m: Haushaltsmitglied,
+  foerderung?: readonly AusbildungsfoerderungImHaushalt[],
+) => foerderung?.find((f) => f.ausgeschlossen && f.personId === m.id);
+const istWegenStudiumAusgeschlossen = (
+  m: Haushaltsmitglied,
+  foerderung?: readonly AusbildungsfoerderungImHaushalt[],
+) => !!ausschlussWegenAusbildung(m, foerderung);
 
 const STUDIUM_AUSGESCHLOSSEN =
   'gibt es im Studium keine Neue Grundsicherung. Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist (§ 7 Abs. 5 SGB II). Möglich bleiben ein Mehrbedarf in der Schwangerschaft oder für Alleinerziehende und bei besonderer Härte ein Darlehen (§ 27 SGB II). Das rechnen wir hier nicht. Frag das Jobcenter.';
+/** bab.md 6.2 — nur im Wohnheim oder Internat (§ 61 Abs. 2 SGB III) */
+const WOHNHEIM_AUSGESCHLOSSEN =
+  'gibt es während einer Ausbildung im Wohnheim oder Internat keine Neue Grundsicherung, wenn dafür Berufsausbildungsbeihilfe in Frage kommt (§ 7 Abs. 5 Satz 2 SGB II). Möglich bleiben ein Mehrbedarf in der Schwangerschaft oder für Alleinerziehende und bei besonderer Härte ein Darlehen (§ 27 SGB II). Das rechnen wir hier nicht. Frag das Jobcenter.';
+const ausschlussText = (
+  m: Haushaltsmitglied,
+  foerderung?: readonly AusbildungsfoerderungImHaushalt[],
+) =>
+  `${fuerPerson(m)} ${
+    ausschlussWegenAusbildung(m, foerderung)?.leistung === 'bab'
+      ? WOHNHEIM_AUSGESCHLOSSEN
+      : STUDIUM_AUSGESCHLOSSEN
+  }`;
 
 function rechne(
   haushalt: Haushalt,
   antworten: unknown,
   konstanten: Konstanten,
   sgb12EmpfaengerIds: readonly string[],
-  bafoeg?: BafoegImHaushalt,
+  bafoeg?: readonly AusbildungsfoerderungImHaushalt[],
 ): Rechnung {
   const kduJePerson = haushalt.warmmieteCent / haushalt.anzahlPersonen;
 
@@ -560,7 +582,7 @@ export const buergergeldModul: Regelmodul = {
     const antworten = eingabe.systemSpecificAnswers['buergergeld'];
     const stichtag = haushalt.pruefungsStichtag;
     const sgb12EmpfaengerIds = eingabe.sgb12ImHaushalt?.empfaengerIds ?? [];
-    const bafoeg = eingabe.bafoegImHaushalt;
+    const bafoeg = eingabe.ausbildungsfoerderungImHaushalt;
     const studierend = haushalt.mitglieder.find((m) => istWegenStudiumAusgeschlossen(m, bafoeg));
     // Bleibt niemand uebrig, dem die Leistung zustehen kann, ist das Ergebnis eine Absage
     if (
@@ -572,7 +594,7 @@ export const buergergeldModul: Regelmodul = {
           (!m.istKind && istAltersrentner(m, stichtag, konstanten.regelaltersgrenze)),
       )
     ) {
-      return keinAnspruch(`${fuerPerson(studierend)} ${STUDIUM_AUSGESCHLOSSEN}`);
+      return keinAnspruch(ausschlussText(studierend, bafoeg));
     }
 
     // § 7 Abs. 1 Nr. 1 und 2, § 8 SGB II — mindestens eine erwachsene Person der
@@ -655,8 +677,12 @@ export const buergergeldModul: Regelmodul = {
     const begruendung = begruende(betragCent, r, haushalt, eingabe.sgb12ImHaushalt);
     const studiumText = studierend
       ? [
-          `${fuerPerson(studierend)} ${STUDIUM_AUSGESCHLOSSEN}`,
-          'Dieses Ergebnis gilt nur für die anderen im Haushalt. Vom Einkommen der studierenden Person zählt dabei nur, was über ihren eigenen Bedarf hinausgeht.',
+          ausschlussText(studierend, bafoeg),
+          `Dieses Ergebnis gilt nur für die anderen im Haushalt. Vom Einkommen der ${
+            ausschlussWegenAusbildung(studierend, bafoeg)?.leistung === 'bab'
+              ? 'Person in Ausbildung'
+              : 'studierenden Person'
+          } zählt dabei nur, was über ihren eigenen Bedarf hinausgeht.`,
         ]
       : [];
 

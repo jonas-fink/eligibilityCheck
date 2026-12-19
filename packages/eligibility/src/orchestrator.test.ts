@@ -730,9 +730,11 @@ describe('Anrechnungsregeln (orchestrator.md 6)', () => {
     beschreibung: 'Test',
   });
 
-  it('der Graph der Regeln ist azyklisch: UVG speist alle, BAföG speist NG, Grundsicherung, KiZ und Wohngeld', () => {
+  it('der Graph der Regeln ist azyklisch: UVG speist alle, BAföG speist NG, Grundsicherung, KiZ und Wohngeld, BAB nur NG und Wohngeld', () => {
     expect(() => validiereAnrechnungsRules(ANRECHNUNGS_RULES)).not.toThrow();
     expect(ANRECHNUNGS_RULES.map((r) => `${r.quelle}->${r.ziel}`).sort()).toEqual([
+      'bab->buergergeld',
+      'bab->wohngeld',
       'bafoeg->buergergeld',
       'bafoeg->grundsicherung',
       'bafoeg->kinderzuschlag',
@@ -750,9 +752,10 @@ describe('Anrechnungsregeln (orchestrator.md 6)', () => {
       'unterhaltsvorschuss->wohngeld',
     ]);
     // Den Prozentsatz wendet das Zielmodul an (KiZ 45 %), nie die Regel (Recherche F6 b)
-    // Nur § 14 Abs. 2 Nr. 27 WoGG nennt selbst einen Anteil: die Haelfte des Zuschusses
+    // Nur § 14 Abs. 2 Nr. 27 WoGG nennt selbst einen Anteil: die Haelfte des Zuschusses (a, d)
     expect(ANRECHNUNGS_RULES.filter((r) => r.anteil !== 1).map((r) => [r.id, r.anteil])).toEqual([
       ['bafoeg-als-einkommen-wohngeld', 0.5],
+      ['bab-als-einkommen-wohngeld', 0.5],
     ]);
   });
 

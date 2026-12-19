@@ -4,7 +4,6 @@ import {
   type Ausbildungsart,
   type BafoegAntworten,
   type Haushaltsmitglied,
-  type Vorjahreseinkommen,
 } from '@eligibilitycheck/shared';
 import type { BafoegKonstanten, Konstanten } from '../constants/typen.js';
 import type {
@@ -14,6 +13,12 @@ import type {
   Modulausgabe,
   Regelmodul,
 } from '../modul.js';
+import {
+  anrechnungCent,
+  elternanrechnung,
+  elterneinkommenCent,
+  type Grenzen,
+} from './elterneinkommen.js';
 import { euroText, mitAnrede, monatText } from './gemeinsam.js';
 import { rundeAufEuro } from './kinderzuschlag.rules.js';
 
@@ -77,50 +82,6 @@ function versicherungCent(
     case 'privat':
       return [0, alter < k.studentischeVersicherungUnterJahren ? studentisch : freiwillig];
   }
-}
-
-/** § 21 — Einkuenfte minus Steuern minus Sozialpauschale, je Monat; kann negativ sein */
-function elterneinkommenCent(
-  e: Extract<Vorjahreseinkommen, { bekannt: true }>,
-  k: BafoegKonstanten,
-): number {
-  const p = k.sozialpauschale[e.gruppe === 'angestellt' ? 'angestellt' : 'sonstige'];
-  const pauschale = Math.min(e.einkuenfteJahrCent * p.satz, p.hoechstensJahrCent);
-  return (e.einkuenfteJahrCent - e.steuernJahrCent - pauschale) / 12;
-}
-
-/** § 25 Abs. 1, 3, 4 — `weitereKinder`: mit Freibetrag, ohne die auszubildende Person */
-function anrechnungCent(
-  einkommenCent: number,
-  grundfreibetragCent: number,
-  weitereKinder: number,
-  k: BafoegKonstanten,
-): number {
-  const ueber = einkommenCent - grundfreibetragCent - weitereKinder * k.freibetragWeiteresKindCent;
-  const satz = Math.max(0, k.anrechnungssatz - k.minderungJeKind * weitereKinder);
-  return Math.max(0, ueber) * satz;
-}
-
-/** [mindestens, hoechstens] — unbekannt heisst hoechstens unbegrenzt */
-type Grenzen = readonly [number, number];
-
-function elternanrechnung(
-  eltern: NonNullable<BafoegAntworten['eltern']>,
-  k: BafoegKonstanten,
-): Grenzen {
-  if (eltern.situation === 'keine') return [0, 0]; // § 11 Abs. 2a
-  const n = eltern.geschwisterSonstige;
-  const anzahl = eltern.situation === 'nurEinElternteil' ? 1 : 2;
-  const teile = eltern.teile.slice(0, anzahl).filter((t) => t.bekannt);
-  const einkommen = teile.map((t) => elterneinkommenCent(t, k));
-  const gesamt =
-    eltern.situation === 'verheiratetZusammen'
-      ? anrechnungCent(summe(einkommen), k.freibetragElternVerheiratetCent, n, k)
-      : // ponytail: voller Geschwisterfreibetrag je Elternteil statt haelftig (VwV 25.3.3)
-        summe(einkommen.map((e) => anrechnungCent(e, k.freibetragEinzelnCent, n, k)));
-  // § 11 Abs. 4 — zu gleichen Teilen auf alle Kinder in foerderungsfaehiger Ausbildung
-  const anteil = gesamt / (1 + eltern.geschwisterInAusbildung);
-  return [anteil, teile.length < anzahl ? Infinity : anteil];
 }
 
 export const bafoegModul: Regelmodul = {
@@ -237,16 +198,19 @@ function ausschlussDurchAusbildung(
 function rechne(
   person: Haushaltsmitglied,
   a: BafoegAntworten,
-  { haushalt, konstanten }: Berechnungseingabe,
+  { haushalt, konstanten, systemSpecificAnswers }: Berechnungseingabe,
 ): Modulausgabe & { foerderung?: Grenzen } {
   const k = konstanten.bafoeg;
   const stichtag = haushalt.pruefungsStichtag;
   const art = a.ausbildungsart;
 
   // --- Klare Absagen (Recherche F1) ---------------------------------------
+  // bab.md 8 — die BAB-Antworten kommen nur mit, wenn BAB ausgewaehlt ist
   if (art === 'betrieblich') {
     return keinAnspruch(
-      'Für eine Ausbildung im Betrieb gibt es kein BAföG. Dafür gibt es die Berufsausbildungsbeihilfe (§ 56 SGB III). Frag bei der Agentur für Arbeit nach.',
+      systemSpecificAnswers['bab']
+        ? 'Für eine Ausbildung im Betrieb gibt es kein BAföG, sondern Berufsausbildungsbeihilfe. Was dir zusteht, steht auf der Karte „Berufsausbildungsbeihilfe“.'
+        : 'Für eine Ausbildung im Betrieb gibt es kein BAföG, sondern Berufsausbildungsbeihilfe von der Agentur für Arbeit (§ 56 SGB III). Wähl sie mit aus, dann rechnen wir sie dir aus.',
     );
   }
   if (art === 'teilzeit') {
@@ -571,8 +535,6 @@ function studienstarthilfeText(
     `Zusätzlich möglich: ${euroText(k.studienstarthilfeCent)} Studienstarthilfe, einmalig und geschenkt. Sie gibt es beim ersten Studium, wenn du oder deine Familie für dich im Monat vor dem Beginn Neue Grundsicherung, Sozialhilfe, Grundsicherung, Kinderzuschlag, Wohngeld oder Asylbewerberleistungen bekommen habt. Das Einkommen der Eltern zählt dabei nicht. Beantrage sie bis Ende ${monatText(frist)} über BAföG Digital (§ 56 BAföG).`,
   ];
 }
-
-const summe = (werte: readonly number[]) => werte.reduce((a, b) => a + b, 0);
 
 function leereBerechnung() {
   return {

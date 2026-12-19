@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BabAntwortenSchema } from './bab.js';
 import { BafoegAntwortenSchema } from './bafoeg.js';
 import { ElterngeldAntwortenSchema } from './elterngeld.js';
 import { EligibilityResultSchema } from './ergebnis.js';
@@ -20,7 +21,7 @@ export const RechtsstandVersionSchema = z
 export type RechtsstandVersion = z.infer<typeof RechtsstandVersionSchema>;
 
 /**
- * Nur BAföG und Elterngeld bringen Betraege mit und werden deshalb hier geprueft und in Cent
+ * Nur BAföG, BAB und Elterngeld bringen Betraege mit und werden deshalb hier geprueft und in Cent
  * gewandelt; die uebrigen Module lesen ihre wenigen Ja/Nein-Antworten selbst.
  */
 const SystemSpecificAnswersSchema = z.strictObject({
@@ -29,6 +30,7 @@ const SystemSpecificAnswersSchema = z.strictObject({
   wohngeld: z.unknown().optional(),
   kinderzuschlag: z.unknown().optional(),
   bafoeg: BafoegAntwortenSchema.optional(),
+  bab: BabAntwortenSchema.optional(),
   elterngeld: ElterngeldAntwortenSchema.optional(),
   unterhaltsvorschuss: z.unknown().optional(),
   wbs: z.unknown().optional(),
@@ -42,9 +44,9 @@ export const PruefungRequestSchema = z
     systemSpecificAnswers: SystemSpecificAnswersSchema.optional(),
   })
   .superRefine((anfrage, ctx) => {
-    const { bafoeg, elterngeld } = anfrage.systemSpecificAnswers ?? {};
+    const { bafoeg, bab, elterngeld } = anfrage.systemSpecificAnswers ?? {};
     const { mitglieder } = anfrage.haushalt;
-    const meldeFremdePerson = (system: 'bafoeg' | 'elterngeld', message: string) =>
+    const meldeFremdePerson = (system: 'bafoeg' | 'bab' | 'elterngeld', message: string) =>
       ctx.addIssue({
         code: 'custom',
         path: ['systemSpecificAnswers', system, 'personId'],
@@ -52,6 +54,9 @@ export const PruefungRequestSchema = z
       });
     if (bafoeg && !mitglieder.some((m) => m.id === bafoeg.personId)) {
       meldeFremdePerson('bafoeg', 'Bitte wähle aus, wer die Ausbildung macht');
+    }
+    if (bab && !mitglieder.some((m) => m.id === bab.personId)) {
+      meldeFremdePerson('bab', 'Bitte wähle aus, wer die Ausbildung macht');
     }
     if (elterngeld && !mitglieder.some((m) => m.id === elterngeld.personId && !m.istKind)) {
       meldeFremdePerson('elterngeld', 'Bitte wähle aus, für wen wir Elterngeld prüfen sollen');

@@ -59,6 +59,11 @@ export interface Konstanten {
   readonly kinderzuschlag: KinderzuschlagKonstanten;
   readonly unterhaltsvorschuss: UnterhaltsvorschussKonstanten;
   readonly bafoeg: BafoegKonstanten;
+  /**
+   * Berufsausbildungsbeihilfe. Bedarf (§ 61 Abs. 1 SGB III), Sozialpauschale und Elternfreibetraege
+   * kommen aus `bafoeg` ("jeweils geltende"), hier nur die Werte des SGB III.
+   */
+  readonly bab: BabKonstanten;
   readonly elterngeld: ElterngeldKonstanten;
   /** § 9 WoFG und Landesrecht — null: fuer dieses Land liegen keine belegten Werte vor */
   readonly wbs: Readonly<Record<Bundesland, WbsLandesregel | null>>;
@@ -162,6 +167,29 @@ export interface BafoegKonstanten {
   readonly studienstarthilfeUnterJahren: number;
   /** nur fuer den Hinweis im Report: Erhoehung geplant, nicht beschlossen */
   readonly erhoehungGeplant: boolean;
+}
+
+/** Berufsausbildungsbeihilfe — docs/module-specs/bab.md 11 */
+export interface BabKonstanten {
+  /** § 64 Abs. 1 SGB III */
+  readonly arbeitskleidungCent: number;
+  /** § 64 Abs. 3 Satz 1 SGB III — je aufsichtsbeduerftigem Kind */
+  readonly kinderbetreuungJeKindCent: number;
+  /** "aufsichtsbeduerftig" ist nicht definiert — Annahme, nicht bestaetigt (bab.md 9) */
+  readonly kinderbetreuungKindUnterJahren: number;
+  /** § 63 Abs. 3 Satz 3 i.V.m. § 86 SGB III */
+  readonly pendelfahrtenHoechstensCent: number;
+  /** § 67 Abs. 2 Satz 2 Nr. 3 SGB III — nur, wenn der Betrieb von den Eltern aus nicht erreichbar ist */
+  readonly freibetragVerguetungCent: number;
+  readonly freibetragElternZusatzCent: number;
+  /** FW 67.2 B 21.1.31 — pauschale Steuer auf die Verguetung ueber der Grenze, je Monat */
+  readonly steuerpauschale: { readonly satz: number; readonly freiMonatCent: number };
+  /** § 60 Abs. 2 Nr. 1 SGB III */
+  readonly volljaehrigAbJahren: number;
+  /** § 71 Satz 2 SGB III */
+  readonly mindestbetragCent: number;
+  /** § 69 Abs. 1 Satz 2 SGB III, Regelfall */
+  readonly bewilligungszeitraumMonate: number;
 }
 
 /** Elterngeld — docs/module-specs/elterngeld.md. Prozentsaetze in ganzen Promille. */

@@ -4,7 +4,12 @@ import type {
   Konstanten,
   RegelbedarfKonstanten,
 } from '../constants/typen.js';
-import type { BafoegImHaushalt, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
+import type {
+  AusbildungsfoerderungImHaushalt,
+  Berechnungseingabe,
+  Modulausgabe,
+  Regelmodul,
+} from '../modul.js';
 import {
   DATENLUECKE_SELBSTSTAENDIG,
   erfuelltPauschaleAlleinerziehend,
@@ -101,7 +106,7 @@ interface Kontext {
   readonly haushalt: Haushalt;
   readonly ngAntworten: unknown;
   readonly konstanten: Konstanten;
-  readonly bafoeg?: BafoegImHaushalt;
+  readonly bafoeg?: readonly AusbildungsfoerderungImHaushalt[];
 }
 
 function bedarfCent(m: Haushaltsmitglied, { haushalt, ngAntworten, konstanten }: Kontext): number {
@@ -356,21 +361,23 @@ export const grundsicherungModul: Regelmodul = {
   berechne(eingabe: Berechnungseingabe): Modulausgabe {
     const { haushalt, konstanten } = eingabe;
     const ngAntworten = eingabe.systemSpecificAnswers['buergergeld'];
-    const bafoeg = eingabe.bafoegImHaushalt;
+    const bafoeg = eingabe.ausbildungsfoerderungImHaushalt;
     const kontext: Kontext = { haushalt, ngAntworten, konstanten, ...(bafoeg ? { bafoeg } : {}) };
     const stichtag = haushalt.pruefungsStichtag;
     const erfuellt: string[] = [];
     const nichtErfuellt: string[] = [];
     // § 22 Abs. 1 SGB XII — in einer BAföG-faehigen Ausbildung, auch bei 0 Euro BAföG
+    // § 22 Abs. 1 SGB XII nennt auch §§ 51, 57, 58 SGB III (bab.md 6.3)
+    const wegen = (m: Haushaltsmitglied) =>
+      bafoeg?.find((f) => f.ausgeschlossen && f.personId === m.id);
     const ausgeschlossen = haushalt.mitglieder.find(
-      (m) =>
-        bafoeg?.ausgeschlossen &&
-        bafoeg.personId === m.id &&
-        zugang(m, stichtag, ngAntworten, konstanten) !== 'nein',
+      (m) => wegen(m) && zugang(m, stichtag, ngAntworten, konstanten) !== 'nein',
     );
     if (ausgeschlossen) {
       nichtErfuellt.push(
-        `${fuerPerson(ausgeschlossen)} gibt es in einer Ausbildung, die mit BAföG gefördert werden kann, keine Grundsicherung. Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist (§ 22 SGB XII). In besonderen Härtefällen kann das Sozialamt trotzdem helfen. Frag dort nach.`,
+        wegen(ausgeschlossen)?.leistung === 'bab'
+          ? `${fuerPerson(ausgeschlossen)} gibt es in einer Ausbildung, für die es Berufsausbildungsbeihilfe geben kann, keine Grundsicherung. Das gilt auch, wenn keine Berufsausbildungsbeihilfe gezahlt wird, weil das Einkommen zu hoch ist (§ 22 SGB XII). In besonderen Härtefällen kann das Sozialamt trotzdem helfen. Frag dort nach.`
+          : `${fuerPerson(ausgeschlossen)} gibt es in einer Ausbildung, die mit BAföG gefördert werden kann, keine Grundsicherung. Das gilt auch, wenn kein BAföG gezahlt wird, weil das Einkommen zu hoch ist (§ 22 SGB XII). In besonderen Härtefällen kann das Sozialamt trotzdem helfen. Frag dort nach.`,
       );
     }
     const zugangVon = (m: Haushaltsmitglied): Zugang =>

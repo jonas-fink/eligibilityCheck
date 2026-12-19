@@ -219,8 +219,8 @@ function BildungUndTeilhabe({ hinweis, allein, wer }: Teil<BildungUndTeilhabeHin
 function Rundfunkbeitrag({ hinweis, allein, wer }: Teil<RundfunkbeitragHinweis>) {
   const { t } = useTranslation();
   const [grund] = hinweis.ausgeloestDurch;
-  const bafoeg = grund === 'bafoeg';
-  // § 4 Abs. 3 RBStV: Beim BAföG gilt die Befreiung nur fuer die Person und ihre Ehe- oder Lebenspartner
+  const bafoeg = grund === 'bafoeg' || grund === 'bab';
+  // § 4 Abs. 3 RBStV: Bei BAföG und BAB gilt die Befreiung nur fuer die Person und ihre Ehe- oder Lebenspartner
   const kontext = alsKontext(allein || bafoeg);
   return (
     <>

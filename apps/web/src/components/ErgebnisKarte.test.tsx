@@ -141,6 +141,32 @@ describe('ErgebnisKarte', () => {
     expect(screen.getByText(/ausdrucken, unterschreiben und per Post/)).toBeInTheDocument();
   });
 
+  it('Berufsausbildungsbeihilfe: Name, Betrag, Online-Antrag der Agentur und Stelle', () => {
+    zeige(
+      ergebnis({
+        system: 'bab',
+        geschaetzterBetragCent: 23500,
+        naechsteSchritte: {
+          beschreibung:
+            'Berufsausbildungsbeihilfe gibt es frühestens ab dem Monat, in dem du sie beantragst (§ 325 Abs. 1 SGB III).',
+          benoetigteUnterlagen: ['Ausbildungsvertrag mit der Höhe der Vergütung'],
+          zustaendigeStelle: 'Agentur für Arbeit an deinem Wohnort',
+        },
+      }),
+    );
+    expect(screen.getByRole('heading', { name: /Berufsausbildungsbeihilfe/ })).toBeInTheDocument();
+    expect(screen.getByText('235 €')).toBeInTheDocument();
+    expect(screen.getByText(/§ 325 Abs\. 1 SGB III/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Online beantragen/ })).toHaveAttribute(
+      'href',
+      'https://web.arbeitsagentur.de/babonline/ui/pd/neu',
+    );
+    expect(screen.getByRole('link', { name: /Zuständige Stelle finden/ })).toHaveAttribute(
+      'href',
+      'https://web.arbeitsagentur.de/portal/dienststellensuche/',
+    );
+  });
+
   it('traegt den Disclaimer auf jeder Karte (SPEC.md 6.5.5)', () => {
     zeige(ergebnis());
     expect(screen.getByText(/keine Rechtsberatung/i)).toBeInTheDocument();

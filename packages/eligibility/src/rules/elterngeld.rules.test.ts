@@ -730,11 +730,11 @@ describe('Elterngeld als Einkommen bei den anderen Leistungen (§ 10 BEEG, Reche
     });
   });
 
-  it('nicht ausgewaehlt oder nicht beantwortet: die anderen sieben bleiben genau gleich', () => {
+  it('nicht ausgewaehlt oder nicht beantwortet: die anderen acht bleiben genau gleich', () => {
     const fall = { mitPartner: true, kinder: [kind(), kind('2024-03-12', 'gross')] };
     const andere = SYSTEM_KEYS.filter((s) => s !== 'elterngeld');
     const ohne = pruefe(eingabeFuer({ ...fall, systeme: andere, antworten: null }));
-    expect(ohne).toHaveLength(7);
+    expect(ohne).toHaveLength(8);
     expect(ohne.some((e) => e.eligible === 'ja')).toBe(true);
     expect(pruefe(eingabeFuer({ ...fall, systeme: andere }))).toEqual(ohne);
     const ohneAntwort = pruefe(eingabeFuer({ ...fall, systeme: alle, antworten: null }));

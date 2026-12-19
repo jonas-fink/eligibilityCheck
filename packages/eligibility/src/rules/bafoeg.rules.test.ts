@@ -261,8 +261,9 @@ describe('BAföG — Testfaelle der Recherche', () => {
       krankenversicherung: 'familie',
       eltern: eltern('nichtVerheiratetOderGetrennt', [teil(700), teil(0)]),
     };
-    // Nur BAföG gewaehlt: Der Vorschuss wird gerechnet, aber nicht zusaetzlich angezeigt
-    expect(ergebnisse(schule, mitglieder('0')).map((e) => e.system)).toEqual(['bafoeg']);
+    // Nur BAföG gewaehlt: Der Vorschuss wird gerechnet, aber nicht zusaetzlich angezeigt; die BAB
+    // steht als Teil der Gruppe dabei
+    expect(ergebnisse(schule, mitglieder('0')).map((e) => e.system)).toEqual(['bafoeg', 'bab']);
     expect(bafoeg(schule, mitglieder('0')).geschaetzterBetragCent).toBe(euro(271));
     // 2027: UVG 410 (669 − 259) − 389 = 21 -> 255 (die Recherche rechnet mit 413 Euro Freibetrag)
     expect(bafoeg(schule, mitglieder('0'), ['bafoeg'], '2027-01').geschaetzterBetragCent).toBe(
@@ -493,7 +494,8 @@ describe('BAföG und andere Leistungen', () => {
           'wohngeld',
           'bafoeg',
         ]);
-        expect(mit.filter((e) => e.system !== 'bafoeg')).toEqual(ohne);
+        // Die BAB rechnet als Teil der Gruppe mit; ohne ihre Antworten sagt sie nichts
+        expect(mit.filter((e) => !['bafoeg', 'bab'].includes(e.system))).toEqual(ohne);
       }
     });
   });

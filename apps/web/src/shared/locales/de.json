@@ -24,6 +24,7 @@
       "wohnen": "Wie wohnst du?",
       "auswahl": "Was interessiert dich?",
       "bafoeg": "Wie ist das mit der Schule oder dem Studium?",
+      "bab": "Wie ist das mit der Ausbildung im Betrieb?",
       "elterngeld": "Wie ist das mit deinem Baby und der Arbeit?"
     },
     "felder": {
@@ -175,7 +176,7 @@
           "berufsfachschuleMitAbschluss": "Berufsfachschule mit Berufsabschluss, mindestens zwei Jahre",
           "schuleAllgemein": "Gymnasium, Gesamtschule, Fachoberschule oder Berufsfachschule ohne Berufsabschluss",
           "teilzeit": "Eine Ausbildung oder ein Studium in Teilzeit",
-          "betrieblich": "Ausbildung in einem Betrieb (Lehre)"
+          "betrieblich": "Ausbildung in einem Betrieb (Lehre, auch Pflegeausbildung)"
         },
         "wohnen": {
           "eigene": "Nicht bei meinen Eltern",
@@ -205,6 +206,74 @@
           "rente": "In Rente oder Pension",
           "nichtErwerbstaetig": "Nicht erwerbstätig",
           "selbststaendig": "Selbstständig"
+        }
+      }
+    },
+    "bab": {
+      "fuerWen": "Die Fragen gelten für: {{wer}}. Mit „du“ ist hier diese Person gemeint.",
+      "berufsvorbereitung": "In einer berufsvorbereitenden Maßnahme der Agentur für Arbeit gibt es BAB auch, wenn du bei deinen Eltern wohnst. Dein Einkommen zählt dabei nicht. Frag deine Berufsberatung.",
+      "schulisch": "Für eine schulische Ausbildung gibt es keine Berufsausbildungsbeihilfe, sondern BAföG. Wähl BAföG mit aus, dann rechnen wir es dir aus.",
+      "frage": {
+        "person": "Wer macht die Ausbildung?",
+        "art": "Was für eine Ausbildung ist es?",
+        "wohnen": "Wo wohnst du?",
+        "wohnheim": "Wohnst du in einem Wohnheim oder Internat mit voller Verpflegung?",
+        "erste": "Ist es deine erste Berufsausbildung?",
+        "beginn": "Wann hat die Ausbildung begonnen oder wann beginnt sie?",
+        "staat": "Welche Staatsangehörigkeit hast du?",
+        "weitWeg": "Brauchst du von der Wohnung deiner Eltern zum Betrieb und zurück mehr als zwei Stunden?",
+        "verheiratet": "Seid ihr verheiratet oder in einer eingetragenen Lebenspartnerschaft?",
+        "frueherVerheiratet": "Warst du schon einmal verheiratet?",
+        "sozialeGruende": "Kannst du aus schwerwiegenden Gründen nicht bei deinen Eltern wohnen?",
+        "fahrkostenBekannt": "Weißt du, was deine Fahrten zum Betrieb und zur Berufsschule im Monat kosten?",
+        "fahrkosten": "Fahrkosten zu Betrieb und Berufsschule im Monat",
+        "heimfahrt": "Was kostet eine Fahrt zu deinen Eltern und zurück?",
+        "nebenjob": "Wie viel davon verdienst du mit einem Nebenjob?",
+        "situation": "Was trifft auf deine Eltern zu?",
+        "geschwisterInAusbildung": "Wie viele deiner Geschwister studieren oder machen auswärts eine Ausbildung?",
+        "geschwisterSonstige": "Wie viele weitere Geschwister versorgen deine Eltern?"
+      },
+      "hinweis": {
+        "wohnheim": "Gemeint ist eine Unterkunft, in der du auch alle Mahlzeiten bekommst.",
+        "erste": "Nach einer abgeschlossenen Ausbildung von mindestens zwei Jahren gibt es meist keine Berufsausbildungsbeihilfe mehr, auch nach einer schulischen.",
+        "beginn": "Der erste Tag laut Ausbildungsvertrag.",
+        "weitWeg": "Mit Bus und Bahn oder dem Auto, Hin- und Rückweg zusammen, mit Wartezeiten. Der Weg zur Berufsschule zählt nicht. Leben deine Eltern getrennt, kommt es auf das Sorgerecht an. Das klärt die Agentur für Arbeit.",
+        "sozialeGruende": "Zum Beispiel Gewalt, Sucht oder eine schwere Krankheit eines Elternteils, eine zerrüttete Beziehung, oder das Jugendamt hat dich untergebracht.",
+        "fahrkostenBekannt": "Zum Beispiel das Deutschlandticket. Weißt du es nicht, rechnen wir ohne Fahrkosten und sagen dir, dass noch etwas dazukommt.",
+        "fahrkosten": "Mit Bus und Bahn die günstigste Fahrkarte. Fährst du mit dem Auto, zählt ein fester Betrag je Kilometer (§ 5 Bundesreisekostengesetz).",
+        "heimfahrt": "Eine Fahrt im Monat zählt. Mit Bus und Bahn die günstigste Fahrkarte, hin und zurück.",
+        "nebenjob": "Bei „Einkommen“ steht dein ganzer Lohn. Steckt darin ein Nebenjob neben der Ausbildung, trag hier ein, wie viel davon brutto im Monat. Sonst lass das Feld leer.",
+        "geschwisterInAusbildung": "Gemeint sind: Studium, Berufsfachschule mit Abschluss oder eine Lehre mit eigener Wohnung. Dich selbst nicht mitzählen. Gibt es keine, trag 0 ein.",
+        "geschwisterSonstige": "Zum Beispiel kleine Geschwister, Schulkinder oder Geschwister in der Lehre, die noch zu Hause wohnen. Gibt es keine, trag 0 ein."
+      },
+      "antwort": {
+        "ja": "Ja",
+        "nein": "Nein",
+        "unsicher": "Weiß ich nicht",
+        "art": {
+          "betrieblich": "Ausbildung in einem Betrieb mit Ausbildungsvertrag (Lehre, auch außerbetrieblich oder Pflegeausbildung)",
+          "berufsvorbereitung": "Berufsvorbereitende Maßnahme der Agentur für Arbeit",
+          "schulisch": "Schulische Ausbildung, zum Beispiel an einer Berufsfachschule"
+        },
+        "wohnen": {
+          "eigene": "Nicht bei meinen Eltern",
+          "beiEltern": "Bei meinen Eltern",
+          "eigentumDerEltern": "In einer eigenen Wohnung, die meinen Eltern gehört"
+        },
+        "staat": {
+          "deutsch": "Deutsch",
+          "eu": "Anderes EU-Land, Island, Liechtenstein oder Norwegen",
+          "andere": "Andere Staatsangehörigkeit"
+        },
+        "situation": {
+          "verheiratetZusammen": "Sie sind verheiratet und leben zusammen",
+          "nichtVerheiratetOderGetrennt": "Sie sind nicht verheiratet oder leben getrennt",
+          "nurEinElternteil": "Ein Elternteil ist verstorben oder unauffindbar",
+          "keine": "Beide sind verstorben oder unauffindbar"
+        },
+        "fahrkostenBekannt": {
+          "ja": "Ja",
+          "nein": "Weiß ich nicht"
         }
       }
     },
@@ -275,6 +344,7 @@
     "wohngeld": "Wohngeld",
     "kinderzuschlag": "Kinderzuschlag",
     "bafoeg": "BAföG",
+    "bab": "Berufsausbildungsbeihilfe",
     "elterngeld": "Elterngeld",
     "unterhaltsvorschuss": "Unterhaltsvorschuss",
     "wbs": "Wohnberechtigungsschein"
@@ -285,6 +355,7 @@
     "wohngeld": "Ein Zuschuss zur Miete oder zu den Kosten für dein Eigenheim, wenn dein Einkommen knapp ist.",
     "kinderzuschlag": "Zusätzlich zum Kindergeld, wenn dein Einkommen für dich reicht, aber nicht für die ganze Familie.",
     "bafoeg": "Förderung für Schule oder Studium, wenn das Geld für die Ausbildung nicht reicht.",
+    "bab": "Zuschuss für eine Ausbildung im Betrieb, wenn du nicht bei deinen Eltern wohnst.",
     "elterngeld": "Ersetzt einen Teil deines Einkommens, während du dein Kind nach der Geburt betreust.",
     "unterhaltsvorschuss": "Wenn der andere Elternteil für dein Kind keinen oder zu wenig Unterhalt zahlt.",
     "wbs": "Damit kannst du eine geförderte Wohnung mit günstigerer Miete beziehen."
@@ -349,7 +420,8 @@
       "grundsicherung": "Grundsicherung",
       "kinderzuschlag": "Kinderzuschlag",
       "wohngeld": "Wohngeld",
-      "bafoeg": "BAföG"
+      "bafoeg": "BAföG",
+      "bab": "Berufsausbildungsbeihilfe"
     },
     "bewilligt": {
       "buergergeld": "eure Neue Grundsicherung",
@@ -357,7 +429,8 @@
       "grundsicherung": "deine Grundsicherung",
       "kinderzuschlag": "dein Kinderzuschlag",
       "wohngeld": "dein Wohngeld",
-      "bafoeg": "dein BAföG"
+      "bafoeg": "dein BAföG",
+      "bab": "deine Berufsausbildungsbeihilfe"
     },
     "studienstarthilfe": {
       "name": "Studienstarthilfe",

@@ -3,7 +3,7 @@ import { Auswahl } from './Auswahl.js';
 import { Feld } from './Feld.js';
 
 /**
- * Eine Frage aus einem Schritt zu einer Leistung (BAföG, Elterngeld). Die Texte liegen unter
+ * Eine Frage aus einem Schritt zu einer Leistung (BAföG, BAB, Elterngeld). Die Texte liegen unter
  * `wizard.<system>.frage|hinweis|antwort.<schluessel>`; Hinweis und eigene Antworttexte sind
  * optional.
  */
@@ -15,7 +15,7 @@ export function Frage({
   typ = 'ganzzahl',
   ...feld
 }: {
-  system: 'bafoeg' | 'elterngeld';
+  system: 'bafoeg' | 'bab' | 'elterngeld';
   schluessel: string;
   /** Platzhalter in den Texten */
   texte?: Record<string, string | number>;

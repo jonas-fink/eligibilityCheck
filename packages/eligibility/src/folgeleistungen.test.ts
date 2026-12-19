@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FolgeleistungHinweisSchema,
+  type BabAntworten,
   type BafoegAntworten,
   type EligibilityResult,
   type EligibilityStatus,
@@ -98,6 +99,7 @@ function ergebnisse(
     'wohngeld',
     'kinderzuschlag',
     'bafoeg',
+    'bab',
     'elterngeld',
     'unterhaltsvorschuss',
     'wbs',
@@ -113,11 +115,12 @@ function pruefe(
   h: HaushaltEingabe,
   e: EligibilityResult[],
   antworten?: BafoegAntworten,
+  bab?: BabAntworten,
 ): FolgeleistungHinweis[] {
   const hinweise = ermittleFolgeleistungen({
     ergebnisse: e,
     haushalt: h,
-    ...(antworten ? { systemSpecificAnswers: { bafoeg: antworten } } : {}),
+    systemSpecificAnswers: { ...(antworten ? { bafoeg: antworten } : {}), ...(bab ? { bab } : {}) },
     rechtsstandVersion: aktuellerRechtsstand(h.pruefungsStichtag).version,
   });
   // Jeder Hinweis erfuellt den API-Vertrag (nur https-Links, keine leeren Ausloeser)
@@ -537,6 +540,37 @@ describe('Befreiung vom Rundfunkbeitrag (§ 4 RBStV, folgeleistungen.md 8)', () 
       ergebnisse({}),
     );
     expect(hinweise).toEqual([]);
+  });
+
+  it('R8: BAB mit eigener Wohnung -> Befreiung fuer die Person (§ 4 Abs. 1 Nr. 5b, bab.md 6.4)', () => {
+    const azubi = [ich('2006-01-01', 'ausbildung')];
+    const bab = (wohnen: BabAntworten['wohnen']): BabAntworten => ({
+      personId: 'ich',
+      art: 'betrieblich',
+      wohnen,
+    });
+    for (const status of ['ja', 'vielleicht'] as const) {
+      const hinweise = pruefe(
+        haushalt('2026-12-19', azubi),
+        ergebnisse({ bab: status }),
+        undefined,
+        bab('eigene'),
+      );
+      expect(finde(hinweise, 'rundfunkbeitrag')).toMatchObject({
+        ausgeloestDurch: ['bab'],
+        personId: 'ich',
+      });
+    }
+    // 0 Euro (nein) und Eigentum der Eltern (nicht bestaetigt) loesen nichts aus
+    const nein = pruefe(haushalt('2026-12-19', azubi), ergebnisse({}), undefined, bab('eigene'));
+    expect(finde(nein, 'rundfunkbeitrag')).toBeUndefined();
+    const eigentum = pruefe(
+      haushalt('2026-12-19', azubi),
+      ergebnisse({ bab: 'ja' }),
+      undefined,
+      bab('eigentumDerEltern'),
+    );
+    expect(finde(eigentum, 'rundfunkbeitrag')).toBeUndefined();
   });
 
   it('BAföG bei den Eltern: kein Hinweis', () => {

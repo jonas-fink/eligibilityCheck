@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Die acht Hilfesysteme des MVP. Die Code-Keys sind in SPEC.md 3 festgelegt und
+ * Die Hilfesysteme: die acht des MVP und die Berufsausbildungsbeihilfe (SPEC.md 3.1). Die Code-Keys sind in SPEC.md 3 festgelegt und
  * werden nirgends abgewandelt — auch `buergergeld` nicht, obwohl die Leistung
  * inzwischen anders heisst (docs/konventionen.md 1).
  */
@@ -11,6 +11,7 @@ export const SYSTEM_KEYS = [
   'wohngeld',
   'kinderzuschlag',
   'bafoeg',
+  'bab',
   'elterngeld',
   'unterhaltsvorschuss',
   'wbs',
@@ -21,7 +22,7 @@ export const SystemKeySchema = z.enum(SYSTEM_KEYS);
 /**
  * Die Systeme, fuer die es ein rechnendes Modul gibt. Der Wizard bietet nur diese
  * zur Auswahl an — die uebrigen erscheinen als "kommt bald", statt nach der
- * Auswahl einen leeren Report zu liefern. Zurzeit sind es alle acht. Ein Test in packages/eligibility haelt
+ * Auswahl einen leeren Report zu liefern. Zurzeit sind es alle. Ein Test in packages/eligibility haelt
  * die Liste deckungsgleich mit den Modulen des Orchestrators.
  */
 export const BERECHNETE_SYSTEME = [
@@ -30,6 +31,7 @@ export const BERECHNETE_SYSTEME = [
   'wohngeld',
   'kinderzuschlag',
   'bafoeg',
+  'bab',
   'elterngeld',
   'unterhaltsvorschuss',
   'wbs',
@@ -51,7 +53,7 @@ export const SYSTEMGRUPPEN = {
     'kinderzuschlag',
     'unterhaltsvorschuss',
   ],
-  ausbildungsfoerderung: ['bafoeg'],
+  ausbildungsfoerderung: ['bafoeg', 'bab'],
   familienleistung: ['elterngeld'],
   wohnberechtigung: ['wbs'],
 } as const satisfies Record<string, readonly SystemKey[]>;

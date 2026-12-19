@@ -136,7 +136,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 **Als Nächstes**:
 
 1. **Vorbehalte 2027**: Prüftermine 02.01., 04.01., 08.01., 11.01., 15.01.2027 (Details unter „Termine“) — an jedem wird die CI rot
-2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A und B fertig, C1 fertig, als Nächstes C2 (Modul `bab` und Wizard-Schritt)
+2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A, B und C fertig, als Nächstes D (Kartenbrett)
 3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
 
 **Offene Punkte (bewusst liegen gelassen)**:
@@ -211,9 +211,9 @@ Aufgenommen am 2026-12-17. Fachliches und Technisches steht in [SPEC.md](SPEC.md
 Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umsetzung, Review, Browser.
 
 1. `docs/module-specs/bab.md` mit Testvektoren — **fertig 2026-12-19** (§§ 60, 61, 67 SGB III, § 20 WoGG selbst nachgelesen, TV 2 nachgerechnet = BA-Merkblatt 148 €)
-2. Modul `bab` und Wizard-Schritt. Elterneinkommen und Anrechnung aus `bafoeg.rules.ts` herausziehen und gemeinsam nutzen, nicht kopieren
-3. Anrechnung und Ausschluss bei den anderen Leistungen; `bab` kommt in `SYSTEM_KEYS` und die Gruppe `ausbildungsfoerderung`
-4. BAföG-Antwort „betriebliche Ausbildung“ verweist auf die BAB-Karte statt auf einen Satz
+2. Modul `bab` und Wizard-Schritt. Elterneinkommen und Anrechnung aus `bafoeg.rules.ts` herausziehen und gemeinsam nutzen, nicht kopieren — **fertig 2026-12-19** (`rules/elterneinkommen.ts`)
+3. Anrechnung und Ausschluss bei den anderen Leistungen; `bab` kommt in `SYSTEM_KEYS` und die Gruppe `ausbildungsfoerderung` — **fertig 2026-12-19**
+4. BAföG-Antwort „betriebliche Ausbildung“ verweist auf die BAB-Karte statt auf einen Satz — **fertig 2026-12-19**, im Browser geprüft (TV 1 = 235 € über die echte API)
 
 **Fertig, wenn**: die Testvektoren von Hand nachgerechnet sind und ein Azubi-Haushalt beim Wohngeld eine eindeutige Aussage bekommt, sobald die BAB-Fragen beantwortet sind.
 

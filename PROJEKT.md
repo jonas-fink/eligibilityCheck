@@ -1,0 +1,240 @@
+# EligibilityCheck — Projektübersicht
+
+**Diese Datei ist der Einstiegspunkt.** Wer neu ins Projekt kommt — Mensch oder Assistent — liest sie zuerst und findet von hier aus alles Weitere.
+
+Stand: 2026-12-17 · Phase: **Alle acht Module rechnen; Ausbau v0.19 läuft (A1 fertig, Plan in Abschnitt 8); vor dem Livegang: offene Punkte in Abschnitt 7**
+
+---
+
+## 1. Worum es geht
+
+Eine Webanwendung, mit der Privatpersonen in Deutschland ohne Beratungsstelle prüfen können, ob sich ein Antrag auf eine staatliche Leistung lohnt — und mit welcher Größenordnung sie rechnen können. Acht Hilfesysteme im MVP: Grundsicherung SGB XII, Neue Grundsicherung (SGB II), Wohngeld, Kinderzuschlag, BAföG, Elterngeld, Unterhaltsvorschuss, Wohnberechtigungsschein.
+
+**Das ist ein Produkt für echte Nutzer in echten Notlagen, kein Portfolio-Projekt.** Daraus folgt alles Weitere: DSGVO ist Voraussetzung des Livegangs statt Qualitätsmerkmal, Betriebsfähigkeit über Jahre schlägt Eleganz, und ein stilles Falschrechnen ist schlimmer als ein ehrliches „das können wir nicht prüfen".
+
+Details: [SPEC.md](SPEC.md) Abschnitte 1–4.
+
+---
+
+## 2. Wo was steht
+
+Fachliche und architektonische Wahrheit steht **ausschließlich** in `SPEC.md` und `docs/`. `PROJEKT.md` und `SESSIONS.md` verweisen dorthin und duplizieren nichts. Wo sie sich widersprechen, gilt `docs/`.
+
+| Dokument                                       | Inhalt                                                                                                        | Wird geändert, wenn …                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [SPEC.md](SPEC.md)                             | Produktwahrheit: Scope, Nutzerfluss, Fachlogik, Datenmodell, Validierung, Stack-Übersicht                     | sich Umfang oder fachliches Verhalten ändert                  |
+| [docs/architektur.md](docs/architektur.md)     | Systemarchitektur: Paketschnitt, Schichtung, API, Auth, Verschlüsselung, Aufbewahrung, Hosting, Teststrategie | eine strukturelle oder betriebliche Entscheidung fällt        |
+| [docs/orchestrator.md](docs/orchestrator.md)   | Vorrangregeln, Vermeidungsprüfung, wechselseitige Anrechnung zwischen den Systemen                            | sich das Zusammenspiel der Module ändert                      |
+| [docs/module-specs/](docs/module-specs/)       | Je Hilfesystem eine Sub-Spec mit Rechenweg, Konstanten und Testvektoren                                       | ein Rechtsstand, eine Formel oder ein Grenzwert sich ändert   |
+| [docs/design-system.md](docs/design-system.md) | Tokens, Komponenten, Kontraste (WCAG 2.1 AA verbindlich)                                                      | sich Gestaltung oder Barrierefreiheit ändert                  |
+| [docs/konventionen.md](docs/konventionen.md)   | Code-Stil, Benennung, Commit-Format, Definition of Done                                                       | eine Regel fürs Schreiben von Code fällt                      |
+| [data/README.md](data/README.md)               | Herkunft, Aufbereitung und Prüfung der Referenzdaten                                                          | Referenzdaten neu eingespielt werden                          |
+| [data/LIZENZ.md](data/LIZENZ.md)               | Lizenzen der Datensätze und die Pflicht-Namensnennung                                                         | eine Datenquelle hinzukommt, ersetzt oder neu abgeleitet wird |
+| [README.md](README.md)                         | öffentliche Startseite des Repositorys                                                                        | sich Zweck, Stack oder Lizenz ändert                          |
+| [LICENSE](LICENSE)                             | MIT-Lizenz für den Quellcode                                                                                  | —                                                             |
+| [SESSIONS.md](SESSIONS.md)                     | Kurzlog: was zuletzt passiert ist, was als Nächstes ansteht                                                   | am Ende jeder Arbeitssession                                  |
+| PROJEKT.md (diese Datei)                       | Wegweiser, Repo-Karte, Stand, Arbeitsweise                                                                    | sich Struktur, Werkzeugkette oder Phase ändert                |
+
+---
+
+## 3. Repo-Karte
+
+```
+EligibilityCheck/
+├── PROJEKT.md            ← du bist hier
+├── SESSIONS.md           Kurzlog
+├── SPEC.md               Produktwahrheit
+├── docs/                 Architektur, Orchestrator, Modul-Specs, Design System, Konventionen
+├── data/                 Referenzdaten + Aufbereitungsskripte
+├── apps/
+│   ├── web/              React + Vite + Tailwind v4
+│   └── api/              Express 5 + TypeScript
+└── packages/
+    ├── shared/           Zod-Schemata, einmal definiert für Client, API und Mongoose
+    └── eligibility/      gesamte Fachlogik, framework-frei
+```
+
+Warum dieser Schnitt trägt und welche Regeln dabei gelten (insbesondere: `packages/eligibility` kennt weder Express noch Mongoose noch das Dateisystem): [docs/architektur.md](docs/architektur.md) Abschnitte 3 und 4.
+
+---
+
+## 4. Leitlinien
+
+Vier Sätze, an denen jede Detailentscheidung gemessen wird:
+
+1. **Wenige bewegliche Teile.** Kein Redis, kein Broker, keine Microservices. Was mit einer Datenbank und einem Prozess geht, wird so gebaut — die Wartung liegt bei einer Person.
+2. **Datensparsamkeit als Architektur, nicht als Vorsatz.** Die anonyme Prüfung _kann_ nichts speichern, weil kein Pfad dorthin existiert.
+3. **Die Anwendung kennt ihr Verfallsdatum.** Veraltete Rechtsstände werden sichtbar, statt still weitergerechnet.
+4. **Lieber ehrlich unvollständig als still falsch.** Wo die Datenlage nicht reicht, liefert ein Modul `nicht_pruefbar` — kein geratener Betrag.
+
+---
+
+## 5. Werkzeugkette
+
+|                 |                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| Laufzeit        | Node 22 LTS, ESM durchgängig                                                                             |
+| Paketverwaltung | npm workspaces, ein `package-lock.json`                                                                  |
+| Frontend        | React + Vite, TypeScript, Tailwind v4 (CSS-first), React Router v7, Context + `useReducer`, Zod, i18next |
+| API             | Express 5, `tsx` in der Entwicklung, `tsc` für den Build                                                 |
+| Fachlogik       | framework-frei; `decimal.js` nur, wo eine Norm Dezimal-Arithmetik vorschreibt (Wohngeld Anlage 3)        |
+| Datenzugriff    | MongoDB + Mongoose; Entwicklung gegen einen zweiten Atlas-Cluster (Free, `eu-central-1`)                 |
+| Tests           | Vitest überall, React Testing Library fürs Frontend                                                      |
+| Qualität        | TypeScript `strict`, ESLint (inkl. Reinheitsregel für `packages/eligibility`), Prettier                  |
+| CI              | GitHub Actions: Typprüfung, Lint, Tests, Build, Rechtsstands-Check                                       |
+| Git             | GitHub **öffentlich**, `main` geschützt, kurzlebige Feature-Branches, PR mit grüner CI als Gate          |
+
+Begründungen und verworfene Alternativen: [docs/konventionen.md](docs/konventionen.md).
+
+### Lokal starten
+
+```bash
+npm install                 # einmalig, im Repo-Wurzelverzeichnis
+cp .env.example .env        # dann Werte eintragen, siehe Kommentare in der Datei
+npm run dev                 # startet apps/web und apps/api parallel
+npm test                    # Vitest über alle Pakete
+npm run typecheck           # tsc über alle Pakete
+npm run lint                # inkl. Reinheitsregel für packages/eligibility
+```
+
+Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin weiter. Ist 8000 belegt, setzt `VITE_API_ZIEL` das Ziel des Entwicklungs-Proxys um.
+
+`.env` gehört **nie** in einen Commit — auch nicht in einen, der später zurückgenommen wird. Die Datei `.env.example` dokumentiert jede Variable ohne Wert. Ohne gesetzten Verschlüsselungsschlüssel startet die API bewusst nicht.
+
+---
+
+## 6. So läuft eine Arbeitssession
+
+**Zu Beginn**: diese Datei, dann die letzten zwei Einträge in [SESSIONS.md](SESSIONS.md), dann das Fachdokument zum anstehenden Thema. Nicht alles auf einmal — `SPEC.md` allein hat über 50 KB.
+
+**Während**: in Abschnitten arbeiten — ein abgeschlossener Schritt, dann Pause zum Ansehen. Bei Rule-Modulen zuerst die Testvektoren aus der Modul-Spec als Test, dann die Berechnung. Jede Bibliotheks- oder Musterwahl wird begründet, nicht nur eingebaut.
+
+**Am Ende**: Eintrag in `SESSIONS.md`. Ist dabei eine Entscheidung gefallen, wird sie im zuständigen Dokument aus Abschnitt 2 nachgezogen — nicht im Sessionlog geparkt. Hat sich die Phase oder die Werkzeugkette geändert, wird diese Datei aktualisiert.
+
+---
+
+## 7. Stand und nächster Schritt
+
+**Fertig**: Spec in v0.18, alle acht Modul-Specs, Orchestrator-Regeln, Systemarchitektur, Design System, Wohngeld-Referenzdaten vollständig (10.712 Gemeinden, 100 % Abdeckung, stichprobengeprüft).
+
+**Fertig (Modul 1)**: Monorepo mit den vier Paketen, geteilte Zod-Schemata, ESLint mit der Reinheitsregel, CI, und der Durchstich — Wizard → `POST /api/v1/pruefung` → Report.
+
+**Fertig (Modul 2)**: Wohngeld rechnet. Referenzdaten-Artefakte (10.712 Gemeinden, 8.159 PLZ) und ihre CI-Prüfung, Anlage 1, 2 und 3, Einkommensermittlung nach §§ 13–18 WoGG, Lastenzuschuss, Bagatellgrenze. Die acht Testvektoren aus [docs/module-specs/wohngeld.md](docs/module-specs/wohngeld.md) 6.1 und die externe Beispielrechnung laufen als Test. Die Gemeinde-Rückfrage erscheint nur bei den 255 Postleitzahlen, bei denen die Mietstufe uneindeutig ist.
+
+**Fertig (Modul 3, 2026-12-14)**: Die Neue Grundsicherung rechnet; der Orchestrator wendet Vorrang (§ 7 WoGG), Vermeidungsprüfung (§ 6a BKGG) und `vorrangUnklar` an. Wohngeld ergänzt um Vermögensgrenze ab 2027, Arbeitnehmer- und Renten-Pauschbetrag, Gewinn bei Selbständigen. Konstanten-Set `2027-01` mit Vorbehalten. Frontend: Haushaltsmitglieder, Feldvalidierung, Auswahlschritt mit „Kommt bald“, Druckansicht, Ladezustand, Fehlerseiten, Design-System v2 (dunkel, Pink, Bewegung) mit hellem Design als Option. Details: [SESSIONS.md](SESSIONS.md), Einträge vom 2026-12-14.
+
+**Fertig (Module 4 und 5, 2026-12-15)**: Kinderzuschlag (§ 6a BKGG, Wohnkostenanteil nach 12. EMB, Abs. 6, Vermögen nach Abs. 3 S. 5, Abs. 1a mit Wahlrecht im Orchestrator) und Unterhaltsvorschuss (UhVorschG je Kind, § 1 Abs. 1a mit zweitem Orchestrator-Lauf). Erste Anrechnungsregeln: UVG als Einkommen des Kindes bei Wohngeld, KiZ und NG. NG ergänzt um 30-€-Pauschale, Kindergeld-Überschuss beim Elternteil, Kind mit bedarfsdeckendem Einkommen außerhalb der BG. Wohngeld zählt Kindesunterhalt; gezahlter Unterhalt mindert in allen drei Modulen. Wizard: NG-Fragen, Kindesunterhalt, neue Partnerschaft, gezahlter Unterhalt. 367 Tests. Recherchen: [kinderzuschlag-recherche-2026-12.md](docs/module-specs/kinderzuschlag-recherche-2026-12.md), [unterhaltsvorschuss-recherche-2026-12.md](docs/module-specs/unterhaltsvorschuss-recherche-2026-12.md), [offene-rechtsfragen-recherche-2026-12.md](docs/module-specs/offene-rechtsfragen-recherche-2026-12.md). Details: [SESSIONS.md](SESSIONS.md), Einträge vom 2026-12-15.
+
+**Fertig (Module 6 und 7, 2026-12-15)**: Grundsicherung SGB XII (`1be2d09`: je Person, Freibeträge §§ 82, 82a, gemischte Paare, Wohngeld-Ausschluss nur für Empfänger und Partner) und WBS (`60b65e7`: eine Tabelle für alle Länder in `constants/wbs-laender.ts`; TH, ST, MV nur Untergrenze, SL `nicht_pruefbar`). Korrekturen: Studierende bekommen bei Wohngeld, NG und Grundsicherung „vielleicht“ statt „ja“ (`5cc1aa3`), Wohngeld zählt Sonderzahlungen (`74915c3`). 482 Tests.
+
+**Fertig (Modul 8, 2026-12-15)**: BAföG mit eigenem Wizard-Schritt (`d2d266e`) und Anrechnung bei Wohngeld, NG, KiZ, SGB XII samt Ausschluss „dem Grunde nach“ (`54ea588`). 536 Tests.
+
+**Fertig (Ausbau A1, 2026-12-17)**: Antragswege auf jeder Ergebniskarte, bundesweit und Elterngeld je Land, wöchentlicher Link-Check (`a4bd14b`, `11ead9e`). Plan und Entscheidungen zum weiteren Ausbau: Abschnitt 8, SPEC v0.19. 616 Tests.
+
+**Fertig (Modul 9, 2026-12-15)**: Elterngeld mit eigenem Wizard-Schritt (`d37ab19`) und Anrechnung mit den Freibeträgen nach § 10 BEEG bei Wohngeld, NG, KiZ (`fe2b202`) sowie SGB XII, UVG, BAföG (`7368778`). Damit rechnen alle acht Leistungen. 596 Tests.
+
+**Als Nächstes**:
+
+1. **Ab 19.12.2026 zuerst: Vorbehalte 2027** gegen das BGBl. prüfen (Details unter „Termine“) — dann ist die CI rot
+2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A1 fertig, als Nächstes A2
+3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
+
+**Offene Punkte (bewusst liegen gelassen)**:
+
+- WBS: Regeln für HH, NI und RP stammen teils von nichtamtlichen Spiegeln — vor dem Livegang in den Landesportalen gegenlesen; SL-Werte und MV-Verordnung vom Juli 2026 fehlen
+- Grundsicherung: nur ein Einkommen je Person im Wizard (Rente plus Lohn nicht trennbar); `min()`-Regel beim verdienenden SGB-II-Partner ist eigene Auslegung
+- Studium: Ohne BAföG-Antworten enthält der Betrag für gemischte Haushalte die studierende Person noch (Text sagt es)
+- Elterngeld: ein Elternteil und ein Kind je Prüfung, erst nach der Geburt; Selbstständige, anderer Lohnersatz und Geburten ab 01.11.2027 nicht prüfbar; Spannen (±30/±70 €) sind eigene Rechnung, noch nicht mit dem amtlichen Rechner verglichen; im 18. Lebensmonat „vielleicht“, anders als die Recherche (§ 7 Abs. 1 BEEG). Zählt bei allen Leistungen außer WBS als Einkommen (`fe2b202`, `7368778`, 596 Tests); beim BAföG für einen Monat mit Elterngeld gerechnet, nicht auf den Bewilligungszeitraum verteilt (§ 22 BAföG)
+- BAföG: eine Person je Prüfung; schon als Einkommen eingetragenes BAföG ist nicht erkennbar (nur Hinweis); WBS zählt BAföG nicht; § 27 SGB II nur als Text; Einkommen Studierender bei den anderen im Haushalt nach eigener Auslegung (nur über dem eigenen Bedarf)
+- Wizard: Bei Postleitzahlen mit mehreren Gemeinden füllt die Gemeinde-Auswahl den Wohnort nicht aus
+- KiZ: erhöhter Freibetrag § 11b Abs. 2b SGB II für Schüler·innen und Azubis fehlt (KiZ fällt dort zu niedrig aus, der Report sagt es)
+- UVG: ist der Zugang nur eines Kindes unklar, steht der Status trotzdem auf „ja“; Reformentwurf vom 18.11.2026 (Änderungen ab 2029) beobachten
+- Gezahlter Unterhalt: nur eine Zahlung je Erwachsenem (`ponytail:` in `packages/shared/src/haushalt.ts`, Ausbau zur Liste); § 18 WoGG für 2027 gegen die verkündete Fassung prüfen
+- Abs.-1a-Reihenfolge der zwei Orchestrator-Läufe ist eigene Auslegung; ob die Familienkasse beantragten, noch nicht bewilligten UVG im 100-€-Test zählt, ist ungeklärt
+- DA-KiZ nach dem 01.07.2026 noch nicht erschienen — bei Erscheinen die KiZ-Recherche gegenlesen
+
+**Termine, die nicht bei uns liegen** (alle Vorbehalte stehen mit Prüfanleitung in `packages/eligibility/src/constants/2027-01.ts`):
+
+- **Ab 19.12.2026 ist die CI rot** (Bundesrat am 18.12.), bis gegen das BGBl. geprüft und gelöscht sind:
+  - Haushaltsbegleitgesetz 2027 — Regelbedarfe eingefroren; außerdem prüfen, dass es keinen BKGG-Artikel enthält (sonst KiZ-Höchstbetrag − 25 €)
+  - Wohngeld-Vereinfachungsgesetz — Bagatellgrenze 15 €, Vermögensgrenze
+  - Einkommensteuerreformgesetz 2027 (**steht nicht** auf der Tagesordnung vom 18.12., Stand 11.12. — dann nicht löschen, sondern neues Prüfdatum setzen) — Kindergeld 267 €, Arbeitnehmer-Pauschbetrag 1.430 €. Das Kindergeld verschiebt auch die UVG-Beträge 2027 (230/304/402 € statt 238/312/410 €) und die KiZ-Rechnung; beides leitet sich aus der Konstante ab
+  - Elterngeld-Reform (BR-Drs. 675/26, TOP 29, nur Stellungnahme des Bundesrats) — keine Werte ändern, nur prüfen, ob der Stichtag 01.11.2027 noch gilt
+  - Mietenstufen 2027 — neue WoGV-Anlage (~520 Einträge anders). Sobald das BMWSB die Liste veröffentlicht: als zweiten Datensatz in `data/` einspielen und den `ReferenzdatenPort` nach Rechtsstand wählen lassen — `data/` hat bisher keine Gültigkeit
+- **Ab 02.01.2027 ist die CI rot**, bis der KiZ-Höchstbetrag 2027 bekanntgemacht ist (297 € gesetzliches Minimum, rechnerisch 297 oder 304 € je nach Kindergeld)
+
+**Was vor dem Livegang zwingend offen ist**: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Domain, Kostenrahmen, eine geprobte Backup-Wiederherstellung. Die vollständige Liste steht in [docs/architektur.md](docs/architektur.md) Abschnitt 15 — sie ist dort geführt, nicht hier.
+
+---
+
+## 8. Umsetzungsplan Ausbau v0.19
+
+Aufgenommen am 2026-12-17. Fachliches und Technisches steht in [SPEC.md](SPEC.md) und `docs/`, hier nur Reihenfolge, Umfang und Abnahme. Jeder Schritt ist einzeln auslieferbar.
+
+**Davor**: Vorbehalte 2027 (ab 19.12.2026 ist die CI rot, Abschnitt 7).
+
+| Schritt | Inhalt                                  | Beschrieben in                                                                                                   | Hängt ab von                                                  |
+| ------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **A**   | Antragswege auf der Ergebniskarte       | SPEC 6.5.6                                                                                                       | —                                                             |
+| **B**   | Folgeleistungen                         | SPEC 6.5.7, 3.1                                                                                                  | A (Links)                                                     |
+| **C**   | Berufsausbildungsbeihilfe               | SPEC 3.1                                                                                                         | Recherche; Stand der 30. BAföG-Novelle                        |
+| **D**   | Kartenbrett                             | SPEC 5.3, [design-system.md](docs/design-system.md) 7.1                                                          | besser nach C, dann steht die Zahl der Karten                 |
+| **E**   | Konten und Speichern                    | SPEC 7, [architektur.md](docs/architektur.md) 9, 10.2                                                            | E-Mail-Anbieter, Datenschutztexte |
+
+**Warum Konten zuletzt** (entschieden 2026-12-17): Ohne Konten speichert die App nichts Persönliches und kann früher live gehen. Mit Konten kommen Gesundheitsdaten in der Datenbank, AV-Verträge, E-Mail-Versand, Backups und Löschläufe dazu. A bis C nützen außerdem allen, auch ohne Anmeldung. Für örtliche Links braucht es kein Konto, der Ort steht schon im Wizard (geprüft 2026-12-17, SPEC 6.5.6).
+
+### A — Antragswege
+
+**A1 — bundesweit** (BAföG, Kinderzuschlag, Neue Grundsicherung, Elterngeld je Land) — **fertig 2026-12-17, `a4bd14b`**:
+
+1. Fünf fehlende Elterngeld-Adressen recherchieren
+2. Tabelle `apps/web/src/antragswege.ts`: System → bundesweit oder je Bundesland → Art, Titel, URL
+3. Links in `ErgebnisKarte.tsx`, auch bei `nicht_pruefbar`; ausgeschriebene Adresse in der Druckansicht
+4. Ein Skript prüft wöchentlich per GitHub Action, ob alle Adressen erreichbar sind — getrennt von der normalen CI, damit eine Störung beim Amt keinen Push blockiert
+
+**A2 — örtlich** (Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung), [architektur.md](docs/architektur.md) 8.4:
+
+1. PVOG-Kennungen je Leistung und Land klären, Abdeckung über eine Stichprobe von Gemeinden aus allen 16 Ländern messen. **Liegt sie deutlich unter der Hälfte, erst neu entscheiden**
+2. Zuordnung AGS → ARS als Artefakt mit CI-Prüfung
+3. Endpunkt `referenz/antragsweg` mit Zeitlimit, Zwischenspeicher und Rückfallweg
+4. Karte zeigt Online-Antrag, Stelle und Formulare; fragt nach der Gemeinde, wenn sie offen ist
+
+**Fertig, wenn**: jedes System in jedem Bundesland mindestens einen Weg hat (Test), die Karte ohne PVOG benutzbar bleibt (Test), nur `https`-Links erscheinen (Test) und `nein` und `nachrangig` keinen Antragslink zeigen (Test).
+
+### B — Folgeleistungen
+
+1. Normen, Beträge und Fristen prüfen
+2. Eine reine Funktion in `packages/eligibility`: Ergebnisse und Haushalt rein, Hinweise raus. Neues Feld `folgeleistungen` in der API-Antwort
+3. Block „Das kann noch dazukommen“ im Report und in der Druckansicht
+
+**Fertig, wenn**: je Folgeleistung ein Test mit Auslöser und einer ohne besteht und kein Text einen Bezug behauptet, den wir nicht kennen.
+
+### C — Berufsausbildungsbeihilfe
+
+Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umsetzung, Review, Browser.
+
+1. `docs/module-specs/bab.md` mit Testvektoren
+2. Modul `bab` und Wizard-Schritt. Elterneinkommen und Anrechnung aus `bafoeg.rules.ts` herausziehen und gemeinsam nutzen, nicht kopieren
+3. Anrechnung und Ausschluss bei den anderen Leistungen; `bab` kommt in `SYSTEM_KEYS` und die Gruppe `ausbildungsfoerderung`
+4. BAföG-Antwort „betriebliche Ausbildung“ verweist auf die BAB-Karte statt auf einen Satz
+
+**Fertig, wenn**: die Testvektoren von Hand nachgerechnet sind und ein Azubi-Haushalt beim Wohngeld eine eindeutige Aussage bekommt, sobald die BAB-Fragen beantwortet sind.
+
+### D — Kartenbrett
+
+1. Entwurf im Browser mit den echten Karten, gemeinsam ansehen und abnehmen
+2. `SystemAuswahl`/`SystemKarte` aus `Wizard.tsx` in eine eigene Komponente ziehen und umbauen
+3. Illustrationen
+
+**Fertig, wenn**: die bestehenden Auswahl-Tests unverändert bestehen, alles mit Tastatur und mit `prefers-reduced-motion` geht und die Kontrasttests grün sind.
+
+### E — Konten
+
+1. MongoDB-Anbindung, Umgebungsvariablen, Verschlüsselung mit Tests. Start ohne Schlüssel bricht ab
+2. Registrierung, E-Mail-Bestätigung, Anmeldung, Rotation, Abmeldung, Passwort-Reset
+3. Haushalt speichern, öffnen, ändern, löschen; Konto löschen
+4. Dialog im Report, Liste „Meine Prüfungen“, Einwilligung
+5. Löschlauf für inaktive Konten
+6. Vor dem Freischalten: `/security-review`, Datenschutztexte, AV-Verträge, Folgenabschätzung, geprobte Wiederherstellung
+
+**Fertig, wenn**: die Pflichttests aus architektur.md 9 bestehen und der End-to-End-Pfad aus architektur.md 14 läuft. Die anonyme Prüfung bleibt ohne Speicherpfad.

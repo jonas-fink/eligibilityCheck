@@ -136,7 +136,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 **Als Nächstes**:
 
 1. **Vorbehalte 2027**: Prüftermine 02.01., 04.01., 08.01., 11.01., 15.01.2027 (Details unter „Termine“) — an jedem wird die CI rot
-2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A1 und A2.1 fertig, als Nächstes A2.2
+2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A1, A2.1 und A2.2 fertig, als Nächstes A2.3
 3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
 
 **Offene Punkte (bewusst liegen gelassen)**:
@@ -192,7 +192,7 @@ Aufgenommen am 2026-12-17. Fachliches und Technisches steht in [SPEC.md](SPEC.md
 **A2 — örtlich** (Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung), [architektur.md](docs/architektur.md) 8.4:
 
 1. PVOG-Kennungen je Leistung und Land klären, Abdeckung über eine Stichprobe von Gemeinden aus allen 16 Ländern messen. **Liegt sie deutlich unter der Hälfte, erst neu entscheiden** — **fertig 2026-12-19**: 86–98 % je Leistung, WBS am schwächsten; Kennungen und Folgen für den Bau in [architektur.md](docs/architektur.md) 8.4
-2. Zuordnung AGS → ARS als Artefakt mit CI-Prüfung
+2. Zuordnung AGS → ARS als Artefakt mit CI-Prüfung — **fertig 2026-12-19**: `data/artefakte/ags-ars.json` aus der Destatis-Codeliste, 10.705 von 10.712 Gemeinden ([data/README.md](data/README.md))
 3. Endpunkt `referenz/antragsweg` mit Zeitlimit, Zwischenspeicher und Rückfallweg
 4. Karte zeigt Online-Antrag, Stelle und Formulare; fragt nach der Gemeinde, wenn sie offen ist
 

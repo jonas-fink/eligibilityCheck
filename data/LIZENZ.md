@@ -17,7 +17,10 @@ Keine Rechtsberatung. Die Einordnung unten ist nach bestem Wissen erstellt; im Z
 | `mietstufen-lookup.json`                    | Zusammenführung PDF-Daten + OpenPLZ               | **ODbL 1.0**             |
 | `mietstufen-overrides.json`                 | manuelle Zuordnung gegen OpenPLZ-Namen            | **ODbL 1.0**             |
 | `inseln-ohne-festlandanschluss.json`        | Gemeindeschlüssel aus OpenPLZ, Regel aus der WoGV | **ODbL 1.0**             |
+| `regionalschluessel-2026-11-30.json`        | Destatis, Codeliste im XRepository                | Quellenangabe Destatis¹  |
 | Build-Artefakte für den `ReferenzdatenPort` | abgeleitet aus den obigen                         | **ODbL 1.0**             |
+
+¹ Destatis gestattet Vervielfältigung und Verbreitung mit Quellenangabe; die Codeliste nennt selbst keine Lizenz. Vor dem Livegang die genauen Bedingungen bestätigen. `artefakte/ags-ars.json` ist auf die OpenPLZ-Gemeinden beschränkt und fällt damit unter die ODbL-Zeile der Build-Artefakte.
 
 ---
 

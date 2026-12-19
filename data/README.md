@@ -164,3 +164,23 @@ Von 32 Inselgemeinden hat genau **eine** einen eigenen Eintrag im BMWSB-PDF: die
 **Bekannte Lücke**: Hallig **Gröde** (AGS 01054039) fehlt im OpenPLZ-Datensatz — rund neun Einwohner, offenbar ohne eigenen Orts-Eintrag. Ohne PLZ-Eintrag kann das Modul sie nicht auflösen; sie liefert `nicht_pruefbar`.
 
 **Vorbehalt**: Welche Insel als „ohne Festlandanschluss" gilt, entscheidet die Wohngeldbehörde. Die Liste bildet den Stand der Recherche ab und ist vor dem Livegang fachlich abzunehmen; die Abgrenzungsfälle sind in der Datei einzeln begründet.
+
+## `regionalschluessel-2026-11-30.json` → `artefakte/ags-ars.json`
+
+Zuordnung Gemeindeschlüssel (AGS, 8 Stellen) → Amtlicher Regionalschlüssel (ARS, 12 Stellen), gebraucht für die Abfrage beim PVOG-Suchdienst ([architektur.md](../docs/architektur.md) 8.4).
+
+**Quelle**: Destatis-Codeliste „Regionalschlüssel“ aus dem XRepository, Version 2026-11-30, gültig ab 01.11.2026, unverändert abgelegt. Abruf:
+
+```sh
+curl -o data/regionalschluessel-2026-11-30.json \
+  "https://www.xrepository.de/api/version_codeliste/urn:de:bund:destatis:bevoelkerungsstatistik:schluessel:rs_2026-11-30/json"
+```
+
+Die aktuelle Version nennt `https://www.xrepository.de/api/codeliste/urn:de:bund:destatis:bevoelkerungsstatistik:schluessel:rs/gueltigeVersion`. Bei einer neuen Fassung Datei ersetzen, `REGIONALSCHLUESSEL` in `build-artefakte.py` anpassen, Skript laufen lassen.
+
+**Regel**: ARS = AGS mit vierstelligem Verbandsteil nach der Kreisstelle (Molfsee: `01058107` → `010585896107`). Das Skript bricht ab, wenn ein AGS mehrdeutig wäre (kam nicht vor). Stadt-/Ortsteile der Stadtstaaten (Spalte „Hinweis“) bleiben draußen: PVOG liefert für Berliner Bezirke nichts, nur für `110000000000`.
+
+**Nicht** über die PVOG-Namenssuche gebaut: die lieferte teils den falschen Ort (Kottmar → Herrnhut).
+
+**Abdeckung (19.12.2026)**: 10.705 von 10.712 Gemeinden. `plz-gemeinden.csv` führt 13 Gemeinden noch mit altem Schlüssel; für 6 steht der Nachfolger in `NACHFOLGER` im Skript (Hanau, seit 2026 kreisfrei; fünf Gemeinden → Nordkehdingen). Ohne ARS bleiben 7 — zwei gemeindefreie Forstgutsbezirke in SH, Forst Schwarzenbach a.Wald (BY) und vier eingemeindete Gemeinden in Thüringen; für sie zeigt die Karte den Rückfallweg. Beides entfällt, sobald `plz-gemeinden.csv` neu abgerufen wird. Gegengeprüft gegen die 56 Gemeinden der PVOG-Messung: alle gleich.
+

@@ -27,7 +27,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Gemacht**: Doku-Dateien (PROJEKT, SESSIONS, SPEC, `docs/`) ins Repo aufgenommen (`46c914d`), damit Cloud-Sessions sie haben. Sechs fällige Vorbehalte gegen Bundesrat/BGBl. geprüft: zwei gelöscht, vier mit neuem Prüfdatum (`2027-01.ts`). Werte unverändert
 **Entschieden**: „im Bundesrat durch, nicht verkündet“ reicht nicht zum Löschen — Prüfdatum verschieben ([PROJEKT.md](PROJEKT.md) 7 „Termine“)
 **Nachtrag**: A2.1 PVOG-Abdeckung gemessen (56 Gemeinden, 86–98 %), Ergebnisse in [architektur.md](docs/architektur.md) 8.4
-**Als Nächstes**: A2.2 AGS → ARS aus dem Destatis-Gemeindeverzeichnis; ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: A2.2 `ags-ars.json` aus der Destatis-Codeliste (XRepository), 10.705/10.712, CI prüft über `build-artefakte.py --pruefen`
+**Als Nächstes**: A2.3 Endpunkt `referenz/antragsweg` (Zeitlimit, 24-h-Cache, Rückfallweg; Adressen über `v5/organisationunits/detail`); ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

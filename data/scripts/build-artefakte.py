@@ -9,6 +9,7 @@ Ausgeliefert wird deshalb eine Projektion:
 
     mietstufen-lookup.json  1,5 MB  ->  artefakte/ags-mietstufe.json
     plz-index.json          302 KB  ->  artefakte/plz-ags.json
+    regionalschluessel-*.json        ->  artefakte/ags-ars.json  (AGS -> 12-stelliger ARS fuer PVOG)
 
 Das ist ausdruecklich KEINE zweite Zuordnungslogik: Die Nachschlagereihenfolge aus
 docs/module-specs/wohngeld.md 4.4 (Insel, Override, Gemeinde, Kreis) ist bereits in
@@ -63,6 +64,46 @@ def baue_plz_ags(index, bekannte_ags):
     return ergebnis, unbekannt
 
 
+# Destatis-Codeliste "Regionalschluessel" (XRepository), Gebietsstand siehe Dateiname.
+# Neue Fassung: Datei ersetzen, Namen hier anpassen, Skript laufen lassen.
+REGIONALSCHLUESSEL = "regionalschluessel-2026-11-30.json"
+
+# Gemeinden, die plz-gemeinden.csv (OpenPLZ) noch unter ihrem alten Schluessel fuehrt.
+# Nur eindeutige Nachfolger, je Eintrag von Hand gegen die Codeliste geprueft.
+# ponytail: Handliste; entfaellt, sobald plz-gemeinden.csv neu abgerufen wird
+NACHFOLGER = {
+    "06435014": "064150000000",  # Hanau, seit 2026 kreisfrei
+    "03359004": "033590041041",  # Balje           -> Nordkehdingen
+    "03359018": "033590041041",  # Freiburg (Elbe) -> Nordkehdingen
+    "03359030": "033590041041",  # Krummendeich    -> Nordkehdingen
+    "03359035": "033590041041",  # Oederquart      -> Nordkehdingen
+    "03359040": "033590041041",  # Wischhafen      -> Nordkehdingen
+}
+
+
+def baue_ags_ars(codeliste, bekannte_ags):
+    """AGS -> ARS. Der ARS ist der AGS mit vierstelligem Verbandsteil nach der Kreisstelle
+    (Molfsee: 01058107 -> 010585896107). Stadt-/Ortsteile der Stadtstaaten (Spalte Hinweis)
+    bleiben draussen: PVOG kennt fuer Berlin nur 110000000000 (architektur.md 8.4)."""
+    alle_ars = {zeile[0] for zeile in codeliste["daten"] if not zeile[2]}
+    ergebnis = {}
+    for ars in alle_ars:
+        if len(ars) != 12 or not ars.isdigit():
+            raise SystemExit(f"ARS nicht zwoelfstellig: {ars}")
+        ags = ars[:5] + ars[9:]
+        if ags in ergebnis:
+            raise SystemExit(f"AGS mehrdeutig: {ags} -> {ergebnis[ags]}, {ars}")
+        if ags in bekannte_ags:
+            ergebnis[ags] = ars
+    for ags, ars in NACHFOLGER.items():
+        if ars not in alle_ars:
+            raise SystemExit(f"Nachfolger nicht in der Codeliste: {ags} -> {ars}")
+        if ags in ergebnis:
+            raise SystemExit(f"Nachfolger-Eintrag ueberfluessig, AGS steht in der Codeliste: {ags}")
+        ergebnis[ags] = ars
+    return ergebnis, sorted(set(bekannte_ags) - set(ergebnis))
+
+
 def schreibe(pfad, inhalt):
     # Ohne Einrueckung: das Artefakt wird von einer Map gelesen, nicht von Menschen.
     with open(pfad, "w", encoding="utf-8") as f:
@@ -77,6 +118,7 @@ def main():
 
     ags_mietstufe = baue_ags_mietstufe(lookup)
     plz_ags, unbekannt = baue_plz_ags(index, set(ags_mietstufe))
+    ags_ars, ohne_ars = baue_ags_ars(lade(REGIONALSCHLUESSEL), set(ags_mietstufe))
 
     verteilung = collections.Counter(
         e.get("quelle", "?") for e in lookup["gemeinden"].values()
@@ -90,6 +132,10 @@ def main():
     print(f"Postleitzahlen          : {len(plz_ags)}")
     print(f"  mehrdeutig            : {mehrdeutig}")
     print(f"  mit abweichender Stufe: {abweichend}   <- nur hier muss der Wizard nachfragen")
+    print(f"Gemeinden mit ARS       : {len(ags_ars)}, davon {len(NACHFOLGER)} ueber Nachfolger")
+    if ohne_ars:
+        # Fuer diese fragt die API PVOG nicht und zeigt den Rueckfallweg (SPEC 6.5.6)
+        print(f"  ohne ARS              : {len(ohne_ars)} ({', '.join(ohne_ars)})")
     if unbekannt:
         print(f"PLZ-Eintraege ohne Gemeinde im Lookup: {sum(unbekannt.values())} "
               f"({len(unbekannt)} verschiedene AGS)")
@@ -97,6 +143,7 @@ def main():
     ziele = {
         os.path.join(ARTEFAKTE, "ags-mietstufe.json"): ags_mietstufe,
         os.path.join(ARTEFAKTE, "plz-ags.json"): plz_ags,
+        os.path.join(ARTEFAKTE, "ags-ars.json"): ags_ars,
     }
 
     if pruefen:

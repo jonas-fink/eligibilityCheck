@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { statusRolle, type EligibilityResult } from '@eligibilitycheck/shared';
-import { findeAntragswege, type Antragsweg } from '../antragswege.js';
+import { findeAntragswege, istOertlich } from '../antragswege.js';
+import type { Wohngemeinde } from '../hooks/use-wohngemeinde.js';
 import { formatiereEuro, formatiereEuroRund } from '../utils/geld.js';
+import { AntragsLink } from './AntragsLink.js';
+import { OertlicheWege } from './OertlicheWege.js';
 import { StatusPille } from './StatusPille.js';
 
 /**
@@ -14,10 +17,13 @@ import { StatusPille } from './StatusPille.js';
 export function ErgebnisKarte({
   ergebnis,
   bundesland,
+  wohngemeinde = OHNE_GEMEINDE,
   nichtAusgewaehlt = false,
 }: {
   ergebnis: EligibilityResult;
   bundesland?: string;
+  /** Für den örtlichen Antragsweg; ohne sie zeigt die Karte den allgemeinen Weg. */
+  wohngemeinde?: Wohngemeinde;
   nichtAusgewaehlt?: boolean;
 }) {
   const { t } = useTranslation();
@@ -73,13 +79,15 @@ export function ErgebnisKarte({
         </div>
       )}
 
-      <NaechsteSchritte ergebnis={ergebnis} bundesland={bundesland} />
+      <NaechsteSchritte ergebnis={ergebnis} bundesland={bundesland} wohngemeinde={wohngemeinde} />
 
       {/* SPEC.md 6.5.5 — Pflichtbestandteil JEDER Ergebnisanzeige, nicht nur der Seite */}
       <p className="ergebnis-fussnote">{t('report.disclaimer')}</p>
     </article>
   );
 }
+
+const OHNE_GEMEINDE: Wohngemeinde = { ags: undefined, laedt: false, rueckfrage: undefined };
 
 /** Halbe Euro bleiben sichtbar, sonst ergaeben die Teile nicht die Summe (637 = 318,50 + 318,50) */
 const teilbetrag = (cent: number) =>
@@ -132,14 +140,17 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
  * SPEC.md 6.5.3 — jeder Status hat einen festen Handlungsempfehlungs-Slot. Bei
  * `nachrangig` gibt es KEINEN eigenen Antragsweg: Dort stuende sonst eine
  * Antragsanleitung fuer genau die Leistung, die gerade ausgeschlossen wurde.
- * `nicht_pruefbar` nennt nur, wo man es klaeren kann (6.5.6).
+ * `nicht_pruefbar` nennt nur, wo man es klaeren kann (6.5.6), mit dem
+ * allgemeinen Weg — der oertliche wird dafuer nicht geladen.
  */
 function NaechsteSchritte({
   ergebnis,
   bundesland,
+  wohngemeinde,
 }: {
   ergebnis: EligibilityResult;
   bundesland: string | undefined;
+  wohngemeinde: Wohngemeinde;
 }) {
   const { t } = useTranslation();
   if (ergebnis.eligible === 'nachrangig' || ergebnis.eligible === 'nein') return null;
@@ -151,7 +162,7 @@ function NaechsteSchritte({
     return (
       <div className="naechster-schritt">
         <span className="titel">{t('report.klaeren')}</span>
-        <AntragsLink weg={stelle} leistung={leistung} />
+        <AntragsLink url={stelle.url} text={t(stelle.label)} leistung={leistung} />
       </div>
     );
   }
@@ -174,40 +185,27 @@ function NaechsteSchritte({
         <span className="titel">{t('report.zustaendig')}</span>{' '}
         {ergebnis.naechsteSchritte.zustaendigeStelle}
       </p>
-      {online && <AntragsLink weg={online} leistung={leistung} klasse="btn btn-sekundaer" />}
-      <AntragsLink weg={stelle} leistung={leistung} />
+      {istOertlich(ergebnis.system) ? (
+        <OertlicheWege system={ergebnis.system} wohngemeinde={wohngemeinde} leistung={leistung} />
+      ) : (
+        <>
+          {online && (
+            <AntragsLink
+              url={online.url}
+              text={t(online.label)}
+              hinweis={online.hinweis && t(online.hinweis)}
+              leistung={leistung}
+              klasse="btn btn-sekundaer"
+            />
+          )}
+          <AntragsLink
+            url={stelle.url}
+            text={t(stelle.label)}
+            hinweis={stelle.hinweis && t(stelle.hinweis)}
+            leistung={leistung}
+          />
+        </>
+      )}
     </div>
-  );
-}
-
-/**
- * Auf Papier ist ein Link wertlos; dort steht stattdessen die Adresse
- * ausgeschrieben (SPEC.md 6.5.6).
- */
-function AntragsLink({
-  weg,
-  leistung,
-  klasse = 'bedienbar inline-flex items-center underline',
-}: {
-  weg: Antragsweg;
-  leistung: string;
-  klasse?: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <a
-        href={weg.url}
-        target="_blank"
-        rel="noreferrer"
-        className={`nur-bildschirm self-start ${klasse}`}
-      >
-        {t(weg.label)} <span className="nur-vorlesen">{t('report.wege.zusatz', { leistung })}</span>
-      </a>
-      <p className="nur-druck wrap-anywhere">
-        {t(weg.label)}: {weg.url}
-      </p>
-      {weg.hinweis && <p className="text-md">{t(weg.hinweis)}</p>}
-    </>
   );
 }

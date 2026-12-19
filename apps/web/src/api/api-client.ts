@@ -32,8 +32,8 @@ export class NetzwerkFehler extends Error {
   }
 }
 
-export async function getJson<T>(pfad: string): Promise<T> {
-  return anfrage<T>(pfad, { method: 'GET' });
+export async function getJson<T>(pfad: string, signal?: AbortSignal): Promise<T> {
+  return anfrage<T>(pfad, { method: 'GET', ...(signal ? { signal } : {}) });
 }
 
 export async function postJson<T>(pfad: string, nutzlast: unknown): Promise<T> {

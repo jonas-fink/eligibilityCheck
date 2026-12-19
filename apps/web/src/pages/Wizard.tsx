@@ -15,6 +15,7 @@ import { BafoegSchritt } from './BafoegSchritt.js';
 import { ElterngeldSchritt } from './ElterngeldSchritt.js';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
+import { GemeindeRueckfrage } from '../components/GemeindeRueckfrage.js';
 import { useGemeinden } from '../hooks/use-gemeinden.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import {
@@ -389,10 +390,16 @@ export function Wizard() {
             fehler={meldung(fehler.wohnort)}
             autoComplete="address-level2"
           />
+          {/*
+            Nur, wenn die Postleitzahl Gemeinden mit unterschiedlicher Mietstufe
+            trifft (255 von 8.159). Geraten wird nie: Die Mietstufe geht linear in
+            den Hoechstbetrag ein (wohngeld.md 4.4).
+          */}
           <GemeindeRueckfrage
             gemeinden={rueckfrageNoetig ? gemeinden : []}
             gewaehlt={eingaben.gemeindeschluessel}
             waehle={(ags) => setzeFeld('gemeindeschluessel', ags)}
+            hinweis={t('wizard.gemeindeHinweis')}
           />
           <Auswahl
             label={t('wizard.felder.bundesland')}
@@ -626,46 +633,6 @@ function SystemKarte({
         </span>
       </span>
     </label>
-  );
-}
-
-/**
- * Die Rueckfrage nach der Gemeinde (docs/module-specs/wohngeld.md 4.4).
- *
- * Sie erscheint NUR, wenn die Postleitzahl Gemeinden mit unterschiedlicher
- * Mietstufe trifft — das ist bei 255 von 8.159 Postleitzahlen der Fall. Bei den
- * uebrigen 97 Prozent genuegt die Postleitzahl, und der Wizard schweigt.
- *
- * Geraten wird nie: Die Mietstufe geht linear in den Hoechstbetrag und damit
- * unmittelbar in den Auszahlbetrag ein.
- */
-function GemeindeRueckfrage({
-  gemeinden,
-  gewaehlt,
-  waehle,
-}: {
-  gemeinden: ReturnType<typeof useGemeinden>['gemeinden'];
-  gewaehlt: string;
-  waehle: (ags: string) => void;
-}) {
-  const { t } = useTranslation();
-
-  if (gemeinden.length === 0) return null;
-
-  return (
-    <div className="flex flex-col gap-3">
-      {/* Warum wir fragen — nie eine Aufforderung (docs/design-system.md 5) */}
-      <p className="hinweis hinweis-erklaerung">{t('wizard.gemeindeHinweis')}</p>
-      <Auswahl
-        label={t('wizard.felder.gemeinde')}
-        wert={gewaehlt}
-        onChange={waehle}
-        optionen={gemeinden.map((gemeinde) => ({
-          wert: gemeinde.ags,
-          text: gemeinde.kreis ? `${gemeinde.name} (${gemeinde.kreis})` : gemeinde.name,
-        }))}
-      />
-    </div>
   );
 }
 

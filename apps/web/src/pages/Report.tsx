@@ -5,8 +5,10 @@ import type { PruefungResponse } from '@eligibilitycheck/shared';
 import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { fuehrePruefungDurch } from '../api/pruefung.js';
 import { leereSession } from '../context/wizard-context.js';
+import { istOertlich } from '../antragswege.js';
 import { ErgebnisKarte } from '../components/ErgebnisKarte.js';
 import { useWizard } from '../hooks/use-wizard.js';
+import { useWohngemeinde } from '../hooks/use-wohngemeinde.js';
 import { baueHaushalt, baueSystemAnswers, heute } from '../schemas/wizard-schritte.js';
 
 type Zustand =
@@ -110,6 +112,23 @@ export function Report() {
   }, []);
 
   /*
+   * Oertliche Antragswege (architektur.md 8.4) kommen nach dem Report, nie
+   * davor. Die Gemeinde wird nur nachgeschlagen, wenn eine Karte oertliche
+   * Links zeigt — Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung mit `ja`
+   * oder `vielleicht`.
+   */
+  const brauchtGemeinde =
+    zustand.art === 'fertig' &&
+    zustand.antwort.ergebnisse.some(
+      (e) => istOertlich(e.system) && (e.eligible === 'ja' || e.eligible === 'vielleicht'),
+    );
+  const wohngemeinde = useWohngemeinde(
+    angaben.current.eingaben.plz,
+    angaben.current.eingaben.gemeindeschluessel,
+    brauchtGemeinde,
+  );
+
+  /*
    * docs/design-system.md 8 — Ladezustand. Bewusst ohne Spinner und ohne
    * Schimmer-Animation: "Nichts in dieser App muss sich bewegen, um verstanden
    * zu werden" (7). Stattdessen steht die Seite schon in ihrer spaeteren Form da:
@@ -208,6 +227,7 @@ export function Report() {
             key={ergebnis.system}
             ergebnis={ergebnis}
             bundesland={bundesland}
+            wohngemeinde={wohngemeinde}
             nichtAusgewaehlt={!ausgewaehlt.has(ergebnis.system)}
           />
         ))}
@@ -227,6 +247,7 @@ export function Report() {
                 key={ergebnis.system}
                 ergebnis={ergebnis}
                 bundesland={bundesland}
+                wohngemeinde={wohngemeinde}
                 nichtAusgewaehlt
               />
             ))}

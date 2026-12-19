@@ -1,4 +1,9 @@
-import type { Bundesland, SystemKey } from '@eligibilitycheck/shared';
+import {
+  OERTLICHE_SYSTEME,
+  type Bundesland,
+  type OertlichesSystem,
+  type SystemKey,
+} from '@eligibilitycheck/shared';
 
 /** `label` und `hinweis` sind Schlüssel in de.json, kein Text. */
 export type Antragsweg = { url: string; label: string; hinweis?: string };
@@ -105,4 +110,18 @@ export function findeAntragswege(
     online: wege.online ?? wege.onlineJeLand?.[bundesland as Bundesland],
     stelle: wege.stelle,
   };
+}
+
+/** Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung: Weg je Gemeinde über PVOG (architektur.md 8.4). */
+export function istOertlich(system: SystemKey): system is OertlichesSystem {
+  return (OERTLICHE_SYSTEME as readonly SystemKey[]).includes(system);
+}
+
+/** Nur `https` kommt auf die Karte (SPEC.md 6.5.6), auch wenn die API schon filtert. */
+export function istHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }

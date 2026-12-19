@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 import type { EligibilityResult, PruefungResponse } from '@eligibilitycheck/shared';
 import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
+import { vergissAntragswege } from '../api/referenz.js';
 import { WizardProvider } from '../context/wizard-context.js';
 import { i18n } from '../shared/i18n.js';
 import { Report } from './Report.js';
@@ -98,6 +99,97 @@ describe('Antragswege (SPEC.md 6.5.6)', () => {
       'href',
       'https://www.mein-elterngeldantrag.de/',
     );
+  });
+});
+
+describe('Oertlicher Antragsweg (architektur.md 8.4)', () => {
+  const fetchMock = vi.fn();
+  const PVOG = {
+    quelle: 'pvog',
+    onlineAntraege: [],
+    stelle: { name: 'Amt Eidertal – Sozialamt' },
+    formulare: [],
+  };
+  const GEMEINDEN = {
+    plz: '24113',
+    mietstufeEindeutig: true,
+    gemeinden: [
+      { ags: '01002000', name: 'Kiel', kreis: '', land: 'Schleswig-Holstein', mietstufe: 4 },
+      {
+        ags: '01058107',
+        name: 'Molfsee',
+        kreis: 'Rendsburg-Eckernförde',
+        land: 'Schleswig-Holstein',
+        mietstufe: 4,
+      },
+    ],
+  };
+  const json = (body: unknown) => ({ ok: true, status: 200, json: () => Promise.resolve(body) });
+  const antragswegAufrufe = () =>
+    fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('antragsweg'));
+
+  function wizard(eingaben: Record<string, unknown>) {
+    sessionStorage.setItem(
+      'eligibilitycheck.wizard',
+      JSON.stringify({
+        schritt: 3,
+        eingaben: { personen: [{ id: 'p1', rolle: 'ich' }], bundesland: 'SH', ...eingaben },
+        interessierendeSysteme: ['wohngeld', 'wbs'],
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    vergissAntragswege();
+    fetchMock.mockReset();
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(json(url.includes('gemeinden') ? GEMEINDEN : PVOG)),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    fuehrePruefungDurch.mockResolvedValue({
+      ...ANTWORT,
+      ergebnisse: [ergebnis('wohngeld', 'ja'), ergebnis('wbs', 'vielleicht')],
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fragt bei mehreren Gemeinden erst nach, statt zu raten — eine Antwort fuer alle Karten', async () => {
+    wizard({ plz: '24113' });
+    zeige();
+
+    const fragen = await screen.findAllByLabelText('In welcher Gemeinde wohnst du?');
+    expect(fragen).toHaveLength(2);
+    // Bis dahin der allgemeine Weg, und noch keine Anfrage ans Verzeichnis
+    expect(screen.getAllByRole('link', { name: /Zuständige Stelle finden/ })).toHaveLength(2);
+    expect(antragswegAufrufe()).toEqual([]);
+
+    await userEvent.selectOptions(fragen[0]!, '01058107');
+    expect(await screen.findAllByText('Amt Eidertal – Sozialamt')).toHaveLength(2);
+    expect(antragswegAufrufe()).toEqual([
+      '/api/v1/referenz/antragsweg?system=wohngeld&ags=01058107',
+      '/api/v1/referenz/antragsweg?system=wbs&ags=01058107',
+    ]);
+  });
+
+  it('nimmt die Gemeinde aus dem Wizard, wenn er schon gefragt hat', async () => {
+    wizard({ plz: '24113', gemeindeschluessel: '01002000' });
+    zeige();
+
+    expect(await screen.findAllByText('Amt Eidertal – Sozialamt')).toHaveLength(2);
+    expect(screen.queryByLabelText('In welcher Gemeinde wohnst du?')).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('gemeinden'))).toBe(false);
+  });
+
+  it('schlaegt nichts nach, wenn keine Karte oertliche Links zeigt', async () => {
+    wizard({ plz: '24113' });
+    fuehrePruefungDurch.mockResolvedValue({
+      ...ANTWORT,
+      ergebnisse: [ergebnis('wohngeld', 'nein'), ergebnis('wbs', 'nicht_pruefbar')],
+    });
+    zeige();
+
+    await screen.findAllByRole('heading', { name: 'Wohngeld' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

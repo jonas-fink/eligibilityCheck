@@ -315,7 +315,16 @@
       "ausdruckenUndSchicken": "Danach druckst du den Antrag aus, ihr unterschreibt ihn beide und schickt ihn per Post.",
       "jobcenterKommunal": "Das gilt für die meisten Jobcenter. Wird deins allein von der Stadt oder dem Landkreis geführt, stellst du den Antrag dort. Welches zuständig ist, zeigt dir der Link darunter.",
       "stelle": "Zuständige Stelle finden",
-      "zusatz": "({{leistung}}, öffnet in neuem Tab)"
+      "zusatz": "({{leistung}}, öffnet in neuem Tab)",
+      "ortLaedt": "Wir suchen die Stelle für deinen Ort …",
+      "gemeindeHinweis": "Zu deiner Postleitzahl gehören mehrere Gemeinden. Wenn du uns deine nennst, zeigen wir dir die Stelle dort.",
+      "onlineOrt": "Online-Angebote für deinen Ort",
+      "onlineOrtHinweis": "So heißen sie im Verwaltungsverzeichnis. Ob du dort direkt beantragst oder ein Formular ausfüllst und ausdruckst, steht auf der Seite selbst.",
+      "stelleOrt": "Zuständig für deinen Ort",
+      "telefon": "Telefon",
+      "website": "Website der Stelle",
+      "formulare": "Formulare",
+      "quellePvog": "Angaben aus dem Verwaltungsverzeichnis von Bund und Ländern (Portalverbund)."
     },
     "klaeren": "Hier kannst du es klären",
     "fehltUns": "Das fehlt uns",

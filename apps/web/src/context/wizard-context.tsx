@@ -224,10 +224,16 @@ type Aktion =
   | { art: 'gesprungen'; schritt: number }
   | { art: 'geleert' };
 
-function reduziere(state: WizardState, aktion: Aktion): WizardState {
+export function reduziere(state: WizardState, aktion: Aktion): WizardState {
   switch (aktion.art) {
-    case 'feldGeaendert':
-      return { ...state, eingaben: { ...state.eingaben, [aktion.feld]: aktion.wert } };
+    case 'feldGeaendert': {
+      const eingaben = { ...state.eingaben, [aktion.feld]: aktion.wert };
+      // Die Gemeinde gehoert zur Postleitzahl: eine alte Wahl wuerde sonst still
+      // Mietstufe und zustaendige Stelle des vorigen Orts liefern
+      if (aktion.feld === 'plz' && aktion.wert !== state.eingaben.plz)
+        eingaben.gemeindeschluessel = '';
+      return { ...state, eingaben };
+    }
     case 'antwortGeaendert':
       return {
         ...state,

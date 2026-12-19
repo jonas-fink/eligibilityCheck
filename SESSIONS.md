@@ -31,7 +31,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Nachtrag**: A2.3 Endpunkt `GET /api/v1/referenz/antragsweg` (Subagent, eigenes Review, live gegen PVOG geprüft). Im Review geändert: bei mehreren gleichrangigen Stellen keine statt alphabetisch der ersten
 **Nachtrag**: A2.4 Karte mit örtlichen Wegen (Subagent, Review, Browser: Molfsee per Rückfrage, Köln mit und ohne Stelle). Im Review behoben: Gemeinde blieb nach PLZ-Wechsel stehen (auch für die Mietstufe)
 **Nachtrag**: `nicht_pruefbar` zeigt bei örtlichen Leistungen die PVOG-Stelle (ohne Antragslinks); „Zuständig ist …“ entfällt, sobald PVOG eine Stelle liefert ([SPEC.md](SPEC.md) 6.5.6)
-**Als Nächstes**: B Folgeleistungen ([PROJEKT.md](PROJEKT.md) 8); ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: B1 Recherche Folgeleistungen ([folgeleistungen.md](docs/module-specs/folgeleistungen.md)); Wohngeld befreit nicht vom Rundfunkbeitrag, BuT beim KiZ/Wohngeld nur auf eigenen Antrag
+**Als Nächstes**: B2/B3 Funktion `folgeleistungen` und Block im Report; ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

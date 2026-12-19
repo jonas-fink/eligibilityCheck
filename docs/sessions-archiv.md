@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-14 — Fehlerseiten
+
+**Gemacht**: `NichtGefunden` (Catch-all `*`) und `Fehlerseite` (`errorElement` der Wurzelroute) in `pages/Fehlerseiten.tsx`; `Layout` nimmt optional `children`, damit auch die Fehlerseite ihren Rahmen hat; `routen` exportiert für Tests. Test: unbekannte Adresse, Absturz, Fehlermeldung erscheint nie. Beide im Browser geprüft. 211 Tests grün.
+
+---
+
+## 2026-12-14 — Helles Design
+
+**Gemacht**: Zweite Palette unter `:root[data-theme='light']` (Magenta `#c0157e` statt Pink), `DesignSchalter` in der Kopfzeile, Kopf-Skript in `index.html` gegen das Aufblitzen, `kontrast.test.ts` prüft beide Paletten (60 Paarungen). Druck aus beiden Designs schwarz auf weiß. 209 Tests grün.
+
+**Entschieden**: Dunkel bleibt Standard, kein `prefers-color-scheme`; Wahl im `localStorage`, weil sie keine Angabe ist — [design-system.md](docs/design-system.md) 7.
+
+---
+
 ## 2026-12-14 — Design-System v2: dunkel, Pink, Bewegung
 
 **Gemacht**: Neue Palette in `index.css` (Aubergine `#16112a`, Orchideen-Pink `#ff5fc1`, Statusfarben für dunklen Grund, Fehler ins Orange gezogen), Bricolage Grotesque + Atkinson Hyperlegible, weichere Radien und Pillen-Schaltflächen, Bewegung (Eindrücken, Fortschritt füllt sich, Ergebniskarten steigen einmal auf), Druck über helle Token-Palette unter `@media print`. `kontrast.test.ts` rechnet 30 Paarungen aus den Tokens nach. Startseite mit großer Überschrift; „Kommt bald“-Karten gestrichelt und leiser als verfügbare. 178 Tests grün.

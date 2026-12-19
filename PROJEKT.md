@@ -158,6 +158,8 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 - **19.12.2026 geprüft** (Bundesrat 18.12., Quellen BR-Drs. 675/26(B), 688/26, 738/26(B), 507/26): erledigt sind Elterngeld-Stichtag (bleibt 01.11.2027) und BKGG-Artikel (im Haushaltsbegleitgesetz gestrichen, KiZ bleibt). Noch nichts davon im BGBl. Neue Prüfdaten:
   - **08.01.2027**: Haushaltsbegleitgesetz 2027 verkündet? (§ 134 SGB XII n.F. schreibt die Regelbedarfe vom 31.12.2026 bis 30.06.2028 fort — Werte stimmen); Wohngeld-Vereinfachungsgesetz verkündet? (15 € im Text bestätigt); Mietenstufen 2027 vom BMWSB (bisher nur als PDF-Anlage in BR-Drs. 738/26)
   - **15.01.2027**: Einkommensteuerreformgesetz 2027 — weder im Bundestag beschlossen noch im Bundesrat; bis dahin Kindergeld 259 €, Pauschbetrag 1.230 €. Bei Verkündung: 267 € / 1.430 € (verschiebt UVG 2027 und KiZ mit)
+- **18.01.2027**: 30. BAföGÄndG verkündet? (Bundestag 14.01.) — ändert BAföG **und** BAB ab 01.04./01.08.2027 ([bab.md](docs/module-specs/bab.md) 10)
+- **01.04.2027**: Rundfunkbeitrag 2027 bestätigen (Folgeleistungen nennen bis dahin keinen Betrag)
 - **Ab 02.01.2027 ist die CI rot**, bis der KiZ-Höchstbetrag 2027 bekanntgemacht ist (297 € gesetzliches Minimum, rechnerisch 297 oder 304 € je nach Kindergeld)
 
 **Was vor dem Livegang zwingend offen ist**: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Domain, Kostenrahmen, eine geprobte Backup-Wiederherstellung. Die vollständige Liste steht in [docs/architektur.md](docs/architektur.md) Abschnitt 15 — sie ist dort geführt, nicht hier.

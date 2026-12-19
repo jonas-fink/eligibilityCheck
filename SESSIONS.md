@@ -22,6 +22,23 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
+## 2026-12-19 — Übergabe (Ende des Tages)
+
+**Stand**: `main` grün (CI und lokal, 36 Testdateien, 777 Tests + 1 bewusst übersprungen). Alles committet und gepusht außer `.vscode/`. Ausbau v0.19: **A, B, C fertig**, offen D und E ([PROJEKT.md](PROJEKT.md) 8). Kontextdateien liegen jetzt im Repo — Cloud-Sessions können damit arbeiten.
+
+**Als Nächstes**:
+
+1. **D Kartenbrett**: zuerst ein Entwurf im Browser mit den echten Karten, den der Nutzer abnimmt — nichts bauen vor der Abnahme ([design-system.md](docs/design-system.md) 7.1, SPEC 5.3)
+2. **Vorbehalte 2027**: CI wird rot am 02.01. (KiZ-Höchstbetrag), 04.01. (BAföG-Freibetrag, WBS BW/SN), 08.01. (HBG 2027, Wohngeld-Gesetz, Mietstufen 2027 — betrifft auch Schulbedarf 2027 `bestaetigt`), 11.01. (WBS SH), 15.01. (Einkommensteuerreform), 18.01. (30. BAföGÄndG — ändert auch BAB, [bab.md](docs/module-specs/bab.md) 10)
+
+**Vorsicht beim Weiterarbeiten**:
+
+- Auf dem Rechner des Nutzers laufen eigene Dev-Server (API 8000, Web 5174, seit 19.12. 14:06) — nicht beenden, keine eigenen auf denselben Ports starten. Browser-Checks mit Playwright gegen 5174, Report per `page.route('**/api/v1/pruefung')` mocken oder echte API nutzen
+- PVOG-Kette und Abdeckung: [architektur.md](docs/architektur.md) 8.4; mehrere gleichrangige Stellen → keine Stelle zeigen, nicht raten
+- Offene Annahmen: Kita-Alter unter 7 (BuT), Aufsicht unter 14 und Steuerpauschale 1.255 € (BAB), Rundfunkbeitrag 2027 unbestätigt
+
+---
+
 ## 2026-12-19 — Vorbehalte 2027 nach dem Bundesrat vom 18.12.
 
 **Gemacht**: Doku-Dateien (PROJEKT, SESSIONS, SPEC, `docs/`) ins Repo aufgenommen (`46c914d`), damit Cloud-Sessions sie haben. Sechs fällige Vorbehalte gegen Bundesrat/BGBl. geprüft: zwei gelöscht, vier mit neuem Prüfdatum (`2027-01.ts`). Werte unverändert
@@ -147,17 +164,3 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 ## 2026-12-14 — Report: Noch einmal versuchen
 
 **Gemacht**: Fehlerzustand des Reports mit „Noch einmal versuchen“ — rechnet mit denselben Angaben erneut, ohne den Report zu verlassen. Nur bei Verbindungsabbruch, Serverfehler (5xx) und Ratenbegrenzung (429); bei abgelehnten Angaben (4xx) bleibt „Angaben ändern“ die Hauptaktion mit eigenem Text. Fehlertext mit `role="alert"`. Im Browser mit abgebrochener Verbindung geprüft. 213 Tests grün.
-
----
-
-## 2026-12-14 — Fehlerseiten
-
-**Gemacht**: `NichtGefunden` (Catch-all `*`) und `Fehlerseite` (`errorElement` der Wurzelroute) in `pages/Fehlerseiten.tsx`; `Layout` nimmt optional `children`, damit auch die Fehlerseite ihren Rahmen hat; `routen` exportiert für Tests. Test: unbekannte Adresse, Absturz, Fehlermeldung erscheint nie. Beide im Browser geprüft. 211 Tests grün.
-
----
-
-## 2026-12-14 — Helles Design
-
-**Gemacht**: Zweite Palette unter `:root[data-theme='light']` (Magenta `#c0157e` statt Pink), `DesignSchalter` in der Kopfzeile, Kopf-Skript in `index.html` gegen das Aufblitzen, `kontrast.test.ts` prüft beide Paletten (60 Paarungen). Druck aus beiden Designs schwarz auf weiß. 209 Tests grün.
-
-**Entschieden**: Dunkel bleibt Standard, kein `prefers-color-scheme`; Wahl im `localStorage`, weil sie keine Angabe ist — [design-system.md](docs/design-system.md) 7.

@@ -553,7 +553,7 @@ Die Karte sagt heute, _welche_ Stelle zuständig ist, aber nicht, wie man hinkom
 
 Regeln:
 
-- Links gibt es bei `ja` und `vielleicht`. Bei `nicht_pruefbar` nur „zuständige Stelle finden“ (6.5.3 verlangt „wo man es klären kann“, die Karte zeigt das bisher nicht). Bei `nein` und `nachrangig` gibt es **keinen** Antragslink; `nachrangig` verweist auf die Karte der vorrangigen Leistung.
+- Links gibt es bei `ja` und `vielleicht`. Bei `nicht_pruefbar` keine Antragslinks, nur wo man es klären kann (6.5.3): bei örtlichen Leistungen die Stelle aus dem Verzeichnis, sonst „zuständige Stelle finden“ (entschieden 2026-12-19). Liefert das Verzeichnis eine Stelle, ersetzt sie den allgemeinen Text „Zuständig ist …“ des Moduls. Bei `nein` und `nachrangig` gibt es **keinen** Antragslink; `nachrangig` verweist auf die Karte der vorrangigen Leistung.
 - **Nur Adressen aus amtlicher Quelle**: aus der eigenen geprüften Tabelle (bundesweite Wege) oder aus dem Verzeichnis des Portalverbunds (örtliche Wege). Nur `https`. Eine feste Domain-Liste taugt nicht, weil Kommunen Formulare auch bei Dienstleistern betreiben. Es gibt kommerzielle Seiten, die wie Wohngeld-Anträge aussehen; die Verbraucherzentrale warnt vor onlinewohngeld.de — Treffer aus Suchmaschinen kommen deshalb nie in die Tabelle.
 - **Keine Angaben in der URL.** Links öffnen ohne Vorbelegung und mit `rel="noreferrer"`. Die App bleibt dabei, nichts auszufüllen und nichts einzureichen (Abschnitt 4).
 - Der Linktext sagt ehrlich, was passiert. „Online ausfüllen, dann ausdrucken und per Post schicken“ ist etwas anderes als „Online beantragen“.

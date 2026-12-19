@@ -140,8 +140,8 @@ function Betrag({ ergebnis }: { ergebnis: EligibilityResult }) {
  * SPEC.md 6.5.3 — jeder Status hat einen festen Handlungsempfehlungs-Slot. Bei
  * `nachrangig` gibt es KEINEN eigenen Antragsweg: Dort stuende sonst eine
  * Antragsanleitung fuer genau die Leistung, die gerade ausgeschlossen wurde.
- * `nicht_pruefbar` nennt nur, wo man es klaeren kann (6.5.6), mit dem
- * allgemeinen Weg — der oertliche wird dafuer nicht geladen.
+ * `nicht_pruefbar` nennt nur, wo man es klaeren kann (6.5.6): bei oertlichen
+ * Leistungen die Stelle aus PVOG ohne Antragslinks, sonst den allgemeinen Weg.
  */
 function NaechsteSchritte({
   ergebnis,
@@ -157,12 +157,27 @@ function NaechsteSchritte({
 
   const { online, stelle } = findeAntragswege(ergebnis.system, bundesland);
   const leistung = t(`systeme.${ergebnis.system}`);
+  const zustaendig = (
+    <p>
+      <span className="titel">{t('report.zustaendig')}</span>{' '}
+      {ergebnis.naechsteSchritte.zustaendigeStelle}
+    </p>
+  );
 
   if (ergebnis.eligible === 'nicht_pruefbar') {
     return (
       <div className="naechster-schritt">
         <span className="titel">{t('report.klaeren')}</span>
-        <AntragsLink url={stelle.url} text={t(stelle.label)} leistung={leistung} />
+        {istOertlich(ergebnis.system) ? (
+          <OertlicheWege
+            system={ergebnis.system}
+            wohngemeinde={wohngemeinde}
+            leistung={leistung}
+            nurStelle
+          />
+        ) : (
+          <AntragsLink url={stelle.url} text={t(stelle.label)} leistung={leistung} />
+        )}
       </div>
     );
   }
@@ -181,14 +196,16 @@ function NaechsteSchritte({
           </ul>
         </>
       )}
-      <p>
-        <span className="titel">{t('report.zustaendig')}</span>{' '}
-        {ergebnis.naechsteSchritte.zustaendigeStelle}
-      </p>
       {istOertlich(ergebnis.system) ? (
-        <OertlicheWege system={ergebnis.system} wohngemeinde={wohngemeinde} leistung={leistung} />
+        <OertlicheWege
+          system={ergebnis.system}
+          wohngemeinde={wohngemeinde}
+          leistung={leistung}
+          modulStelle={zustaendig}
+        />
       ) : (
         <>
+          {zustaendig}
           {online && (
             <AntragsLink
               url={online.url}

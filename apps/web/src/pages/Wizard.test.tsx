@@ -33,7 +33,12 @@ const fuehrePruefungDurch = vi.hoisted(() => vi.fn());
 vi.mock('../api/pruefung.js', () => ({ fuehrePruefungDurch }));
 
 const ladeGemeinden = vi.hoisted(() => vi.fn());
-vi.mock('../api/referenz.js', () => ({ ladeGemeinden }));
+vi.mock('../api/referenz.js', () => ({
+  ladeGemeinden,
+  // Oertliche Wege sind hier nicht Thema: immer der allgemeine Weg
+  ladeAntragsweg: () =>
+    Promise.resolve({ onlineAntraege: [], stelle: null, formulare: [], quelle: 'rueckfall' }),
+}));
 
 // Deklaratives Routing statt des Data-Routers: Der Wizard nutzt weder Loader
 // noch Actions, und der Data-Router baut bei jeder Navigation ein `Request` —

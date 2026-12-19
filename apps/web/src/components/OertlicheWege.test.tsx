@@ -175,12 +175,39 @@ describe('Oertliche Antragswege auf der Karte (SPEC.md 6.5.6, architektur.md 8.4
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('verlinkt bei "nicht_pruefbar" nur "Stelle finden" und laedt nichts', () => {
+  it('zeigt bei "nicht_pruefbar" die oertliche Stelle, aber keine Antragslinks', async () => {
     antwortet(PVOG);
     zeige(ergebnis('wohngeld', 'nicht_pruefbar'), KOELN);
+    await screen.findByText('Amt für Wohnungswesen');
+
+    expect(screen.getByText('Ottmar-Pohl-Platz 1, 51103 Köln')).toBeInTheDocument();
+    // Nur Telefon und Website der Stelle — kein Online-Antrag, kein Formular
+    const ziele = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(ziele).toEqual(['tel:02212210', 'https://www.stadt-koeln.de/wohngeld']);
+  });
+
+  it('zeigt bei "nicht_pruefbar" ohne oertliche Stelle den allgemeinen Weg', async () => {
+    antwortet({ ...PVOG, stelle: null });
+    zeige(ergebnis('wohngeld', 'nicht_pruefbar'), KOELN);
+    const link = await screen.findByRole('link', { name: /Zuständige Stelle finden/ });
+    expect(link.getAttribute('href')).toMatch(ALLGEMEIN);
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /Zuständige Stelle finden/ })).toBeVisible();
-    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('ersetzt "Zuständig ist …" aus dem Modul durch die Stelle aus PVOG', async () => {
+    antwortet(PVOG);
+    zeige(ergebnis('wohngeld', 'ja'), KOELN);
+    // Solange geladen wird, steht der Modultext da
+    expect(screen.getByText('Wohngeldstelle')).toBeInTheDocument();
+    await screen.findByText('Amt für Wohnungswesen');
+    expect(screen.queryByText('Wohngeldstelle')).toBeNull();
+  });
+
+  it('behaelt "Zuständig ist …" aus dem Modul, wenn PVOG keine Stelle liefert', async () => {
+    antwortet({ ...PVOG, stelle: null });
+    zeige(ergebnis('wohngeld', 'ja'), KOELN);
+    await screen.findByRole('link', { name: /Zuständige Stelle finden/ });
+    expect(screen.getByText('Wohngeldstelle')).toBeInTheDocument();
   });
 
   it.each(['nein', 'nachrangig'] as const)(

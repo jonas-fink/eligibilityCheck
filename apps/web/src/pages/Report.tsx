@@ -114,13 +114,15 @@ export function Report() {
   /*
    * Oertliche Antragswege (architektur.md 8.4) kommen nach dem Report, nie
    * davor. Die Gemeinde wird nur nachgeschlagen, wenn eine Karte oertliche
-   * Links zeigt — Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung mit `ja`
-   * oder `vielleicht`.
+   * Links zeigt — Wohngeld, WBS, Unterhaltsvorschuss, Grundsicherung mit `ja`,
+   * `vielleicht` oder `nicht_pruefbar` (dort nur die Stelle).
    */
   const brauchtGemeinde =
     zustand.art === 'fertig' &&
     zustand.antwort.ergebnisse.some(
-      (e) => istOertlich(e.system) && (e.eligible === 'ja' || e.eligible === 'vielleicht'),
+      (e) =>
+        istOertlich(e.system) &&
+        (e.eligible === 'ja' || e.eligible === 'vielleicht' || e.eligible === 'nicht_pruefbar'),
     );
   const wohngemeinde = useWohngemeinde(
     angaben.current.eingaben.plz,

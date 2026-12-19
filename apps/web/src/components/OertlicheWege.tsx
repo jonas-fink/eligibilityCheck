@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AntragswegLink, OertlichesSystem } from '@eligibilitycheck/shared';
 import { findeAntragswege } from '../antragswege.js';
@@ -8,21 +9,29 @@ import { GemeindeRueckfrage } from './GemeindeRueckfrage.js';
 
 /**
  * Örtlicher Antragsweg auf der Ergebniskarte (SPEC.md 6.5.6, architektur.md 8.4)
- * — nur bei `ja` und `vielleicht`; die Karte rendert die Komponente sonst gar
- * nicht, dann wird auch nichts geladen.
+ * — bei `ja` und `vielleicht` vollständig, bei `nicht_pruefbar` nur die Stelle
+ * (`nurStelle`: dort gibt es keinen Antragslink). Bei `nein` und `nachrangig`
+ * rendert die Karte die Komponente gar nicht, dann wird auch nichts geladen.
  *
  * Reihenfolge: Online-Angebote, zuständige Stelle, Formulare. Fehlt die Stelle
- * (kein Treffer, PVOG gestört, Gemeinde offen), steht dort der allgemeine Weg
- * aus `antragswege.ts`. Die Karte behauptet nie, es gebe keinen Online-Antrag.
+ * (kein Treffer, PVOG gestört, Gemeinde offen), stehen dort der Text des Moduls
+ * (`modulStelle`) und der allgemeine Weg aus `antragswege.ts`. Kommt die Stelle
+ * von PVOG, ersetzt sie den Modultext, statt doppelt dazustehen.
+ * Die Karte behauptet nie, es gebe keinen Online-Antrag.
  */
 export function OertlicheWege({
   system,
   wohngemeinde,
   leistung,
+  nurStelle = false,
+  modulStelle,
 }: {
   system: OertlichesSystem;
   wohngemeinde: Wohngemeinde;
   leistung: string;
+  nurStelle?: boolean;
+  /** „Zuständig ist …“ aus dem Modul — nur, solange PVOG keine Stelle liefert */
+  modulStelle?: ReactNode;
 }) {
   const { t } = useTranslation();
   const zustand = useAntragsweg(system, wohngemeinde.ags);
@@ -47,6 +56,7 @@ export function OertlicheWege({
   if (wohngemeinde.laedt || zustand.art === 'laedt') {
     return (
       <>
+        {modulStelle}
         {rueckfrage}
         <p role="status" className="text-md text-[var(--color-ink-soft)]">
           {t('report.wege.ortLaedt')}
@@ -56,12 +66,13 @@ export function OertlicheWege({
   }
 
   const antwort = zustand.art === 'fertig' ? zustand.antwort : undefined;
-  const onlineAntraege = antwort?.onlineAntraege ?? [];
-  const formulare = antwort?.formulare ?? [];
+  const onlineAntraege = nurStelle ? [] : (antwort?.onlineAntraege ?? []);
+  const formulare = nurStelle ? [] : (antwort?.formulare ?? []);
   const stelle = antwort?.stelle;
 
   return (
     <>
+      {!stelle && modulStelle}
       {rueckfrage}
 
       {onlineAntraege.length > 0 && (

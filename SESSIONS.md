@@ -26,7 +26,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 **Gemacht**: Doku-Dateien (PROJEKT, SESSIONS, SPEC, `docs/`) ins Repo aufgenommen (`46c914d`), damit Cloud-Sessions sie haben. Sechs fällige Vorbehalte gegen Bundesrat/BGBl. geprüft: zwei gelöscht, vier mit neuem Prüfdatum (`2027-01.ts`). Werte unverändert
 **Entschieden**: „im Bundesrat durch, nicht verkündet“ reicht nicht zum Löschen — Prüfdatum verschieben ([PROJEKT.md](PROJEKT.md) 7 „Termine“)
-**Als Nächstes**: A2.1 PVOG-Abdeckung messen; ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: A2.1 PVOG-Abdeckung gemessen (56 Gemeinden, 86–98 %), Ergebnisse in [architektur.md](docs/architektur.md) 8.4
+**Als Nächstes**: A2.2 AGS → ARS aus dem Destatis-Gemeindeverzeichnis; ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

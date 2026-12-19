@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "id": "L100010.LB.103136491",
+      "name": "Sozialhilfe beantragen",
+      "ars": ["100000000000"],
+      "leikakeys": ["99107009017000"],
+      "onlineServiceLinks": [],
+      "organisationIds": ["L100010.OE.102005049", "L100010.OE.100082802"]
+    }
+  ],
+  "totalElements": 1,
+  "empty": false
+}

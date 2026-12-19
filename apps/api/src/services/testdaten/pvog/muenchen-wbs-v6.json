@@ -1,0 +1,50 @@
+{
+  "id": "L100042.LB.1902",
+  "name": "Wohnberechtigungsschein und Benennung für Wohnung; Beantragung",
+  "ars": ["090000000000"],
+  "leikakeys": ["99107022012000", "77000000000402"],
+  "onlineServiceLinks": [
+    {
+      "id": "L100042.OD.40687_100802",
+      "title": "Geförderte Wohnung (sogenannte Sozialwohnung) beantragen",
+      "uri": "https://sowon.muenchen.de/SOWON/anmelden.jsf",
+      "status": "PRODUCTION",
+      "isPublicDisplayAllowed": true
+    }
+  ],
+  "forms": [
+    {
+      "id": "L100042.FO.10789",
+      "name": "Einkommenserklärung des Antragstellers (Stabau III a)",
+      "uri": "https://www.stmb.bayern.de/assets/stmi/wohnen/foerderung/antrag_stabau_iiia.pdf"
+    },
+    {
+      "id": "L100042.FO.10790",
+      "name": "Einkommenserklärung für weitere Haushaltsangehörige (Stabau III b)",
+      "uri": "http://www.stmb.bayern.de/assets/stmi/wohnen/wohnberechtigungundrecht/antrag_stabau_iiib_mai_2018.pdf"
+    },
+    {
+      "id": "L100042.FO.11105",
+      "name": "Erläuterungen zur Einkommenserklärung des Antragstellers und weiterer Haushaltsangehörigen",
+      "uri": "https://www.stmb.bayern.de/assets/stmi/wohnen/erlaeuterungen_stabau_iiia_iiib.pdf"
+    },
+    {
+      "id": "L100042.FO.9279",
+      "name": "Antrag auf Erteilung eines Wohnberechtigungsscheins / auf Benennung für eine bestimmte Wohnung (WBS I)",
+      "uri": "https://www.stmb.bayern.de/assets/stmi/wohnen/wohnberechtigungundrecht/formblatt_wbs_i_ausf%C3%BCllbar.pdf"
+    }
+  ],
+  "organisations": [
+    {
+      "id": "L100042.OE.2199",
+      "title": "Landeshauptstadt München",
+      "role": {
+        "name": "Zuständige Stelle und Ansprechpunkt",
+        "code": "01",
+        "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+        "version": "1"
+      },
+      "isPublicDisplayAllowed": true
+    }
+  ]
+}

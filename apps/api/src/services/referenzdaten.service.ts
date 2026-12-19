@@ -62,6 +62,17 @@ export function erstelleReferenzdaten(): ReferenzdatenPort {
   };
 }
 
+/**
+ * Gemeindeschluessel (AGS, 8 Stellen) → Regionalschluessel (ARS, 12 Stellen) fuer
+ * die PVOG-Abfrage (docs/architektur.md 8.4, data/README.md). Kein Teil des
+ * ReferenzdatenPort: Die Fachlogik braucht den ARS nie, nur der Antragsweg.
+ * Fuer 7 Gemeinden fehlt er — dann `undefined` und der Rueckfallweg.
+ */
+export function erstelleArsZuordnung(): (ags: string) => string | undefined {
+  const agsZuArs = new Map(Object.entries(ladeJson<Record<string, string>>('ags-ars.json')));
+  return (ags) => agsZuArs.get(ags);
+}
+
 /** Kennzahlen fuer die Startmeldung — belegt, dass die Artefakte vollstaendig sind. */
 export function referenzdatenKennzahlen(): { gemeinden: number; postleitzahlen: number } {
   return {

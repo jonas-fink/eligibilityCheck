@@ -3,7 +3,7 @@ import { BafoegAntwortenSchema } from './bafoeg.js';
 import { ElterngeldAntwortenSchema } from './elterngeld.js';
 import { EligibilityResultSchema } from './ergebnis.js';
 import { HaushaltEingabeSchema } from './haushalt.js';
-import { SystemKeySchema } from './system.js';
+import { SystemKeySchema, type SystemKey } from './system.js';
 
 /**
  * API-Vertraege (docs/architektur.md 5.2). Fuer jeden Endpunkt ein Request- und
@@ -93,6 +93,61 @@ export const GemeindenResponseSchema = z.object({
   mietstufeEindeutig: z.boolean(),
 });
 export type GemeindenResponse = z.infer<typeof GemeindenResponseSchema>;
+
+/**
+ * Leistungen mit örtlich zuständiger Stelle, deren Antragsweg der PVOG-Suchdienst
+ * liefert (SPEC.md 6.5.6, docs/architektur.md 8.4). Die übrigen Systeme haben
+ * bundesweite Wege in `apps/web/src/antragswege.ts`.
+ */
+export const OERTLICHE_SYSTEME = [
+  'wohngeld',
+  'wbs',
+  'unterhaltsvorschuss',
+  'grundsicherung',
+] as const satisfies readonly SystemKey[];
+export const OertlichesSystemSchema = z.enum(OERTLICHE_SYSTEME, {
+  message: 'Leistung ohne örtlichen Antragsweg',
+});
+export type OertlichesSystem = z.infer<typeof OertlichesSystemSchema>;
+
+/** Anfrage an `GET /referenz/antragsweg?system=&ags=` (docs/architektur.md 8.4). */
+export const AntragswegAnfrageSchema = z.object({
+  system: OertlichesSystemSchema,
+  /** amtlicher Gemeindeschluessel, achtstellig */
+  ags: z.string().regex(/^\d{8}$/, '8 Ziffern erwartet'),
+});
+export type AntragswegAnfrage = z.infer<typeof AntragswegAnfrageSchema>;
+
+/** Ein Link aus dem Verzeichnis. Nur `https`, Titel als reiner Text, nie HTML. */
+export const AntragswegLinkSchema = z.object({
+  titel: z.string(),
+  url: z.string(),
+});
+export type AntragswegLink = z.infer<typeof AntragswegLinkSchema>;
+
+export const ZustaendigeStelleSchema = z.object({
+  name: z.string(),
+  /** einzeilig, etwa „Ottmar-Pohl-Platz 1, 51103 Köln“ */
+  anschrift: z.string().optional(),
+  telefon: z.string().optional(),
+  /** nur `https`; eine `http`-Adresse fällt weg, die Anschrift bleibt */
+  website: z.string().optional(),
+});
+export type ZustaendigeStelle = z.infer<typeof ZustaendigeStelleSchema>;
+
+/**
+ * Antwort auf `GET /referenz/antragsweg`. `quelle: 'rueckfall'` heißt: Für diesen
+ * Ort liegt nichts vor (kein Regionalschlüssel, PVOG gestört oder ohne Treffer) —
+ * die Listen sind leer und die Karte zeigt den allgemeinen Weg (SPEC.md 6.5.6).
+ * Das ist kein Fehler und keine Aussage, dass es keinen Online-Antrag gibt.
+ */
+export const AntragswegResponseSchema = z.object({
+  onlineAntraege: z.array(AntragswegLinkSchema),
+  stelle: ZustaendigeStelleSchema.nullable(),
+  formulare: z.array(AntragswegLinkSchema),
+  quelle: z.enum(['pvog', 'rueckfall']),
+});
+export type AntragswegResponse = z.infer<typeof AntragswegResponseSchema>;
 
 /**
  * Fehlerformat nach RFC 9457 (docs/architektur.md 5.3). `felder` ist die

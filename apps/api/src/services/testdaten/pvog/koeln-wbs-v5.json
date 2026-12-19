@@ -1,0 +1,44 @@
+{
+  "id": "L100002.OE.121793118",
+  "title": "Wohnberechtigungsschein und Wohnungsberatung",
+  "role": {
+    "name": "Zuständige Stelle",
+    "code": "02",
+    "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+    "version": "1"
+  },
+  "internetAddresses": [],
+  "location": {
+    "addresses": [
+      {
+        "city": "Köln, Stadt",
+        "code": "001",
+        "houseNumber": "1",
+        "street": "Ottmar-Pohl-Platz",
+        "type": "Hausanschrift",
+        "zip": "51103"
+      }
+    ],
+    "communications": [
+      {
+        "additional": "",
+        "code": "01",
+        "name": "E-Mail",
+        "value": "56-WBS@stadt-koeln.de"
+      },
+      {
+        "additional": "",
+        "code": "02",
+        "name": "Telefon Festnetz",
+        "value": "0221 / 221-0"
+      },
+      {
+        "additional": "",
+        "code": "04",
+        "name": "Fax",
+        "value": "0221 / 221-22771"
+      }
+    ],
+    "urls": []
+  }
+}

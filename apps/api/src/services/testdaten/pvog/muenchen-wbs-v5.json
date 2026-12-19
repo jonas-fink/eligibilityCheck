@@ -1,0 +1,60 @@
+{
+  "id": "L100042.OE.2199",
+  "title": "Landeshauptstadt München",
+  "role": {
+    "name": "Zuständige Stelle und Ansprechpunkt",
+    "code": "01",
+    "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+    "version": "1"
+  },
+  "internetAddresses": [
+    {
+      "uri": "https://stadt.muenchen.de"
+    }
+  ],
+  "location": {
+    "addresses": [
+      {
+        "city": "München",
+        "code": "001",
+        "street": "Marienplatz 8",
+        "type": "Hausanschrift",
+        "zip": "80331"
+      },
+      {
+        "city": "München",
+        "code": "006",
+        "type": "Postanschrift",
+        "zip": "80313"
+      }
+    ],
+    "communications": [
+      {
+        "additional": "",
+        "code": "01",
+        "name": "E-Mail",
+        "value": "rathaus@muenchen.de"
+      },
+      {
+        "additional": "",
+        "code": "07",
+        "name": "Sonstiges",
+        "value": "https://www.bayernportal.de/dokumente/behoerde/88887100385",
+        "valueAdditional": "Weiterführende Informationen im BayernPortal"
+      },
+      {
+        "additional": "",
+        "code": "02",
+        "name": "Telefon Festnetz",
+        "value": "+49 89 115"
+      },
+      {
+        "additional": "",
+        "code": "04",
+        "name": "Fax",
+        "value": "+49 89 233-26458"
+      }
+    ],
+    "urls": []
+  }
+}

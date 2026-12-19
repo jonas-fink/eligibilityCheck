@@ -1,0 +1,44 @@
+{
+  "id": "L100010.OE.100082802",
+  "title": "Landkreis Merzig-Wadern - Amt für soziale Angelegenheiten",
+  "role": {
+    "name": "Zuständige Stelle",
+    "code": "02",
+    "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+    "version": "1"
+  },
+  "internetAddresses": [],
+  "location": {
+    "addresses": [
+      {
+        "city": "Merzig, Kreisstadt",
+        "code": "001",
+        "houseNumber": "44",
+        "street": "Bahnhofstraße",
+        "type": "Hausanschrift",
+        "zip": "66663"
+      }
+    ],
+    "communications": [
+      {
+        "additional": "",
+        "code": "01",
+        "name": "E-Mail",
+        "value": "soziales@merzig-wadern.de"
+      },
+      {
+        "additional": "",
+        "code": "02",
+        "name": "Telefon Festnetz",
+        "value": "+49 6861 80-3800"
+      },
+      {
+        "additional": "",
+        "code": "04",
+        "name": "Fax",
+        "value": "+49 6861 80-3999"
+      }
+    ],
+    "urls": []
+  }
+}

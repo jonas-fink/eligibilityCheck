@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "id": "L100042.LB.1902",
+      "name": "Wohnberechtigungsschein und Benennung für Wohnung; Beantragung",
+      "ars": ["090000000000"],
+      "leikakeys": ["99107022012000", "77000000000402"],
+      "onlineServiceLinks": [
+        {
+          "id": "L100042.OD.40687_100802",
+          "title": "Geförderte Wohnung (sogenannte Sozialwohnung) beantragen",
+          "uri": "https://sowon.muenchen.de/SOWON/anmelden.jsf"
+        }
+      ],
+      "organisationIds": ["L100042.OE.2199"]
+    }
+  ],
+  "totalElements": 1,
+  "empty": false
+}

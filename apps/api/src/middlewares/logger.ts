@@ -74,7 +74,9 @@ export function erstelleLogger(niveau: string, ziel?: DestinationStream) {
 /**
  * Ein Query-String kann Eingabewerte tragen. `POST /pruefung` ist genau deshalb
  * kein GET (architektur.md 5.1) — aber der Pfad wird trotzdem abgeschnitten,
- * damit kein anderer Endpunkt die Regel spaeter unterlaeuft.
+ * damit kein anderer Endpunkt die Regel spaeter unterlaeuft. Gebraucht wird das
+ * etwa von `GET /referenz/antragsweg?system=&ags=`: Ort plus Leistung neben einer
+ * IP-Adresse ist eine Aussage ueber eine Person (architektur.md 8.4).
  */
 function entferneQuery(url: string): string {
   const trenner = url.indexOf('?');

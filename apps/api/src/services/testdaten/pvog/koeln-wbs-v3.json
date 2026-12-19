@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "id": "L100002.LB.121393397",
+      "name": "Wohnberechtigungsschein beantragen",
+      "ars": ["050000000000"],
+      "leikakeys": ["99107022012000"],
+      "onlineServiceLinks": [
+        {
+          "id": "L100002.OD.121798691",
+          "title": "Wohnberechtigungsschein beantragen",
+          "uri": "https://www.stadt-koeln.de/service/produkte/wohnberechtigungsschein"
+        }
+      ],
+      "organisationIds": ["L100002.OE.121793118"]
+    }
+  ],
+  "totalElements": 1,
+  "empty": false
+}

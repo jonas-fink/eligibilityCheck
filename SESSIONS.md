@@ -28,7 +28,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Entschieden**: „im Bundesrat durch, nicht verkündet“ reicht nicht zum Löschen — Prüfdatum verschieben ([PROJEKT.md](PROJEKT.md) 7 „Termine“)
 **Nachtrag**: A2.1 PVOG-Abdeckung gemessen (56 Gemeinden, 86–98 %), Ergebnisse in [architektur.md](docs/architektur.md) 8.4
 **Nachtrag**: A2.2 `ags-ars.json` aus der Destatis-Codeliste (XRepository), 10.705/10.712, CI prüft über `build-artefakte.py --pruefen`
-**Als Nächstes**: A2.3 Endpunkt `referenz/antragsweg` (Zeitlimit, 24-h-Cache, Rückfallweg; Adressen über `v5/organisationunits/detail`); ab 02.01.2027 die nächsten Vorbehalte
+**Nachtrag**: A2.3 Endpunkt `GET /api/v1/referenz/antragsweg` (Subagent, eigenes Review, live gegen PVOG geprüft). Im Review geändert: bei mehreren gleichrangigen Stellen keine statt alphabetisch der ersten
+**Als Nächstes**: A2.4 Karte zeigt Online-Antrag, Stelle, Formulare, fragt nach der Gemeinde, wenn offen; ab 02.01.2027 die nächsten Vorbehalte
 
 ---
 

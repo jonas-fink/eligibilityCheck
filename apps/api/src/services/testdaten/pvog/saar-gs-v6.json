@@ -1,0 +1,32 @@
+{
+  "id": "L100010.LB.103136491",
+  "name": "Sozialhilfe beantragen",
+  "ars": ["100000000000"],
+  "leikakeys": ["99107009017000"],
+  "onlineServiceLinks": [],
+  "forms": [],
+  "organisations": [
+    {
+      "id": "L100010.OE.100082802",
+      "title": "Landkreis Merzig-Wadern - Amt für soziale Angelegenheiten",
+      "role": {
+        "name": "Zuständige Stelle",
+        "code": "02",
+        "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+        "version": "1"
+      },
+      "isPublicDisplayAllowed": true
+    },
+    {
+      "id": "L100010.OE.102005049",
+      "title": "Ministerium für Arbeit, Soziales, Frauen und Gesundheit - Referat B 4 - Sozialhilfe, Freie Wohlfahrtspflege",
+      "role": {
+        "name": "Zuständige Stelle",
+        "code": "02",
+        "uri": "urn:xoev-de:fim:codeliste:xzufi.zustaendigkeitsrolle",
+        "version": "1"
+      },
+      "isPublicDisplayAllowed": true
+    }
+  ]
+}

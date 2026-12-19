@@ -22,6 +22,14 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
+## 2026-12-19 — Vorbehalte 2027 nach dem Bundesrat vom 18.12.
+
+**Gemacht**: Doku-Dateien (PROJEKT, SESSIONS, SPEC, `docs/`) ins Repo aufgenommen (`46c914d`), damit Cloud-Sessions sie haben. Sechs fällige Vorbehalte gegen Bundesrat/BGBl. geprüft: zwei gelöscht, vier mit neuem Prüfdatum (`2027-01.ts`). Werte unverändert
+**Entschieden**: „im Bundesrat durch, nicht verkündet“ reicht nicht zum Löschen — Prüfdatum verschieben ([PROJEKT.md](PROJEKT.md) 7 „Termine“)
+**Als Nächstes**: A2.1 PVOG-Abdeckung messen; ab 02.01.2027 die nächsten Vorbehalte
+
+---
+
 ## 2026-12-17 — Übergabe (Ende des Tages)
 
 **Stand**: `main` grün bei `11ead9e` (CI und lokal, 26 Testdateien, 616 Tests), Link-Check `links.yml` grün. Alles committet und gepusht, außer `.vscode/` (war schon vorher da). Plan für den Ausbau: [PROJEKT.md](PROJEKT.md) 8; A1 ist fertig.

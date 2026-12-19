@@ -42,14 +42,6 @@ export const set202701: Konstanten = {
 
   vorbehalte: [
     {
-      pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026, TOP 29
-      was:
-        'Elterngeld-Reform (BR-Drs. 675/26, BT-Drs. 21/9748): Ergebnis des ersten Durchgangs im Bundesrat ' +
-        'nachlesen (bundesrat.de, Plenarsitzung 1071, TOP 29). Es ist nur eine Stellungnahme, kein Gesetz: keine ' +
-        'Werte aendern. Pruefen, ob der Stichtag 01.11.2027 noch gilt; sonst elterngeld.geburtVor in beiden Sets ' +
-        'anpassen. Danach diesen Eintrag loeschen.',
-    },
-    {
       pruefenAb: '2027-07-01',
       was:
         'Elterngeld-Reform (BT-Drs. 21/9748) im BGBl. verkuendet? Ja: verkuendete Werte als zweiten Satz anlegen ' +
@@ -94,15 +86,15 @@ export const set202701: Konstanten = {
         'Erwartet: keine Aenderung.',
     },
     {
-      pruefenAb: '2026-12-19',
+      pruefenAb: '2027-01-08', // Bundesrat 18.12.2026 ohne Vermittlungsausschuss; § 134 n.F. schreibt die Betraege vom 31.12.2026 fort
       was:
-        'Haushaltsbegleitgesetz 2027 (BR-Drs. 688/26, neuer § 134 SGB XII) verkuendet? Ja: Regelbedarfe ' +
+        'Haushaltsbegleitgesetz 2027 (BR-Drs. 688/26, neuer § 134 SGB XII) im BGBl. verkuendet? Ja: Regelbedarfe ' +
         '563/506/451/471/390/357 Euro bis 30.06.2028 bestaetigt (gilt fuer die Neue Grundsicherung und die ' +
         'Grundsicherung im Alter/bei Erwerbsminderung samt ihren Freibetragsdeckeln), VORBEHALT-Kommentare entfernen. ' +
         'Nein: Regelbedarfsstufen-Fortschreibungsverordnung 2027 suchen und Werte uebernehmen.',
     },
     {
-      pruefenAb: '2026-12-19',
+      pruefenAb: '2027-01-08', // 19.12.2026: BMWSB hat nur die Liste 2023; Anlage abgedruckt in BR-Drs. 738/26 (nur PDF)
       was:
         'Mietenstufen ab 01.01.2027: Das Wohngeld-Vereinfachungsgesetz ersetzt die gesamte WoGV-Anlage ' +
         '(Art. 2 Nr. 2, BT-Drs. 21/9694; ca. 520 Eintraege mit anderer Stufe, u. a. Kreis Landsberg am Lech III -> IV). ' +
@@ -111,15 +103,15 @@ export const set202701: Konstanten = {
         'und den ReferenzdatenPort nach Rechtsstand waehlen lassen.',
     },
     {
-      pruefenAb: '2026-12-19', // Bundesrat am 18.12.2026
+      pruefenAb: '2027-01-08', // Bundesrat-Zustimmung 18.12.2026 (BR-Drs. 738/26(B)), 15 Euro im Text bestaetigt
       was:
-        'Wohngeld-Vereinfachungsgesetz (BT-Drs. 21/9694) verkuendet? Ja: Bagatellgrenze 15 Euro bestaetigt. ' +
+        'Wohngeld-Vereinfachungsgesetz (BT-Drs. 21/9694, BR-Drs. 738/26) im BGBl. verkuendet? Ja: Bagatellgrenze 15 Euro bestaetigt. ' +
         'Nein: wohngeld.bagatellgrenzeCent auf 1000 zuruecksetzen und wohngeld.vermoegensgrenze entfernen.',
     },
     {
-      pruefenAb: '2026-12-19',
+      pruefenAb: '2027-01-15', // 19.12.2026: weder im Bundestag beschlossen noch im Bundesrat (zuletzt Stellungnahme 16.10.2026)
       was:
-        'Einkommensteuerreformgesetz 2027 verkuendet? Ja: kindergeldMonatlichCent auf 26700 und ' +
+        'Einkommensteuerreformgesetz 2027 (BR-Drs. 507/26, BT-Drs. 21/8235) verkuendet? Ja: kindergeldMonatlichCent auf 26700 und ' +
         'arbeitnehmerPauschbetragJahrCent auf 143000 setzen. Nein: beide bleiben.',
     },
     {
@@ -129,13 +121,6 @@ export const set202701: Konstanten = {
         'Merkblatt KiZ 2027). 29700 ist nur die gesetzliche Untergrenze (§ 6a Abs. 2 Satz 3 und 4); nach der ' +
         'EMB-Rechnung (16. EMB: (6.852 - 396) / 12 = 538 Euro) 297 Euro bei Kindergeld 267, aber 304 Euro ' +
         'bei Kindergeld 259. Wert in kinderzuschlag.hoechstbetragJeKindCent uebernehmen.',
-    },
-    {
-      pruefenAb: '2026-12-19',
-      was:
-        'Haushaltsbegleitgesetz 2027 verkuendet: pruefen, dass es keinen BKGG-Artikel enthaelt (Streichung ' +
-        'des Sofortzuschlags im Ausschuss entfallen, BT-Drs. 21/9241). Enthaelt es doch einen: ' +
-        'kinderzuschlag.hoechstbetragJeKindCent um 2500 senken.',
     },
   ],
 

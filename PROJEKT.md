@@ -135,7 +135,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 
 **Als Nächstes**:
 
-1. **Ab 19.12.2026 zuerst: Vorbehalte 2027** gegen das BGBl. prüfen (Details unter „Termine“) — dann ist die CI rot
+1. **Vorbehalte 2027**: Prüftermine 02.01., 04.01., 08.01., 11.01., 15.01.2027 (Details unter „Termine“) — an jedem wird die CI rot
 2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A1 fertig, als Nächstes A2
 3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
 
@@ -155,12 +155,9 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 
 **Termine, die nicht bei uns liegen** (alle Vorbehalte stehen mit Prüfanleitung in `packages/eligibility/src/constants/2027-01.ts`):
 
-- **Ab 19.12.2026 ist die CI rot** (Bundesrat am 18.12.), bis gegen das BGBl. geprüft und gelöscht sind:
-  - Haushaltsbegleitgesetz 2027 — Regelbedarfe eingefroren; außerdem prüfen, dass es keinen BKGG-Artikel enthält (sonst KiZ-Höchstbetrag − 25 €)
-  - Wohngeld-Vereinfachungsgesetz — Bagatellgrenze 15 €, Vermögensgrenze
-  - Einkommensteuerreformgesetz 2027 (**steht nicht** auf der Tagesordnung vom 18.12., Stand 11.12. — dann nicht löschen, sondern neues Prüfdatum setzen) — Kindergeld 267 €, Arbeitnehmer-Pauschbetrag 1.430 €. Das Kindergeld verschiebt auch die UVG-Beträge 2027 (230/304/402 € statt 238/312/410 €) und die KiZ-Rechnung; beides leitet sich aus der Konstante ab
-  - Elterngeld-Reform (BR-Drs. 675/26, TOP 29, nur Stellungnahme des Bundesrats) — keine Werte ändern, nur prüfen, ob der Stichtag 01.11.2027 noch gilt
-  - Mietenstufen 2027 — neue WoGV-Anlage (~520 Einträge anders). Sobald das BMWSB die Liste veröffentlicht: als zweiten Datensatz in `data/` einspielen und den `ReferenzdatenPort` nach Rechtsstand wählen lassen — `data/` hat bisher keine Gültigkeit
+- **19.12.2026 geprüft** (Bundesrat 18.12., Quellen BR-Drs. 675/26(B), 688/26, 738/26(B), 507/26): erledigt sind Elterngeld-Stichtag (bleibt 01.11.2027) und BKGG-Artikel (im Haushaltsbegleitgesetz gestrichen, KiZ bleibt). Noch nichts davon im BGBl. Neue Prüfdaten:
+  - **08.01.2027**: Haushaltsbegleitgesetz 2027 verkündet? (§ 134 SGB XII n.F. schreibt die Regelbedarfe vom 31.12.2026 bis 30.06.2028 fort — Werte stimmen); Wohngeld-Vereinfachungsgesetz verkündet? (15 € im Text bestätigt); Mietenstufen 2027 vom BMWSB (bisher nur als PDF-Anlage in BR-Drs. 738/26)
+  - **15.01.2027**: Einkommensteuerreformgesetz 2027 — weder im Bundestag beschlossen noch im Bundesrat; bis dahin Kindergeld 259 €, Pauschbetrag 1.230 €. Bei Verkündung: 267 € / 1.430 € (verschiebt UVG 2027 und KiZ mit)
 - **Ab 02.01.2027 ist die CI rot**, bis der KiZ-Höchstbetrag 2027 bekanntgemacht ist (297 € gesetzliches Minimum, rechnerisch 297 oder 304 € je nach Kindergeld)
 
 **Was vor dem Livegang zwingend offen ist**: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Domain, Kostenrahmen, eine geprobte Backup-Wiederherstellung. Die vollständige Liste steht in [docs/architektur.md](docs/architektur.md) Abschnitt 15 — sie ist dort geführt, nicht hier.
@@ -171,7 +168,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 
 Aufgenommen am 2026-12-17. Fachliches und Technisches steht in [SPEC.md](SPEC.md) und `docs/`, hier nur Reihenfolge, Umfang und Abnahme. Jeder Schritt ist einzeln auslieferbar.
 
-**Davor**: Vorbehalte 2027 (ab 19.12.2026 ist die CI rot, Abschnitt 7).
+**Dazwischen**: Vorbehalte 2027 zu ihren Prüfterminen (Abschnitt 7).
 
 | Schritt | Inhalt                                  | Beschrieben in                                                                                                   | Hängt ab von                                                  |
 | ------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |

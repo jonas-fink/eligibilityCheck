@@ -59,11 +59,13 @@ export const set202701: Konstanten = {
         'ersetzen. Nein: 38900 bleibt, pruefenAb verschieben.',
     },
     {
-      pruefenAb: '2027-03-15',
+      pruefenAb: '2027-01-18', // 2./3. Lesung im Bundestag am 14.01.2027 angesetzt
       was:
         '30. BAföGÄndG (BT-Drs. 21/8405) verkuendet? Bisher nur Entwurf mit Stufen zum 01.04.2027, 01.08.2027 ' +
         'und 01.04.2029. Ja: eigene Sets 2027-04 und 2027-08 mit den verkuendeten Werten anlegen, Uebergangsrecht ' +
-        '(§ 66a) pruefen. Nein: bafoeg.erhoehungGeplant nur behalten, solange der Entwurf noch beraten wird.',
+        '(§ 66a) pruefen. Nein: bafoeg.erhoehungGeplant nur behalten, solange der Entwurf noch beraten wird. ' +
+        'Aendert auch die BAB (Art. 5-7, § 455b SGB III: jede Stufe sofort auch fuer laufende Bewilligungen), ' +
+        'siehe docs/module-specs/bab.md 10.',
     },
     {
       pruefenAb: '2027-01-11', // die Tabelle 2026 galt ab 06.01.2026

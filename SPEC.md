@@ -87,7 +87,7 @@ Gesetzestexte gelesen am 17.12.2026 auf gesetze-im-internet.de, soweit nicht and
 **Was das BAB-Modul klären muss**, bevor es gebaut wird:
 
 1. Voraussetzungen: anerkannter Ausbildungsberuf mit Vertrag, erste Ausbildung (§ 57); außerhalb des Elternhaushalts, unter 18 zusätzlich „nicht in angemessener Zeit erreichbar“ mit Ausnahmen (§ 60)
-2. Einkommen: anders als beim BAföG zählt das **absehbare eigene Einkommen** bei Antragstellung, nicht das des vorletzten Jahres; Freibeträge nach § 67 Abs. 2 Nr. 3
+2. Einkommen: das eigene Einkommen, das bei Antragstellung absehbar ist (§ 67 Abs. 2 Satz 2 Nr. 2), das der Eltern wie beim BAföG aus dem vorletzten Jahr. Die Ausbildungsvergütung wird ohne Werbungskosten und ohne den BAföG-Freibetrag von 389 € angerechnet; anrechnungsfrei bleiben 85 € und bei den Eltern zusätzlich 901 € nur, wenn der Betrieb von der Wohnung der Eltern aus nicht in angemessener Zeit erreichbar ist (§ 67 Abs. 2 Satz 2 Nr. 3). Kein elternunabhängiges BAB, kein Vermögen (korrigiert 2026-12-19, [bab.md](docs/module-specs/bab.md))
 3. Wirkung auf andere Leistungen: § 20 Abs. 2 WoGG nennt § 56 SGB III ausdrücklich. Der Wohngeld-Ausschluss besteht im Code schon als „vielleicht“ und wird mit BAB-Antworten entscheidbar. Anrechnung bei Neuer Grundsicherung, Kinderzuschlag, SGB XII und Unterhaltsvorschuss je Modul recherchieren
 4. Frist: BAB gibt es frühestens ab Beginn des Antragsmonats (§ 325 Abs. 1 SGB III). Das gehört prominent auf die Karte
 

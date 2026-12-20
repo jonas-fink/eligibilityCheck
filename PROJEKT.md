@@ -232,7 +232,7 @@ Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umse
 1. MongoDB-Anbindung, Umgebungsvariablen, Verschlüsselung mit Tests. Start ohne Schlüssel bricht ab — **fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.3), noch ohne Collections: gespeichert wird nichts
 2. Registrierung, E-Mail-Bestätigung, Anmeldung, Rotation, Abmeldung, Passwort-Reset — **Backend fertig 2026-12-20**, die Oberfläche kommt mit Punkt 4, der echte Mailversand mit dem Anbieter
 3. Haushalt speichern, öffnen, ändern, löschen; Konto löschen — **Backend fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.2)
-4. Dialog im Report, Liste „Meine Prüfungen“, Einwilligung
+4. Dialog im Report, Liste „Meine Prüfungen“, Einwilligung — **fertig 2026-12-20** (Entwurf freigegeben). Offen: der End-to-End-Pfad als automatischer Test, bisher nur von Hand im Browser durchgespielt; der Einwilligungstext braucht eine rechtliche Prüfung
 5. Löschlauf für inaktive Konten
 6. Vor dem Freischalten: `/security-review`, Datenschutztexte, AV-Verträge, Folgenabschätzung, geprobte Wiederherstellung
 

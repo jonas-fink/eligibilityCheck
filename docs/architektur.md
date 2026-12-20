@@ -221,7 +221,7 @@ Ein Zustand-Store (SPEC 10) hält Fortschritt und Eingaben. Persistenz zwischen 
 
 - `sessionStorage` endet mit dem Tab. Finanzdaten überleben damit nicht das Schließen des Browsers.
 - Auf einem geteilten oder öffentlichen Rechner ist das der Unterschied zwischen „weg" und „liegt noch da".
-- Beim Erreichen des Reports wird der Speicher aktiv geleert, sobald der Nutzer die Seite verlässt.
+- Beim Erreichen des Reports wird der Speicher aktiv geleert, sobald der Nutzer die Seite verlässt. Im Arbeitsspeicher bleiben die Angaben bis zum Schließen des Tabs, damit „Angaben ändern“ geht. Abmelden, Konto löschen und „Neue Prüfung starten“ leeren beides.
 
 Ein Hinweis im Wizard sagt das in einem Satz, statt es zu verschweigen.
 
@@ -354,7 +354,7 @@ SPEC 7 nennt „JWT-Sessions". Das wird hier präzisiert, weil die naheliegende 
 
 Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-Token-Tabelle in MongoDB, und die braucht keine eigene Infrastruktur.
 
-**Präzisierungen für die Umsetzung (2026-12-17)** — im Backend gebaut 2026-12-20 (`konto.service.ts`, `konto.routes.ts`), `navigator.locks` kommt mit der Oberfläche:
+**Präzisierungen für die Umsetzung (2026-12-17)** — im Backend gebaut 2026-12-20 (`konto.service.ts`, `konto.routes.ts`), die Oberfläche ebenso (`apps/web/src/api/konto.ts`, `SpeicherKarte.tsx`, `MeinePruefungen.tsx`, `KontoSeiten.tsx`):
 
 - **Hashing und Salting**: Argon2id erzeugt je Passwort ein eigenes zufälliges Salt und legt es samt Parametern im Hash-String ab. Es gibt also **kein** eigenes Salt-Feld und keine selbst gebaute Salt-Logik. Startwerte: 19 MiB Speicher, 2 Durchläufe, Parallelität 1. Paket `argon2`, weil `crypto.argon2` in Node erst ab 24.7 existiert und dort als experimentell geführt wird; die CI läuft auf Node 22.
 - **Passwortregel**: mindestens 12 Zeichen, höchstens 128, keine Zeichenklassen-Vorschriften. Einfügen aus dem Passwortmanager bleibt erlaubt.
@@ -370,6 +370,8 @@ Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-T
 - **Keine Nutzerliste**: Auch die Registrierung antwortet immer gleich. Bei einer bekannten Adresse geht eine Mail „Du hast schon ein Konto“ raus. Die Anmeldung rechnet bei unbekannter Adresse gegen einen Platzhalter-Hash, damit die Antwortzeit nichts verrät. Registrierung und Reset antworten aus demselben Grund, bevor sie arbeiten.
 - **Anmelden erst nach der Bestätigung** (geändert 2026-12-20). Vorher stand hier „Login möglich, Speichern nicht“. Das verriete, ob es ein Konto gibt: fremde Adresse registrieren, dann anmelden — klappt es, war sie neu. Unbestätigt, unbekannt und falsches Passwort geben deshalb dieselbe Antwort. Nebenbei kann niemand ohne bestätigte Adresse speichern.
 - **Unbestätigte Konten werden bei erneuter Registrierung übernommen** (neues Passwort, alter Link ungültig). Wer eine fremde Adresse vorab registriert, kommt so nicht ins spätere Konto.
+- **Ob es Konten gibt**, sagt `GET /gesundheit` (`konten`). Ohne Konten-Konfiguration zeigt das Frontend weder „Speichern“ noch „Meine Prüfungen“.
+- **Nach dem Registrieren** bleiben Adresse und Passwort bis zur Anmeldung im Arbeitsspeicher des Tabs, nie im `sessionStorage`.
 - **Links in Mails** tragen das Token hinter `#`. Der Browser schickt es nicht mit, es landet in keinem Log.
 - **Passwörter und Tokens** kommen auf die Redaction-Liste aus 11.2, samt `Cookie`- und `Set-Cookie`-Header.
 

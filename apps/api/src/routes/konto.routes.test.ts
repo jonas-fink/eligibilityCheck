@@ -491,4 +491,9 @@ it('ohne Konten-Konfiguration gibt es die Endpunkte nicht', async () => {
     .set('Origin', APP)
     .send({});
   expect(antwort.status).toBe(404);
+  // Danach richtet sich, ob das Frontend „Speichern“ anbietet
+  const gesundheit = await request(erstelleApp(ladeEnv({ NODE_ENV: 'test' }))).get(
+    '/api/v1/gesundheit',
+  );
+  expect(gesundheit.body).toEqual({ status: 'ok', konten: false });
 });

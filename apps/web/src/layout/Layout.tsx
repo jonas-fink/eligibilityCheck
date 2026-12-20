@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Link, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { DesignSchalter } from '../components/DesignSchalter.js';
+import { KontenContext } from '../context/konten-context.js';
 
 /**
  * Rahmen jeder Seite. Der Skip-Link steht als erstes fokussierbares Element —
@@ -16,6 +17,7 @@ import { DesignSchalter } from '../components/DesignSchalter.js';
  */
 export function Layout({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
+  const konten = useContext(KontenContext);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -23,11 +25,18 @@ export function Layout({ children }: { children?: ReactNode }) {
         {t('app.zumInhalt')}
       </a>
 
-      <header className="nur-bildschirm flex items-center justify-between gap-4 border-b border-[var(--color-line)] px-5 py-3">
+      <header className="nur-bildschirm flex items-center justify-between gap-3 border-b border-[var(--color-line)] px-5 py-3">
         <Link to="/" className="font-display text-lg font-bold">
           {t('app.titel')}
         </Link>
-        <DesignSchalter />
+        {konten && (
+          <Link
+            to="/pruefungen"
+            className="btn btn-neutral shrink-0 px-4 text-md whitespace-nowrap"
+          >
+            {t('pruefungen.ueberschrift')}
+          </Link>
+        )}
       </header>
 
       <main id="inhalt" className="mx-auto w-full max-w-2xl grow px-5 py-8">
@@ -41,6 +50,7 @@ export function Layout({ children }: { children?: ReactNode }) {
             {t('fusszeile.datenquellen')}
           </Link>
           <span>{t('fusszeile.hinweis')}</span>
+          <DesignSchalter />
         </div>
       </footer>
     </div>

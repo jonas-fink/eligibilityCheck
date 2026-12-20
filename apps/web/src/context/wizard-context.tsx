@@ -1,5 +1,9 @@
 import { createContext, useCallback, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import type { SystemKey } from '@eligibilitycheck/shared';
+import type {
+  GespeicherteEingaben,
+  GespeicherterHaushalt,
+  SystemKey,
+} from '@eligibilitycheck/shared';
 
 /**
  * Wizard-State im Client (docs/architektur.md 6.1).
@@ -194,7 +198,11 @@ export interface WizardState {
   schritt: number;
   eingaben: WizardEingaben;
   interessierendeSysteme: SystemKey[];
+  /** Gesetzt, wenn diese Angaben zu einer gespeicherten Prüfung gehoeren (SPEC.md 7) */
+  gespeichert?: Gespeichert | undefined;
 }
+
+export type Gespeichert = Pick<GespeicherterHaushalt, 'id' | 'name' | 'geaendertAm'>;
 
 /**
  * Kinder starten mit 0 Euro Einkommen und Kindergeld — der Regelfall. Wer davon
@@ -262,6 +270,8 @@ type Aktion =
   | { art: 'weiter' }
   | { art: 'zurueck' }
   | { art: 'gesprungen'; schritt: number }
+  | { art: 'geoeffnet'; state: WizardState }
+  | { art: 'gespeichert'; gespeichert: Gespeichert | undefined }
   | { art: 'geleert' };
 
 export function reduziere(state: WizardState, aktion: Aktion): WizardState {
@@ -312,6 +322,10 @@ export function reduziere(state: WizardState, aktion: Aktion): WizardState {
       return { ...state, schritt: Math.max(0, state.schritt - 1) };
     case 'gesprungen':
       return { ...state, schritt: aktion.schritt };
+    case 'geoeffnet':
+      return aktion.state;
+    case 'gespeichert':
+      return { ...state, gespeichert: aktion.gespeichert };
     case 'geleert':
       return ANFANG;
   }
@@ -340,6 +354,8 @@ export interface WizardKontext extends WizardState {
   weiter(): void;
   zurueck(): void;
   springe(schritt: number): void;
+  oeffne(haushalt: GespeicherterHaushalt, eingaben: WizardEingaben): void;
+  setzeGespeichert(gespeichert: Gespeichert | undefined): void;
   leere(): void;
 }
 
@@ -367,6 +383,21 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   const weiter = useCallback(() => dispatch({ art: 'weiter' }), []);
   const zurueck = useCallback(() => dispatch({ art: 'zurueck' }), []);
   const springe = useCallback((schritt: number) => dispatch({ art: 'gesprungen', schritt }), []);
+  const oeffne = useCallback((haushalt: GespeicherterHaushalt, eingaben: WizardEingaben) => {
+    const { id, name, geaendertAm, interessierendeSysteme } = haushalt;
+    dispatch({
+      art: 'geoeffnet',
+      state: {
+        schritt: 0,
+        eingaben,
+        interessierendeSysteme,
+        gespeichert: { id, name, geaendertAm },
+      },
+    });
+  }, []);
+  const setzeGespeichert = useCallback((gespeichert: Gespeichert | undefined) => {
+    dispatch({ art: 'gespeichert', gespeichert });
+  }, []);
   const leere = useCallback(() => {
     leereSession();
     dispatch({ art: 'geleert' });
@@ -387,6 +418,8 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       weiter,
       zurueck,
       springe,
+      oeffne,
+      setzeGespeichert,
       leere,
     }),
     [
@@ -400,11 +433,25 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       weiter,
       zurueck,
       springe,
+      oeffne,
+      setzeGespeichert,
       leere,
     ],
   );
 
   return <WizardContext.Provider value={wert}>{children}</WizardContext.Provider>;
+}
+
+/** Aeltere Angaben kennen neuere Felder nicht — die bekommen ihren Anfangswert. */
+export function ergaenze(alt: Partial<WizardEingaben> | GespeicherteEingaben): WizardEingaben {
+  const eingaben = { ...LEERE_EINGABEN, ...(alt as Partial<WizardEingaben>) };
+  return {
+    ...eingaben,
+    personen: eingaben.personen.map((p) => ({ ...neuePerson(p.rolle, p.id), ...p })),
+    bafoeg: { ...LEERE_EINGABEN.bafoeg, ...eingaben.bafoeg },
+    bab: { ...LEERE_EINGABEN.bab, ...eingaben.bab },
+    elterngeld: { ...LEERE_EINGABEN.elterngeld, ...eingaben.elterngeld },
+  };
 }
 
 function ladeAusSession(): WizardState {
@@ -419,8 +466,9 @@ function ladeAusSession(): WizardState {
     return {
       // Die Auswahl ist der erste Schritt: Ohne sie ginge es am Ende mit leerer Auswahl zum Report
       schritt: interessierendeSysteme.length > 0 ? (gelesen.schritt ?? 0) : 0,
-      eingaben: { ...LEERE_EINGABEN, ...gelesen.eingaben },
+      eingaben: ergaenze(gelesen.eingaben),
       interessierendeSysteme,
+      gespeichert: gelesen.gespeichert,
     };
   } catch {
     // Ein kaputter Eintrag darf den Wizard nicht blockieren

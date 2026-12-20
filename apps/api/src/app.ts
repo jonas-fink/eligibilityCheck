@@ -65,7 +65,12 @@ export function erstelleApp(
   }
   app.use(
     '/api/v1',
-    v1Routes(new PruefungService(referenzdaten), new GemeindenService(referenzdaten), antragsweg),
+    v1Routes(
+      new PruefungService(referenzdaten),
+      new GemeindenService(referenzdaten),
+      antragsweg,
+      env.konten !== undefined,
+    ),
   );
 
   app.use(nichtGefunden);

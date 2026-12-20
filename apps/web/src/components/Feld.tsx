@@ -25,7 +25,7 @@ export function Feld({
   hinweis?: string;
   fehler?: string | undefined;
   einheit?: ReactNode;
-  typ?: 'text' | 'date';
+  typ?: 'text' | 'date' | 'email' | 'password';
   inputMode?: 'numeric' | 'decimal' | 'text';
   autoComplete?: string;
 }) {

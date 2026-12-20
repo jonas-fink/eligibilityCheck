@@ -618,7 +618,8 @@ Manche Leistungen brauchen keine eigene Rechnung, weil sie am **Bezug** einer an
 2. Registrieren oder Anmelden **im Dialog auf der Report-Seite**, nicht auf einer eigenen Route: Beim Verlassen des Reports werden die Angaben gelöscht ([docs/architektur.md](docs/architektur.md) 6.1). Ein Seitenwechsel würde genau das löschen, was gespeichert werden soll.
 3. E-Mail bestätigen. Der Link öffnet oft einen neuen Tab; der alte Tab behält die Angaben und bietet „Ich habe bestätigt, jetzt speichern“.
 4. Einwilligung, dann speichern. Anmelden geht erst nach der Bestätigung ([docs/architektur.md](docs/architektur.md) 9).
-5. Beim nächsten Besuch: Anmelden, Haushalt öffnen, der Wizard ist ausgefüllt. Ist der Rechtsstand veraltet, bietet die App eine Neuberechnung an (6.4).
+5. Beim nächsten Besuch: „Meine Prüfungen“ in der Kopfzeile, anmelden, öffnen. **Geändert 2026-12-20**: Öffnen führt direkt zum Ergebnis, immer mit den heutigen Regelsätzen neu gerechnet; „Angaben ändern“ führt in den ausgefüllten Wizard. Fehlt inzwischen eine Angabe, geht es zuerst dorthin. Die Liste kennzeichnet Prüfungen mit veraltetem Rechtsstand (6.4).
+6. Nach Änderungen: die gespeicherte Prüfung ersetzen oder als neue speichern, um zu vergleichen.
 
 ```ts
 interface User {

@@ -39,11 +39,7 @@ import {
  */
 export const SCHRITTE = ['auswahl', 'haushalt', 'einkommen', 'wohnen'] as const;
 /** Kommen nur dazu, wenn die Leistung ausgewaehlt ist — und brauchen Alter und Haushalt, deshalb am Ende */
-const SYSTEM_SCHRITTE = [
-  'bafoeg',
-  'bab',
-  'elterngeld',
-] as const satisfies readonly SystemSchritt[];
+const SYSTEM_SCHRITTE = ['bafoeg', 'bab', 'elterngeld'] as const satisfies readonly SystemSchritt[];
 export type Schritt = (typeof SCHRITTE)[number] | SystemSchritt;
 
 export function schritteFuer(systeme: readonly string[]): readonly Schritt[] {
@@ -234,6 +230,14 @@ export function fehlerImSchritt(schritt: Schritt, fehler: FeldFehler): FeldFehle
  * Der Stichtag der Prüfung. Die einzige Stelle im Frontend, die die Uhr fragt —
  * die Fachlogik bekommt ihn hereingereicht (docs/konventionen.md 5).
  */
+/** Reichen die Angaben fuer eine Prüfung, ohne dass der Wizard noch etwas fragen muss? */
+export function istVollstaendig(eingaben: WizardEingaben, systeme: readonly string[]): boolean {
+  return (
+    schritteFuer(systeme).every((schritt) => schrittVollstaendig(schritt, eingaben, systeme)) &&
+    Object.keys(feldFehler(eingaben, heute(), systeme)).length === 0
+  );
+}
+
 export function heute(): string {
   return new Date().toISOString().slice(0, 10);
 }

@@ -14,10 +14,12 @@ export function v1Routes(
   pruefung: PruefungService,
   gemeinden: GemeindenService,
   antragsweg: AntragswegService,
+  konten: boolean,
 ): Router {
   const router = Router();
   router.get('/gesundheit', (_req, res) => {
-    res.json({ status: 'ok' });
+    // `konten`: ob das Frontend „Speichern“ anbieten kann
+    res.json({ status: 'ok', konten });
   });
   router.use(referenzRoutes(gemeinden, antragsweg));
   router.use(pruefungRoutes(pruefung));

@@ -410,7 +410,8 @@
     "fehlerAngaben": "Einige Angaben konnten wir nicht verarbeiten. Prüfe sie bitte noch einmal im Formular.",
     "nochmalVersuchen": "Noch einmal versuchen",
     "aufteilung": "{{zuschuss}} Zuschuss, {{darlehen}} zinsloses Darlehen",
-    "nurZuschuss": "alles Zuschuss, nichts zurückzuzahlen"
+    "nurZuschuss": "alles Zuschuss, nichts zurückzuzahlen",
+    "geoeffnet": "„{{name}}“, gespeichert am {{datum}}. Wir haben mit den heutigen Regelsätzen neu gerechnet."
   },
   "folgeleistungen": {
     "ueberschrift": "Das kann noch dazukommen",
@@ -494,6 +495,124 @@
       "herausgeber": "Herausgeber",
       "stand": "Stand",
       "lizenz": "Lizenz"
+    }
+  },
+  "speichern": {
+    "neu": {
+      "titel": "Später weitermachen?",
+      "text": "Speichere deine Angaben, dann musst du beim nächsten Mal nichts neu eintippen. Ohne Speichern sind sie weg, sobald du diesen Tab schließt.",
+      "knopf": "Speichern und später weitermachen"
+    },
+    "geaendert": {
+      "titel": "Änderungen behalten?",
+      "text": "Du kannst die gespeicherte Prüfung ersetzen oder beide behalten und vergleichen.",
+      "knopf": "Als neue Prüfung speichern"
+    },
+    "fertig": {
+      "titel": "Gespeichert",
+      "text": "Du findest sie unter „Meine Prüfungen“. Änderst du etwas an deinen Angaben, kannst du danach neu speichern."
+    },
+    "ersetzen": "„{{name}}“ ersetzen",
+    "zuMeinen": "Zu meinen Prüfungen",
+    "gibtEsNichtMehr": "Die gespeicherte Prüfung gibt es in deinem Konto nicht mehr. Du kannst sie neu speichern.",
+    "schritte": {
+      "anlegen": "Konto anlegen",
+      "anmelden": "Anmelden",
+      "mail": "Schau in dein Postfach",
+      "vergessen": "Neues Passwort",
+      "einwilligung": "Prüfung speichern"
+    },
+    "mail": {
+      "text": "Wir haben dir an {{email}} geschrieben. Öffne den Link in der E-Mail und komm dann hierher zurück.",
+      "tabOffen": "Lass diesen Tab offen. Deine Angaben gibt es bis zum Speichern nur hier.",
+      "bestaetigt": "Ich habe bestätigt, jetzt speichern",
+      "nochNicht": "Das hat noch nicht geklappt. Öffne zuerst den Link in der E-Mail. Hattest du schon ein Konto, melde dich mit deinem bisherigen Passwort an.",
+      "keineMail": "Keine E-Mail da? Schau auch im Spam-Ordner nach. Hast du schon ein Konto, steht das in der E-Mail. Dann melde dich an.",
+      "nochmal": "E-Mail noch einmal schicken",
+      "verschickt": "Verschickt. Nur der neueste Link gilt.",
+      "andereAdresse": "Andere Adresse"
+    },
+    "name": "Name der Prüfung",
+    "nameHinweis": "Damit du sie wiederfindest, zum Beispiel „Mit neuer Wohnung“.",
+    "namensvorschlag": "Prüfung vom {{datum}}",
+    "einwilligungFehlt": "Ohne deine Einwilligung können wir nichts speichern",
+    "speichern": "Speichern"
+  },
+  "einwilligung": {
+    "titel": "Was wir speichern",
+    "antworten": "deine Antworten und das letzte Ergebnis",
+    "gesundheit": "auch Angaben zur Gesundheit, etwa Schwangerschaft oder Behinderung",
+    "andere": "auch Angaben zu anderen, etwa Partner, Kinder oder Eltern",
+    "schutz": "Alles liegt verschlüsselt. Du kannst es jederzeit löschen.",
+    "zustimmung": "Ich willige ein, dass EligibilityCheck diese Angaben speichert, auch die zur Gesundheit, damit ich später weitermachen kann. Ich kann das jederzeit widerrufen, indem ich die Prüfung oder mein Konto lösche."
+  },
+  "konto": {
+    "schliessen": "Schließen",
+    "anlegenText": "Wir brauchen nur eine E-Mail-Adresse und ein Passwort. Deinen Namen wollen wir nicht wissen.",
+    "email": "E-Mail-Adresse",
+    "passwort": "Passwort",
+    "passwortRegel": "Mindestens 12 Zeichen. Drei, vier zufällige Wörter hintereinander sind gut.",
+    "passwortAnzeigen": "Anzeigen",
+    "bleiben": "Auf diesem Gerät 30 Tage angemeldet bleiben",
+    "anlegen": "Konto anlegen",
+    "anmelden": "Anmelden",
+    "schonEins": "Ich habe schon ein Konto",
+    "neuesAnlegen": "Neues Konto anlegen",
+    "vergessen": "Passwort vergessen?",
+    "vergessenTitel": "Neues Passwort",
+    "vergessenText": "Nenne uns deine E-Mail-Adresse. Gibt es dazu ein Konto, schicken wir dir einen Link für ein neues Passwort. Er gilt eine Stunde.",
+    "vergessenVerschickt": "Schau in dein Postfach. Hast du noch ein Ergebnis offen, lass diesen Tab offen und melde dich danach hier an.",
+    "linkSchicken": "Link schicken",
+    "zurueckZumAnmelden": "Zurück zum Anmelden",
+    "fehler": {
+      "netz": "Keine Verbindung zum Server. Versuche es gleich noch einmal.",
+      "angaben": "Einige Angaben konnten wir nicht speichern. Prüfe sie bitte noch einmal im Formular.",
+      "server": "Das hat nicht geklappt, unser Server hatte ein Problem. Versuche es gleich noch einmal."
+    }
+  },
+  "pruefungen": {
+    "ueberschrift": "Meine Prüfungen",
+    "laedt": "Wir laden deine Prüfungen …",
+    "anmelden": "Melde dich an, um deine gespeicherten Prüfungen zu sehen. Ein Konto legst du an, wenn du ein Ergebnis speicherst.",
+    "gespeichertAm": "Gespeichert am {{datum}}",
+    "veraltet": "Seitdem haben sich Regelsätze geändert. Beim Öffnen rechnen wir neu.",
+    "oeffnen": "Öffnen",
+    "oeffnenName": "{{name}} öffnen",
+    "loeschen": "Löschen",
+    "loeschenName": "{{name}} löschen",
+    "neu": "Neue Prüfung starten",
+    "leer": {
+      "titel": "Noch nichts gespeichert",
+      "text": "Mach eine Prüfung. Am Ende kannst du sie hier ablegen und später weitermachen."
+    },
+    "frage": "Prüfung löschen?",
+    "frageText": "Wir löschen „{{name}}“ sofort. Das lässt sich nicht rückgängig machen.",
+    "endgueltig": "Endgültig löschen",
+    "behalten": "Behalten",
+    "geloescht": "„{{name}}“ ist gelöscht.",
+    "konto": {
+      "titel": "Dein Konto",
+      "frist": "Meldest du dich 24 Monate nicht an, löschen wir Konto und Prüfungen. Vorher schreiben wir dir eine E-Mail.",
+      "abmelden": "Abmelden",
+      "loeschen": "Konto löschen",
+      "frage": "Konto löschen?",
+      "frageText": "Wir löschen dein Konto und alle gespeicherten Prüfungen sofort. Das lässt sich nicht rückgängig machen. Aus unseren Sicherungen verschwinden sie nach 30 Tagen.",
+      "passwort": "Passwort zur Bestätigung",
+      "geloescht": "Dein Konto und alle gespeicherten Prüfungen sind gelöscht."
+    }
+  },
+  "kontoSeiten": {
+    "bestaetigen": {
+      "titel": "E-Mail-Adresse bestätigen",
+      "text": "Noch ein Klick, dann ist deine Adresse bestätigt.",
+      "knopf": "Adresse bestätigen",
+      "fertig": "Deine Adresse ist bestätigt. Geh jetzt zurück zu dem Tab mit deinem Ergebnis und speichere es dort. Diesen Tab kannst du schließen."
+    },
+    "zuruecksetzen": {
+      "feld": "Neues Passwort",
+      "knopf": "Passwort speichern",
+      "neuerLink": "Neuen Link anfordern",
+      "fertig": "Dein neues Passwort gilt. Auf allen Geräten bist du jetzt abgemeldet. Melde dich mit dem neuen Passwort an."
     }
   },
   "fusszeile": {

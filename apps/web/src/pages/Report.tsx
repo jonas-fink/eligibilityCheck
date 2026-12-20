@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { PruefungResponse } from '@eligibilitycheck/shared';
+import type { GespeicherteEingaben, PruefungResponse } from '@eligibilitycheck/shared';
 import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { fuehrePruefungDurch } from '../api/pruefung.js';
+import { KontenContext } from '../context/konten-context.js';
 import { leereSession } from '../context/wizard-context.js';
 import { istOertlich } from '../antragswege.js';
 import { ErgebnisKarte } from '../components/ErgebnisKarte.js';
 import { Folgeleistungen } from '../components/Folgeleistungen.js';
+import { SpeicherKarte } from '../components/SpeicherKarte.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import { useWohngemeinde } from '../hooks/use-wohngemeinde.js';
+import { langesDatum } from './MeinePruefungen.js';
 import { baueHaushalt, baueSystemAnswers, heute } from '../schemas/wizard-schritte.js';
 
 type Zustand =
@@ -39,7 +42,10 @@ function istWiederholbar(fehler: unknown): boolean {
  */
 export function Report() {
   const { t } = useTranslation();
-  const { eingaben, interessierendeSysteme } = useWizard();
+  const { eingaben, interessierendeSysteme, gespeichert } = useWizard();
+  const konten = useContext(KontenContext);
+  /** Beim Betreten: aus „Meine Prüfungen“ geoeffnet. Was hier erst gespeichert wird, zaehlt nicht. */
+  const geoeffnet = useRef(gespeichert).current;
   const [zustand, setZustand] = useState<Zustand>({ art: 'laedt' });
 
   /**
@@ -223,6 +229,15 @@ export function Report() {
         {t('report.gerechnetFuer')} {t('report.rechtsstand', { version: rechtsstandVersion })}
       </p>
 
+      {geoeffnet && (
+        <p className="hinweis hinweis-erklaerung">
+          {t('report.geoeffnet', {
+            name: geoeffnet.name,
+            datum: langesDatum(geoeffnet.geaendertAm),
+          })}
+        </p>
+      )}
+
       {/* architektur.md 12.2 — veraltete Rechtsstaende werden sichtbar */}
       {!rechtsstandAktuell && (
         <p className="hinweis hinweis-rueckfrage">
@@ -266,6 +281,17 @@ export function Report() {
 
       {/* SPEC.md 6.5.7 — unter allen Ergebniskarten, auch auf Papier; ohne Hinweise kein Block */}
       <Folgeleistungen hinweise={folgeleistungen} personen={angaben.current.eingaben.personen} />
+
+      {konten && (
+        <SpeicherKarte
+          inhalt={{
+            // Zod kennt die Wizard-Felder bewusst nicht (shared/gespeichert.ts)
+            eingaben: angaben.current.eingaben as unknown as GespeicherteEingaben,
+            interessierendeSysteme: angaben.current.interessierendeSysteme,
+            ergebnis: zustand.antwort,
+          }}
+        />
+      )}
 
       <div className="flex flex-wrap gap-3">
         {/* Kein Server-PDF: der Browser druckt oder speichert als PDF (design-system.md 8) */}

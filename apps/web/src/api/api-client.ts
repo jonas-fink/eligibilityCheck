@@ -33,21 +33,29 @@ export class NetzwerkFehler extends Error {
 }
 
 export async function getJson<T>(pfad: string, signal?: AbortSignal): Promise<T> {
-  return anfrage<T>(pfad, { method: 'GET', ...(signal ? { signal } : {}) });
+  return rufe<T>(pfad, { method: 'GET', ...(signal ? { signal } : {}) });
 }
 
 export async function postJson<T>(pfad: string, nutzlast: unknown): Promise<T> {
-  return anfrage<T>(pfad, {
-    method: 'POST',
+  return anfrage<T>(pfad, 'POST', nutzlast);
+}
+
+export async function anfrage<T>(
+  pfad: string,
+  method: 'POST' | 'PUT' | 'DELETE',
+  nutzlast: unknown = {},
+): Promise<T> {
+  return rufe<T>(pfad, {
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(nutzlast),
   });
 }
 
-async function anfrage<T>(pfad: string, optionen: RequestInit): Promise<T> {
+async function rufe<T>(pfad: string, optionen: RequestInit): Promise<T> {
   let antwort: Response;
   try {
-    // Cookies fuer die spaeteren Konto-Endpunkte (architektur.md 9)
+    // Cookies fuer die Konto-Endpunkte (architektur.md 9)
     antwort = await fetch(`${BASIS}${pfad}`, { credentials: 'same-origin', ...optionen });
   } catch {
     throw new NetzwerkFehler();

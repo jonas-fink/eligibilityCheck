@@ -106,7 +106,7 @@
 }
 
 /* ===========================================================================
-   Helles Design — zweite Palette, per Schalter in der Kopfzeile
+   Helles Design — zweite Palette, per Schalter in der Fusszeile
    (data-theme="light" am <html>, gesetzt in index.html vor dem ersten Bild).
    Nur was sich unterscheidet, steht hier; Schrift, Radien, Bewegung bleiben.
    Pink traegt auf Weiss als Text nur 2,6:1 — deshalb ein tieferes Magenta.
@@ -349,6 +349,11 @@
     flex-direction: column;
     gap: --spacing(4);
   }
+  /* „Wohnberechtigungsschein“ ist breiter als die Karte auf einem schmalen Telefon */
+  .ergebnis h3 {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
   .ergebnis[data-rolle='ja'] {
     border-color: var(--color-ja-line);
     border-top-color: var(--color-ja);
@@ -434,6 +439,33 @@
   }
 
   /* --- Hinweise — drei Sorten, drei Bedeutungen -------------------------- */
+  .dialog {
+    margin: auto;
+    width: min(34rem, calc(100% - --spacing(6)));
+    max-height: calc(100dvh - --spacing(6));
+    overflow-y: auto;
+    padding: --spacing(5);
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-field);
+    border-radius: var(--radius-card);
+  }
+  .dialog::backdrop {
+    background-color: rgb(10 6 24 / 0.72);
+  }
+
+  .textknopf {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--color-brand);
+    cursor: pointer;
+  }
+
   .hinweis {
     display: flex;
     align-items: flex-start;

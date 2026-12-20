@@ -4,6 +4,7 @@ dist-types/
 dist-types-node/
 build/
 coverage/
+test-results/
 
 # Niemals committen — siehe docs/konventionen.md 9
 .env
@@ -18,3 +19,4 @@ coverage/
 .turbo/
 
 
+e2e/*.tsbuildinfo

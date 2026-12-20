@@ -53,3 +53,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # docs/architektur.md 14 — braucht den Build von oben
+      - name: End-to-End
+        run: npm run test:e2e

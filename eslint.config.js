@@ -139,7 +139,7 @@ export default tseslint.config(
   // einen Default-Export. Die Regel aus konventionen.md 3 gilt fuer Quellcode,
   // nicht fuer Dateien, deren Form das Werkzeug vorgibt.
   {
-    files: ['**/vite.config.ts', '**/vitest.config.ts', 'eslint.config.js'],
+    files: ['**/vite.config.ts', '**/vitest.config.ts', 'playwright.config.ts', 'eslint.config.js'],
     rules: { 'no-restricted-syntax': 'off' },
   },
 );

@@ -626,6 +626,8 @@ Nach Wirkung gewichtet, nicht nach Pyramidendogma:
 
 **Konten testen gegen eine echte MongoDB**, weil es um Eindeutigkeit und gleichzeitige Zugriffe geht: in der CI als Dienst, lokal mit `MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test`. Ohne die Variable werden diese Tests lokal übersprungen, in der CI nie.
 
+**Der End-to-End-Pfad** steht in `e2e/konto.spec.ts` (Playwright, im installierten Chrome, Telefonbreite). Er läuft gegen die gebaute App, startet die API selbst und liest ihre Mails aus der Ausgabe: `npm run build && MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm run test:e2e`. Er deckt auch zwei Tabs mit abgelaufenem Zugang, das zweite Gerät, den Passwort-Reset und das Löschen des Kontos ab.
+
 ## 15. Offene Punkte dieses Dokuments
 
 - [ ] **Datenschutz-Folgenabschätzung** (Art. 35 DSGVO) vor dem Start der Konten prüfen: gespeicherte Gesundheits- und Finanzdaten sind ein naheliegender Anlass. Ohne Konten speichert die App nichts davon

@@ -17,12 +17,14 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "pruefe:links": "node --import tsx scripts/pruefe-links.js",
     "dev:api": "npm run dev --workspace @eligibilitycheck/api",
     "dev:web": "npm run dev --workspace @eligibilitycheck/web"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.37.0",
     "eslint-plugin-import-x": "^4.16.1",
     "globals": "^16.4.0",

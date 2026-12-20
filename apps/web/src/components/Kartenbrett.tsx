@@ -38,9 +38,6 @@ export function Kartenbrett({
     <fieldset className="flex flex-col gap-5">
       <legend className="nur-vorlesen">{t('wizard.schritte.auswahl')}</legend>
 
-      {/* SPEC.md 5.1 — die UI erklaert die Gruppenlogik in einem Satz */}
-      <p className="hinweis hinweis-erklaerung">{t('wizard.auswahlHinweis')}</p>
-
       <div className="kartenbrett" data-austeilen={austeilen || undefined}>
         {sortiert.map((system, i) => (
           <SystemKarte
@@ -60,6 +57,10 @@ export function Kartenbrett({
       {beruehrt && gewaehlt.length === 0 && (
         <p className="feld-fehler">{t('wizard.mindestensEine')}</p>
       )}
+
+      {/* SPEC.md 5.1 — die UI erklaert die Gruppenlogik in einem Satz.
+          Unter den Karten, damit auf dem Telefon zuerst die Auswahl zu sehen ist */}
+      <p className="hinweis hinweis-erklaerung">{t('wizard.auswahlHinweis')}</p>
 
       <div className="hand">
         <p role="status" className="shrink-0 font-display font-bold">

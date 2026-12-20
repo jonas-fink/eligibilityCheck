@@ -128,15 +128,15 @@ Kommt eine neue Paarung dazu (etwa eine neue Fläche), gehört sie in die Liste 
 
 `prefers-reduced-motion` schaltet alles ab, global in `@layer base`.
 
-### 7.1 Das Kartenbrett (geplant, 2026-12-17)
+### 7.1 Das Kartenbrett (gebaut 2026-12-20)
 
 Der zweite inszenierte Moment neben den Ergebniskarten, nur im Auswahlschritt ([SPEC.md](../SPEC.md) 5.3).
 
-- **Brett**: Raster statt Liste, zwei Spalten auf dem Telefon, drei bis vier auf breiten Schirmen. Karten behalten ihren Platz, auch wenn sie gewählt sind — springende Karten verlieren den Tastaturfokus.
+- **Brett**: Raster statt Liste, zwei Spalten auf dem Telefon, drei ab 600 px (vom Nutzer so entschieden: neun Karten füllen das Raster, die Seite bleibt schmal). Karten behalten ihren Platz, auch wenn sie gewählt sind — springende Karten verlieren den Tastaturfokus.
 - **Auswählen**: Die Karte hebt sich, kippt leicht und bekommt Markenrand und Häkchen. Abwählen legt sie zurück.
 - **Hand**: Am unteren Rand sammeln sich die gewählten Karten klein als Fächer, dazu die Zahl („3 ausgewählt“). Der Fächer ist Schmuck (`aria-hidden`), die Zahl wird vorgelesen.
 - **Austeilen**: Beim ersten Öffnen legen sich die Karten einmal kurz nacheinander aufs Brett, zusammen unter 600 ms. Beim Zurückblättern nicht noch einmal.
-- **Technik**: CSS-Transitions und `transform`, keine Animationsbibliothek. Die Karten bleiben das `label` um eine Checkbox, wie `SystemKarte` heute.
+- **Technik**: CSS-Transitions und `transform`, keine Animationsbibliothek. Die Karten bleiben das `label` um eine Checkbox, siehe `Kartenbrett.tsx`.
 - **Ohne Bewegung**: Bei `prefers-reduced-motion` bleiben Rand, Häkchen und Zahl. Nichts geht verloren.
 - **Kontrast**: Neue Flächen und Illustrationsfarben kommen in `kontrast.test.ts`. Farbe trägt weiterhin nie allein (2.5).
 
@@ -152,7 +152,7 @@ Die **Druckansicht** stellt in beiden Designs die Tokens auf Schwarz auf Weiß u
 
 - [x] **Fehlerseiten** (`pages/Fehlerseiten.tsx`): unbekannte Adresse als Catch-all-Route („Diese Seite gibt es nicht.“), Absturz als `errorElement` der Wurzelroute („Hier ist etwas schiefgelaufen.“, Neu laden / Startseite). Beide im normalen Rahmen, beide ohne technische Details — die Fehlermeldung wird nie angezeigt, sie kann Angaben enthalten. Kein Versprechen, dass Angaben erhalten sind: Stürzt der Report ab, hat er den Speicher schon geleert
 - [ ] Kontobereich: Dialog auf der Report-Seite, Liste gespeicherter Haushalte, Konto löschen — kommt mit Schritt E ([PROJEKT.md](../PROJEKT.md) 8)
-- [ ] Kartenbrett: je Leistung eine Illustration als Inline-SVG (7.1)
+- [x] Kartenbrett: je Leistung eine Illustration als Inline-SVG (`SystemBild.tsx`). Vier Rollen statt Farbwerte, alle aus Tokens; auf gewählten Karten wechselt der Grund auf die Markenfarbe (7.1)
 - [ ] Leerzustände: gespeicherte Prüfungen, wenn noch keine da ist
 - [x] Ladezustand des Reports — ohne Spinner und ohne Schimmer (7): gleiche Überschrift, Statuszeile als `role="status"`, je ausgewählter Leistung eine Platzhalterkarte mit ihrem Namen, `aria-busy` bis zum Ergebnis. Die Seite steht schon in ihrer späteren Form da, nichts springt
 - [ ] Der Hinweis auf einen veralteten Rechtsstand ([architektur.md](architektur.md) 12.2) braucht eine eigene Darstellung

@@ -97,6 +97,8 @@
     },
     "auswahlHinweis": "Manche dieser Leistungen hängen zusammen — wir prüfen sie gemeinsam, damit das Ergebnis stimmt.",
     "mindestensEine": "Bitte wähle mindestens eine Leistung aus.",
+    "ausgewaehlt": "{{zahl}} ausgewählt",
+    "nichtsAusgewaehlt": "Noch nichts ausgewählt",
     "gemeindeHinweis": "Zu dieser Postleitzahl gehören mehrere Gemeinden mit unterschiedlichen Mietstufen. Die Mietstufe bestimmt beim Wohngeld die Höchstgrenze — deshalb fragen wir hier nach.",
     "person": {
       "ich": "Du",

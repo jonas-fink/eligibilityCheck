@@ -136,7 +136,7 @@ Die API lauscht auf Port 8000, das Frontend auf 5174 und leitet `/api` dorthin w
 **Als Nächstes**:
 
 1. **Vorbehalte 2027**: Prüftermine 02.01., 04.01., 08.01., 11.01., 15.01.2027 (Details unter „Termine“) — an jedem wird die CI rot
-2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A, B und C fertig, als Nächstes D (Kartenbrett)
+2. **Ausbau v0.19** nach dem Plan in Abschnitt 8 — A bis D fertig, als Nächstes E (Konten)
 3. **Vor dem Livegang klären**: Elterngeld-Spannen mit dem amtlichen Rechner (familienportal.de) vergleichen; zählt Elterngeld beim KiZ-Mindesteinkommen voll (DA-KiZ C.1 Abs. 2) oder gilt § 10 Abs. 5 BEEG? Bei einer Beratungsstelle nachfragen
 
 **Offene Punkte (bewusst liegen gelassen)**:
@@ -221,9 +221,9 @@ Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umse
 
 ### D — Kartenbrett
 
-1. Entwurf im Browser mit den echten Karten, gemeinsam ansehen und abnehmen — **Entwurf fertig 2026-12-20**, Abnahme offen: [kartenbrett.html](docs/entwuerfe/kartenbrett.html)
-2. `SystemAuswahl`/`SystemKarte` aus `Wizard.tsx` in eine eigene Komponente ziehen und umbauen
-3. Illustrationen
+1. Entwurf im Browser mit den echten Karten, gemeinsam ansehen und abnehmen — **abgenommen 2026-12-20**, drei Spalten
+2. `SystemAuswahl`/`SystemKarte` aus `Wizard.tsx` in eine eigene Komponente ziehen und umbauen — **fertig 2026-12-20** (`Kartenbrett.tsx`)
+3. Illustrationen — **fertig 2026-12-20** (`SystemBild.tsx`)
 
 **Fertig, wenn**: die bestehenden Auswahl-Tests unverändert bestehen, alles mit Tastatur und mit `prefers-reduced-motion` geht und die Kontrasttests grün sind.
 

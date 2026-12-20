@@ -480,6 +480,225 @@
   .fortschritt > span[data-erledigt='true'] {
     background-size: 100% 100%;
   }
+
+  /* --- Kartenbrett (docs/design-system.md 7.1) -----------------------------
+     Der zweite inszenierte Moment, nur im Auswahlschritt.                 */
+  .kartenbrett {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: --spacing(3.5);
+  }
+  @media (width >= 37.5rem) {
+    .kartenbrett {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: --spacing(4.5);
+    }
+  }
+  .spielkarte {
+    --kipp: -1.6deg;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--color-card);
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-card);
+    cursor: pointer;
+    transition:
+      transform 260ms var(--ease-weich),
+      border-color 160ms var(--ease-weich),
+      box-shadow 260ms var(--ease-weich);
+  }
+  .spielkarte:nth-child(even) {
+    --kipp: 1.4deg;
+  }
+  .spielkarte:hover {
+    border-color: var(--color-line-field);
+  }
+  .spielkarte:active {
+    transform: scale(0.98);
+  }
+  .spielkarte:has(:checked) {
+    border-color: var(--color-brand);
+    transform: translateY(-6px) rotate(var(--kipp));
+    box-shadow: 0 14px 24px -12px rgb(0 0 0 / 0.55);
+  }
+  .spielkarte:has(:disabled) {
+    border-style: dashed;
+    background-color: transparent;
+    cursor: not-allowed;
+    transform: none;
+  }
+  /* Der Ring liegt um die ganze Karte, nicht nur um die Checkbox. */
+  .spielkarte:has(:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .spielkarte > input {
+    appearance: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    background-color: var(--color-card);
+    border: 2px solid var(--color-line-field);
+    border-radius: 9999px;
+    outline: none;
+    cursor: inherit;
+    /* Tab-Fokus darf nicht hinter der klebenden Hand landen */
+    scroll-margin-block: 1.5rem 18rem;
+  }
+  .spielkarte > input::after {
+    content: '';
+    width: 8px;
+    height: 14px;
+    margin-top: -3px;
+    border: solid var(--color-on-brand);
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform 200ms var(--ease-weich);
+  }
+  .spielkarte > input:checked {
+    background-color: var(--color-brand);
+    border-color: var(--color-card);
+  }
+  .spielkarte > input:checked::after {
+    transform: rotate(45deg) scale(1);
+  }
+  /* Neun Karten, zusammen 580 ms. `backwards`, damit danach wieder die
+     Transform der gewaehlten Karte gilt. */
+  .kartenbrett[data-austeilen] > .spielkarte {
+    animation: austeilen 260ms var(--ease-weich) backwards;
+    animation-delay: calc(var(--i) * 40ms);
+  }
+
+  /* Illustrationen: vier Rollen, alle aus Tokens (SystemBild.tsx). */
+  .bild {
+    --g: var(--color-muted);
+    --a: var(--color-ink);
+    --b: var(--color-line-field);
+    --c: var(--color-brand);
+    display: block;
+    width: 100%;
+    background-color: var(--g);
+    transition: background-color 160ms var(--ease-weich);
+  }
+  .spielkarte > :checked ~ .bild,
+  .faecher .bild {
+    --g: var(--color-brand);
+    --a: var(--color-on-brand);
+    --b: color-mix(in srgb, var(--color-on-brand) 45%, var(--color-brand));
+    --c: var(--color-ink);
+  }
+  .bild :is(.la, .lb, .lc, .lg) {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bild .fa {
+    fill: var(--a);
+  }
+  .bild .la {
+    stroke: var(--a);
+  }
+  .bild .fb {
+    fill: var(--b);
+  }
+  .bild .lb {
+    stroke: var(--b);
+  }
+  .bild .fc {
+    fill: var(--c);
+  }
+  .bild .lc {
+    stroke: var(--c);
+  }
+  .bild .fg {
+    fill: var(--g);
+  }
+  .bild .lg {
+    stroke: var(--g);
+  }
+
+  /* Die Hand: klebt am unteren Rand, solange das Brett zu sehen ist. */
+  .hand {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: --spacing(4);
+    height: 76px;
+    margin-inline: calc(--spacing(5) * -1);
+    padding-inline: --spacing(5);
+    background-color: var(--color-card);
+    border-top: 1px solid var(--color-line);
+  }
+  @media (width >= 45rem) {
+    .hand {
+      border: 1px solid var(--color-line);
+      border-bottom: none;
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+    }
+  }
+  .faecher {
+    position: relative;
+    flex: 1;
+    max-width: 260px;
+    height: 100%;
+  }
+  .faecher > span {
+    position: absolute;
+    right: calc((var(--n) - 1 - var(--i)) * min(24px, (100% - 66px) / max(var(--n) - 1, 1)) + 8px);
+    bottom: 8px;
+    display: grid;
+    align-items: center;
+    width: 46px;
+    height: 62px;
+    overflow: hidden;
+    background-color: var(--color-brand);
+    border: 2px solid var(--color-card);
+    border-radius: 9px;
+    transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * min(4deg, 16deg / var(--n))));
+    transform-origin: 50% 160%;
+    transition:
+      transform 260ms var(--ease-weich),
+      right 260ms var(--ease-weich);
+    animation: ziehen 260ms var(--ease-weich);
+  }
+  .faecher .bild {
+    width: 80px;
+    max-width: none;
+    margin-left: -14px;
+  }
+
+  /* Ohne Bewegung bleiben Rand, Haekchen und Zahl — kein Kippen. */
+  @media (prefers-reduced-motion: reduce) {
+    .spielkarte,
+    .spielkarte:has(:checked) {
+      transform: none;
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes austeilen {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(5deg);
+  }
+}
+
+@keyframes ziehen {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+  }
 }
 
 @keyframes aufsteigen {

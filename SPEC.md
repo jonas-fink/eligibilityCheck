@@ -147,9 +147,9 @@ Das ist **keine Kür, sondern Pflicht**: Die Postleitzahl- und Gemeindedaten ste
 
 Der zweite Zweck ist fachlich: Die Mietstufe ist die eine Zahl, bei der Nutzer am ehesten widersprechen werden („meine Stadt ist doch teurer"). Eine nachvollziehbare Quelle ist dort die einzige belastbare Antwort.
 
-### 5.3 Auswahl als Kartenbrett (geplant, v0.19)
+### 5.3 Auswahl als Kartenbrett (v0.19, gebaut 2026-12-20)
 
-Schritt 2 des Wizards (Auswahl der Leistungen) wird vom Listenblock zum Kartenbrett: Jede Leistung ist eine Karte mit eigener Illustration, einem Satz Erklärung und einer spürbaren Reaktion beim Auswählen. Gestaltung und Bewegung: [docs/design-system.md](docs/design-system.md) 7.1.
+Der Auswahlschritt des Wizards ist ein Kartenbrett: Jede Leistung ist eine Karte mit eigener Illustration, einem Satz Erklärung und einer spürbaren Reaktion beim Auswählen. Gestaltung und Bewegung: [docs/design-system.md](docs/design-system.md) 7.1.
 
 - **Es bleibt dieselbe Auswahl.** Das Brett ändert die Darstellung, nicht die Daten (`interessierendeSysteme`) und nicht die Gruppenlogik aus 5.1.
 - **Jede Karte bleibt eine echte Checkbox.** Tastatur, Screenreader und `prefers-reduced-motion` funktionieren wie heute. Kein Wischen oder Ziehen als einziger Weg.

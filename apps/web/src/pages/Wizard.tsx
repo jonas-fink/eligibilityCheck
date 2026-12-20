@@ -1,15 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
-  BERECHNETE_SYSTEME,
   ERWERBSFAEHIGKEIT,
   GRUNDRENTENZEITEN_ANTWORTEN,
   RENTENARTEN,
-  SYSTEM_KEYS,
   UNTERHALTSEMPFAENGER,
-  type SystemKey,
 } from '@eligibilitycheck/shared';
 import { BabSchritt } from './BabSchritt.js';
 import { BafoegSchritt } from './BafoegSchritt.js';
@@ -17,6 +14,7 @@ import { ElterngeldSchritt } from './ElterngeldSchritt.js';
 import { Auswahl } from '../components/Auswahl.js';
 import { Feld } from '../components/Feld.js';
 import { GemeindeRueckfrage } from '../components/GemeindeRueckfrage.js';
+import { Kartenbrett } from '../components/Kartenbrett.js';
 import { useGemeinden } from '../hooks/use-gemeinden.js';
 import { useWizard } from '../hooks/use-wizard.js';
 import {
@@ -455,7 +453,7 @@ export function Wizard() {
       )}
 
       {aktuell === 'auswahl' && (
-        <SystemAuswahl gewaehlt={interessierendeSysteme} umschalten={schalteSystem} />
+        <Kartenbrett gewaehlt={interessierendeSysteme} umschalten={schalteSystem} />
       )}
 
       {aktuell === 'bafoeg' && (
@@ -547,107 +545,6 @@ function PersonKarte({
         </button>
       )}
     </fieldset>
-  );
-}
-
-function SystemAuswahl({
-  gewaehlt,
-  umschalten,
-}: {
-  gewaehlt: readonly SystemKey[];
-  umschalten: (system: SystemKey) => void;
-}) {
-  const { t } = useTranslation();
-  const [beruehrt, setBeruehrt] = useState(false);
-  const verfuegbar = new Set<SystemKey>(BERECHNETE_SYSTEME);
-  // Was rechnet, steht oben; was noch kommt, darunter — Reihenfolge sonst wie SYSTEM_KEYS
-  const sortiert = [...SYSTEM_KEYS].sort(
-    (a, b) => Number(verfuegbar.has(b)) - Number(verfuegbar.has(a)),
-  );
-
-  return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="nur-vorlesen">{t('wizard.schritte.auswahl')}</legend>
-
-      {/* SPEC.md 5.1 — die UI erklaert die Gruppenlogik in einem Satz */}
-      <p className="hinweis hinweis-erklaerung">{t('wizard.auswahlHinweis')}</p>
-
-      {sortiert.map((system) => (
-        <SystemKarte
-          key={system}
-          system={system}
-          verfuegbar={verfuegbar.has(system)}
-          gewaehlt={gewaehlt.includes(system)}
-          umschalten={() => {
-            setBeruehrt(true);
-            umschalten(system);
-          }}
-        />
-      ))}
-
-      {beruehrt && gewaehlt.length === 0 && (
-        <p className="feld-fehler">{t('wizard.mindestensEine')}</p>
-      )}
-    </fieldset>
-  );
-}
-
-/**
- * Eine Leistung als Karte. Die ganze Karte ist das Label, damit sie auf dem
- * Telefon ueberall antippbar ist. Der Name der Checkbox ist nur der Titel
- * (`aria-labelledby`), die Beschreibung haengt als `aria-describedby` daran —
- * sonst laese der Screenreader beides als einen langen Namen vor.
- *
- * Noch nicht rechnende Systeme sind sichtbar, aber gesperrt: Sie zeigen, was
- * kommt, und koennen keinen leeren Report mehr ausloesen.
- */
-function SystemKarte({
-  system,
-  verfuegbar,
-  gewaehlt,
-  umschalten,
-}: {
-  system: SystemKey;
-  verfuegbar: boolean;
-  gewaehlt: boolean;
-  umschalten: () => void;
-}) {
-  const { t } = useTranslation();
-  const id = useId();
-
-  return (
-    <label
-      className={`karte bedienbar flex items-start gap-4 ${
-        verfuegbar
-          ? 'cursor-pointer has-[:checked]:border-[var(--color-brand)]'
-          : 'cursor-not-allowed border-dashed bg-transparent'
-      }`}
-    >
-      <input
-        type="checkbox"
-        checked={gewaehlt && verfuegbar}
-        disabled={!verfuegbar}
-        onChange={umschalten}
-        aria-labelledby={`${id}-titel`}
-        aria-describedby={`${id}-text`}
-        className="mt-0.5 size-6 shrink-0 accent-[var(--color-brand)]"
-      />
-      <span className="flex flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span id={`${id}-titel`} className="font-semibold">
-            {t(`systeme.${system}`)}
-          </span>
-          {!verfuegbar && (
-            <span className="rounded-full border border-[var(--color-line-field)] px-2.5 py-0.5 text-sm text-[var(--color-ink-soft)]">
-              {t('wizard.kommtBald')}
-            </span>
-          )}
-        </span>
-        <span id={`${id}-text`} className="text-md text-[var(--color-ink-soft)]">
-          {t(`systemBeschreibung.${system}`)}
-        </span>
-      </span>
-    </label>
   );
 }
 

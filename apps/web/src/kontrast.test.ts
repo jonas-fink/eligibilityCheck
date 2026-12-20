@@ -65,6 +65,10 @@ const paarungen: [vordergrund: string, hintergrund: string, minimum: number][] =
   // Raender bedienbarer Elemente
   ['line-field', 'surface', RAND],
   ['line-field', 'card', RAND],
+  // Kartenbrett: Illustration auf ihrem Grund, Rand der Checkbox auf der
+  // gewaehlten Karte (Hauptfarbe auf Pink ist 'on-brand' auf 'brand', oben)
+  ['line-field', 'muted', RAND],
+  ['card', 'brand', RAND],
   // Statuspillen: Kernfarbe als Text auf ihrer Flaeche, und Grundtext darauf
   ...['ja', 'vielleicht', 'neutral', 'info'].flatMap(
     (rolle) =>

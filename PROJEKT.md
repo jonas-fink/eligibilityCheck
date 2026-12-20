@@ -234,6 +234,6 @@ Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umse
 3. Haushalt speichern, öffnen, ändern, löschen; Konto löschen — **Backend fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.2)
 4. Dialog im Report, Liste „Meine Prüfungen“, Einwilligung — **fertig 2026-12-20** (Entwurf freigegeben). Der End-to-End-Pfad läuft als Test in der CI (`e2e/konto.spec.ts`). Offen: der Einwilligungstext braucht eine rechtliche Prüfung
 5. Löschlauf für inaktive Konten — **fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.4); der Cronjob selbst wird beim Ausrollen eingerichtet
-6. Vor dem Freischalten: `/security-review`, Datenschutztexte, AV-Verträge, Folgenabschätzung, geprobte Wiederherstellung
+6. Vor dem Freischalten: ~~Sicherheitsprüfung~~ (E1–E5 geprüft und Funde behoben 2026-12-20), Datenschutztexte, AV-Verträge, Folgenabschätzung, geprobte Wiederherstellung
 
 **Fertig, wenn**: die Pflichttests aus architektur.md 9 bestehen und der End-to-End-Pfad aus architektur.md 14 läuft. Die anonyme Prüfung bleibt ohne Speicherpfad.

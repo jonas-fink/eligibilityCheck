@@ -76,7 +76,11 @@ export class HaushaltService {
     const dokument = Types.ObjectId.isValid(id)
       ? await HaushaltModel.findOneAndUpdate(
           { _id: id, userId },
-          { ...this.verschluesselt(userId, id, inhalt), geaendertAm: new Date() },
+          {
+            // Einheitliche Schreibweise: Die Kennung geht in die Verschluesselung ein
+            ...this.verschluesselt(userId, new Types.ObjectId(id).toString(), inhalt),
+            geaendertAm: new Date(),
+          },
           { returnDocument: 'after' },
         )
       : null;

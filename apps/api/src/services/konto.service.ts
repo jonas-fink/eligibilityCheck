@@ -1,5 +1,10 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { Anmeldung, PasswortZuruecksetzen, Registrierung } from '@eligibilitycheck/shared';
+import type {
+  Anmeldung,
+  EmailBestaetigen,
+  PasswortZuruecksetzen,
+  Registrierung,
+} from '@eligibilitycheck/shared';
 import argon2 from 'argon2';
 import { SignJWT } from 'jose';
 import type { Types } from 'mongoose';
@@ -8,6 +13,7 @@ import {
   RefreshTokenModel,
   UserModel,
   VerifizierungsTokenModel,
+  type UserDokument,
   type VerifizierungsTokenDokument,
 } from '../models/konto.model.js';
 import {
@@ -62,6 +68,12 @@ const neuesToken = () => randomBytes(32).toString('base64url');
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 const inMs = (ms: number) => new Date(Date.now() + ms);
 
+/** Setzt die Frist der Inaktivitaetsloeschung zurueck, samt einer schon verschickten Warnung. */
+const aktivJetzt = (dazu: { emailVerifiziert?: true; passwordHash?: string } = {}) => ({
+  $set: { ...dazu, zuletztAngemeldet: new Date() },
+  $unset: { loeschungAngekuendigtAm: 1 },
+});
+
 /** Alles, was an einem Konto haengt, ausser dem Konto selbst. */
 const loescheDaten = (userId: Types.ObjectId) =>
   Promise.all([
@@ -108,21 +120,44 @@ export class KontoService {
       await this.sendeMail(mailSchonRegistriert(email, `${this.appUrl}/konto/passwort-vergessen`));
       return;
     }
+    // Reste eines abgebrochenen Loeschlaufs gehoeren nicht ins neue Konto
+    await HaushaltModel.deleteMany({ userId: user._id });
     const token = await this.neuerLink(user._id, 'email');
     await this.sendeMail(mailBestaetigen(email, this.link('email-bestaetigen', token)));
   }
 
-  async bestaetigeEmail(token: string): Promise<void> {
-    const userId = await this.verbraucheLink(token, 'email');
-    await this.merkeAktiv(userId, { emailVerifiziert: true });
+  /**
+   * Der Link allein genuegt nicht: Wer eine fremde, noch unbestaetigte Adresse erneut
+   * registriert, setzt sein eigenes Passwort, und die Inhaberin bestaetigte es mit.
+   */
+  async bestaetigeEmail({ token, passwort }: EmailBestaetigen): Promise<void> {
+    const gefunden = await VerifizierungsTokenModel.findOne({
+      tokenHash: tokenHash(token),
+      zweck: 'email',
+      laeuftAbAm: { $gt: new Date() },
+    });
+    const user = gefunden && (await UserModel.findById(gefunden.userId));
+    if (!user) throw new KontoFehler('linkUngueltig');
+    // Ein Tippfehler verbraucht den Link nicht
+    if (!(await argon2.verify(user.passwordHash, passwort))) {
+      throw new KontoFehler('passwortFalsch');
+    }
+    // Nur genau dieses Passwort: Es kann sich seit der Pruefung geaendert haben
+    const { matchedCount } = await UserModel.updateOne(
+      { _id: user._id, passwordHash: user.passwordHash },
+      aktivJetzt({ emailVerifiziert: true }),
+    );
+    if (matchedCount === 0) throw new KontoFehler('linkUngueltig');
+    await VerifizierungsTokenModel.deleteOne({ _id: gefunden._id });
   }
 
   async meldeAn(an: Anmeldung): Promise<Sitzung> {
     const user = await UserModel.findOne({ email: an.email });
     const passt = await argon2.verify(user?.passwordHash ?? (await this.platzhalter), an.passwort);
     if (!user?.emailVerifiziert || !passt) throw new KontoFehler('anmeldungFehlgeschlagen');
-    await this.merkeAktiv(user._id);
-    return this.neueSitzung(user._id, randomUUID(), an.angemeldetBleiben);
+    await UserModel.updateOne({ _id: user._id }, aktivJetzt());
+    // Die Version von vor der Passwortpruefung: Kam ein Reset dazwischen, gilt die Sitzung nicht
+    return this.neueSitzung(user, randomUUID(), an.angemeldetBleiben);
   }
 
   /** Rotation: Jedes Refresh-Token gilt genau einmal. */
@@ -143,14 +178,19 @@ export class KontoService {
       if (verbraucht) await RefreshTokenModel.deleteMany({ familieId: verbraucht.familieId });
       throw new KontoFehler('sitzungAbgelaufen');
     }
-    const sitzung = await this.neueSitzung(altes.userId, altes.familieId, altes.angemeldetBleiben);
+    const user = await UserModel.findById(altes.userId);
+    if (user?.sitzungsVersion !== altes.sitzungsVersion) {
+      await RefreshTokenModel.deleteMany({ familieId: altes.familieId });
+      throw new KontoFehler('sitzungAbgelaufen');
+    }
+    const sitzung = await this.neueSitzung(user, altes.familieId, altes.angemeldetBleiben);
     // Wurde die Familie waehrenddessen widerrufen, darf das neue Token nicht uebrig bleiben
     if (!(await RefreshTokenModel.exists({ tokenHash: hash }))) {
       await RefreshTokenModel.deleteMany({ familieId: altes.familieId });
       throw new KontoFehler('sitzungAbgelaufen');
     }
     // Wer angemeldet bleibt, meldet sich nie neu an — sonst gaelte er als inaktiv (10.4)
-    await this.merkeAktiv(altes.userId);
+    await UserModel.updateOne({ _id: altes.userId }, aktivJetzt());
     return sitzung;
   }
 
@@ -171,7 +211,14 @@ export class KontoService {
     const userId = await this.verbraucheLink(token, 'passwort');
     const passwordHash = await argon2.hash(passwort, ARGON2);
     // Der Link kam an der Adresse an, damit ist sie auch bestaetigt
-    await this.merkeAktiv(userId, { passwordHash, emailVerifiziert: true });
+    await UserModel.updateOne(
+      { _id: userId },
+      {
+        ...aktivJetzt({ passwordHash, emailVerifiziert: true }),
+        // Beendet auch Access-Tokens, die sonst noch bis zu 15 Minuten galten
+        $inc: { sitzungsVersion: 1 },
+      },
+    );
     await RefreshTokenModel.deleteMany({ userId });
   }
 
@@ -245,19 +292,8 @@ export class KontoService {
     return ergebnis;
   }
 
-  /** Setzt die Frist der Inaktivitaetsloeschung zurueck, samt einer schon verschickten Warnung. */
-  private async merkeAktiv(
-    userId: Types.ObjectId,
-    dazu: { emailVerifiziert?: true; passwordHash?: string } = {},
-  ): Promise<void> {
-    await UserModel.updateOne(
-      { _id: userId },
-      { $set: { ...dazu, zuletztAngemeldet: new Date() }, $unset: { loeschungAngekuendigtAm: 1 } },
-    );
-  }
-
   private async neueSitzung(
-    userId: Types.ObjectId,
+    { _id: userId, sitzungsVersion }: Pick<UserDokument, '_id' | 'sitzungsVersion'>,
     familieId: string,
     angemeldetBleiben: boolean,
   ): Promise<Sitzung> {
@@ -267,10 +303,11 @@ export class KontoService {
       familieId,
       userId,
       angemeldetBleiben,
+      sitzungsVersion,
       laeuftAbAm: inMs(ERNEUERUNG_MS),
     });
-    // Nur sub, iat, exp — keine E-Mail-Adresse im Token
-    const zugang = await new SignJWT()
+    // Nur Kennung, Version und Zeiten — keine E-Mail-Adresse im Token
+    const zugang = await new SignJWT({ ver: sitzungsVersion })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(userId.toString())
       .setIssuedAt()

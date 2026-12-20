@@ -39,7 +39,11 @@ export function authController(konto: KontoService, sicher: boolean) {
 
   /** Antwortet sofort: Die Dauer verriete sonst, ob es zu der Adresse ein Konto gibt. */
   function imHintergrund(req: Request, res: Response, arbeit: Promise<void>): void {
-    arbeit.catch((fehler: unknown) => req.log.error({ err: fehler }, 'Mail nicht verschickt'));
+    arbeit.catch((fehler: unknown) => {
+      // Nur die Art: Die Meldung eines Mailanbieters kann die Adresse enthalten (11.2)
+      const art = fehler instanceof Error ? fehler.name : 'unbekannt';
+      req.log.error({ art }, 'Mail nicht verschickt');
+    });
     res.status(202).json({});
   }
 
@@ -49,7 +53,7 @@ export function authController(konto: KontoService, sicher: boolean) {
       imHintergrund(req, res, konto.registriere(angaben));
     },
     async emailBestaetigen(req: Request, res: Response): Promise<void> {
-      await konto.bestaetigeEmail(EmailBestaetigenSchema.parse(req.body).token);
+      await konto.bestaetigeEmail(EmailBestaetigenSchema.parse(req.body));
       res.status(200).json({});
     },
     async anmeldung(req: Request, res: Response): Promise<void> {

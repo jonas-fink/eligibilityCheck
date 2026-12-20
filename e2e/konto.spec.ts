@@ -110,6 +110,7 @@ test('von der ersten Frage bis zum geloeschten Konto', async ({ page, browser })
 
     const mailTab = await page.context().newPage();
     await mailTab.goto(await linkAusMail('email-bestaetigen'));
+    await mailTab.getByLabel('Passwort').fill(PASSWORT);
     await knopf(mailTab, 'Adresse bestätigen').click();
     await expect(mailTab.getByText('Deine Adresse ist bestätigt')).toBeVisible();
     await mailTab.close();
@@ -175,7 +176,6 @@ test('von der ersten Frage bis zum geloeschten Konto', async ({ page, browser })
     await page.getByLabel('Neues Passwort').fill(NEUES_PASSWORT);
     await knopf(page, 'Passwort speichern').click();
     await expect(page.getByText('Dein neues Passwort gilt')).toBeVisible();
-    await geraet.clearCookies({ name: 'zugang' });
     await tab.goto('/pruefungen');
     await expect(knopf(tab, 'Anmelden')).toBeVisible();
     await geraet.close();

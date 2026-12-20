@@ -604,7 +604,7 @@
   "kontoSeiten": {
     "bestaetigen": {
       "titel": "E-Mail-Adresse bestätigen",
-      "text": "Noch ein Klick, dann ist deine Adresse bestätigt.",
+      "text": "Gib das Passwort ein, das du beim Anlegen des Kontos gewählt hast. So stellen wir sicher, dass niemand anderes ein Konto mit deiner Adresse anlegt.",
       "knopf": "Adresse bestätigen",
       "fertig": "Deine Adresse ist bestätigt. Geh jetzt zurück zu dem Tab mit deinem Ergebnis und speichere es dort. Diesen Tab kannst du schließen."
     },

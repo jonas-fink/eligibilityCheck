@@ -91,7 +91,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
   async function bestaetigtesKonto() {
     await post('registrierung', { email: EMAIL, passwort: PASSWORT }).expect(202);
     const mail = await naechsteMail(1);
-    await post('email-bestaetigen', { token: token(mail) }).expect(200);
+    await post('email-bestaetigen', { token: token(mail), passwort: PASSWORT }).expect(200);
     mails.length = 0;
   }
   const anmelden = (mehr: object = {}) =>
@@ -103,9 +103,9 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     expect(mail.an).toBe(EMAIL);
     expect(mail.text).toContain(`${APP}/konto/email-bestaetigen#`);
 
-    await post('email-bestaetigen', { token: token(mail) }).expect(200);
+    await post('email-bestaetigen', { token: token(mail), passwort: PASSWORT }).expect(200);
     // Der Link gilt nur einmal
-    await post('email-bestaetigen', { token: token(mail) }).expect(400);
+    await post('email-bestaetigen', { token: token(mail), passwort: PASSWORT }).expect(400);
 
     const antwort = await anmelden().expect(200);
     const gesetzt = antwort.get('Set-Cookie')!;
@@ -132,7 +132,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     const jwt = cookies(await anmelden())[0]!.split('=')[1]!;
     await jwtVerify(jwt, new TextEncoder().encode(JWT), { algorithms: ['HS256'] });
     const inhalt = decodeJwt(jwt);
-    expect(Object.keys(inhalt).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(Object.keys(inhalt).sort()).toEqual(['exp', 'iat', 'sub', 'ver']);
     expect(inhalt.exp! - inhalt.iat!).toBe(900);
   });
 
@@ -183,11 +183,54 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     await post('registrierung', { email: EMAIL, passwort: PASSWORT });
     const neueMail = await naechsteMail(2);
 
-    await post('email-bestaetigen', { token: token(alteMail) }).expect(400);
-    await post('email-bestaetigen', { token: token(neueMail) }).expect(200);
+    await post('email-bestaetigen', { token: token(alteMail), passwort: PASSWORT }).expect(400);
+    await post('email-bestaetigen', { token: token(neueMail), passwort: PASSWORT }).expect(200);
     await anmelden({ passwort: 'passwort des angreifers' }).expect(401);
     await anmelden().expect(200);
     expect(await UserModel.countDocuments()).toBe(1);
+  });
+
+  it('registriert jemand die Adresse waehrenddessen erneut, bestaetigt die Inhaberin nicht dessen Passwort', async () => {
+    const fremd = 'passwort des angreifers';
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    await naechsteMail(1);
+    await post('registrierung', { email: EMAIL, passwort: fremd });
+    const link = token(await naechsteMail(2));
+
+    const antwort = await post('email-bestaetigen', { token: link, passwort: PASSWORT });
+    expect(antwort.status).toBe(422);
+    expect(antwort.body.felder.passwort).toBeTruthy();
+    await anmelden({ passwort: fremd }).expect(401);
+
+    // Ausweg: Ein neues Passwort bestaetigt die Adresse mit
+    await post('passwort-vergessen', { email: EMAIL });
+    const reset = token(await naechsteMail(3));
+    await post('passwort-zuruecksetzen', { token: reset, passwort: PASSWORT }).expect(200);
+    await anmelden({ passwort: fremd }).expect(401);
+    await anmelden().expect(200);
+  });
+
+  it('eine Registrierung uebernimmt keine Haushalte aus einem abgebrochenen Loeschlauf', async () => {
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    await naechsteMail(1);
+    await HaushaltModel.create({
+      userId: (await UserModel.findOne())!._id,
+      inhalt: 'x',
+      rechtsstandVersion: 'x',
+      einwilligungAm: new Date(),
+      einwilligungVersion: 'x',
+      geaendertAm: new Date(),
+    });
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    await naechsteMail(2);
+    expect(await HaushaltModel.countDocuments()).toBe(0);
+  });
+
+  it('scheitert eine Mail, steht die Adresse nicht im Log', async () => {
+    mailKaputtFuer = EMAIL;
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT }).expect(202);
+    await vi.waitFor(() => expect(log).toContain('Mail nicht verschickt'));
+    expect(log).not.toContain(EMAIL);
   });
 
   describe('Rotation', () => {
@@ -252,7 +295,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     // Ein zu kurzes Passwort verbraucht den Link nicht
     await post('passwort-zuruecksetzen', { token: link, passwort: 'kurz' }).expect(422);
     // Der Link ist nicht fuer die Bestaetigung zu gebrauchen
-    await post('email-bestaetigen', { token: link }).expect(400);
+    await post('email-bestaetigen', { token: link, passwort: PASSWORT }).expect(400);
     await post('passwort-zuruecksetzen', { token: link, passwort: 'ein neues passwort' }).expect(
       200,
     );
@@ -269,7 +312,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     await post('registrierung', { email: EMAIL, passwort: PASSWORT });
     const link = token(await naechsteMail(1));
     await VerifizierungsTokenModel.updateMany({}, { laeuftAbAm: new Date(Date.now() - 1) });
-    await post('email-bestaetigen', { token: link }).expect(400);
+    await post('email-bestaetigen', { token: link, passwort: PASSWORT }).expect(400);
   });
 
   it('lehnt fremde und fehlende Herkunft ab (CSRF)', async () => {
@@ -336,7 +379,10 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
 
     async function konto(email: string) {
       await post('registrierung', { email, passwort: PASSWORT }).expect(202);
-      await post('email-bestaetigen', { token: token(await naechsteMail(1)) }).expect(200);
+      await post('email-bestaetigen', {
+        token: token(await naechsteMail(1)),
+        passwort: PASSWORT,
+      }).expect(200);
       mails.length = 0;
       return cookies(await anmelden({ email }).expect(200));
     }
@@ -406,12 +452,12 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
       const ich = await konto(EMAIL);
       const sub = (await UserModel.findOne())!._id.toString();
       const signiere = (geheim: string, ablauf: string) =>
-        new SignJWT()
+        new SignJWT({ ver: 0 })
           .setProtectedHeader({ alg: 'HS256' })
           .setSubject(sub)
           .setExpirationTime(ablauf)
           .sign(new TextEncoder().encode(geheim));
-      const ohneSignatur = [{ alg: 'none' }, { sub, exp: 9_999_999_999 }]
+      const ohneSignatur = [{ alg: 'none' }, { sub, ver: 0, exp: 9_999_999_999 }]
         .map((teil) => Buffer.from(JSON.stringify(teil)).toString('base64url'))
         .join('.');
       for (const wert of [
@@ -424,6 +470,27 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
         await ruf('get', '/haushalte', [`zugang=${wert}`]).expect(401);
       await ruf('get', '/haushalte', []).expect(401);
       await ruf('get', '/haushalte', ich).expect(200);
+    });
+
+    it('ein neues Passwort beendet auch noch gueltige Access-Tokens sofort', async () => {
+      const ich = await konto(EMAIL);
+      await ruf('get', '/haushalte', ich).expect(200);
+      await post('passwort-vergessen', { email: EMAIL });
+      const link = token(await naechsteMail(1));
+      await post('passwort-zuruecksetzen', { token: link, passwort: 'ein neues passwort' });
+      await ruf('get', '/haushalte', ich).expect(401);
+      const neu = cookies(await anmelden({ passwort: 'ein neues passwort' }).expect(200));
+      await ruf('get', '/haushalte', neu).expect(200);
+      // Eine Sitzung, die waehrend des Resets entstand, laesst sich nicht verlaengern
+      await UserModel.updateOne({}, { $inc: { sitzungsVersion: 1 } });
+      await post('erneuern', {}, neu).expect(401);
+    });
+
+    it('die Schreibweise der Kennung macht einen Haushalt nicht unlesbar', async () => {
+      const ich = await konto(EMAIL);
+      const { id } = (await ruf('post', '/haushalte', ich, mitEinwilligung)).body;
+      await ruf('put', `/haushalte/${id.toUpperCase()}`, ich, inhalt).expect(200);
+      await ruf('get', `/haushalte/${id}`, ich).expect(200);
     });
 
     it('schreiben nur von der eigenen Seite (CSRF)', async () => {

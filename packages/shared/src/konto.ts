@@ -41,7 +41,12 @@ export type Anmeldung = z.infer<typeof AnmeldungSchema>;
 /** Ein gestohlenes Access-Token allein soll kein Konto löschen können (architektur.md 9). */
 export const KontoLoeschenSchema = AnmeldungSchema.pick({ passwort: true });
 
-export const EmailBestaetigenSchema = z.object({ token: TokenSchema });
+/**
+ * Der Link beweist nur, wem das Postfach gehört. Das Passwort beweist, dass dieselbe
+ * Person das Konto angelegt hat (architektur.md 9).
+ */
+export const EmailBestaetigenSchema = KontoLoeschenSchema.extend({ token: TokenSchema });
+export type EmailBestaetigen = z.infer<typeof EmailBestaetigenSchema>;
 
 export const PasswortVergessenSchema = z.object({ email: EmailSchema });
 

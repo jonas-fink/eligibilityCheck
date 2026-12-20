@@ -16,6 +16,8 @@ export interface UserDokument {
   /** Argon2id, Salt und Parameter stecken im String */
   passwordHash: string;
   erstelltAm: Date;
+  /** Steht in jedem Token; ein neues Passwort zaehlt hoch und beendet damit alle Sitzungen */
+  sitzungsVersion: number;
   /** Grundlage der Inaktivitaetsloeschung (architektur.md 10.4) */
   zuletztAngemeldet?: Date;
   /** Die Warnung ist verschickt; jede Anmeldung nimmt sie zurueck (10.4) */
@@ -27,6 +29,7 @@ const UserSchema = new Schema<UserDokument>({
   emailVerifiziert: { type: Boolean, required: true },
   passwordHash: { type: String, required: true },
   erstelltAm: { type: Date, required: true },
+  sitzungsVersion: { type: Number, default: 0 },
   zuletztAngemeldet: Date,
   loeschungAngekuendigtAm: Date,
 });
@@ -39,6 +42,7 @@ export interface RefreshTokenDokument {
   familieId: string;
   userId: Types.ObjectId;
   angemeldetBleiben: boolean;
+  sitzungsVersion: number;
   laeuftAbAm: Date;
   /** Verbrauchte bleiben liegen, sonst waere Wiederverwendung nicht erkennbar */
   verwendetAm?: Date;
@@ -49,6 +53,7 @@ const RefreshTokenSchema = new Schema<RefreshTokenDokument>({
   familieId: { type: String, required: true, index: true },
   userId: { type: Schema.Types.ObjectId, required: true, index: true },
   angemeldetBleiben: { type: Boolean, required: true },
+  sitzungsVersion: { type: Number, required: true },
   laeuftAbAm: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
   verwendetAm: Date,
 });

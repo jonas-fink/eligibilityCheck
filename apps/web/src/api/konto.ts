@@ -14,7 +14,8 @@ import { ApiFehler, anfrage, getJson, postJson } from './api-client.js';
 export const registriere = (angaben: Registrierung) => postJson('/auth/registrierung', angaben);
 export const meldeAn = (angaben: Anmeldung) => postJson('/auth/anmeldung', angaben);
 export const meldeAb = () => postJson('/auth/abmeldung', {});
-export const bestaetigeEmail = (token: string) => postJson('/auth/email-bestaetigen', { token });
+export const bestaetigeEmail = (token: string, passwort: string) =>
+  postJson('/auth/email-bestaetigen', { token, passwort });
 export const fordereResetAn = (email: string) => postJson('/auth/passwort-vergessen', { email });
 export const setzePasswort = (token: string, passwort: string) =>
   postJson('/auth/passwort-zuruecksetzen', { token, passwort });

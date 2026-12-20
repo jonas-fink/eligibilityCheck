@@ -363,13 +363,15 @@ Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-T
 - **Rotation in einem Schritt**: `findOneAndUpdate` mit der Bedingung `verwendetAm` nicht gesetzt. Lesen und danach Schreiben ließe zwei gleichzeitige Anfragen durch.
 - **Zwei offene Tabs** erneuern gleichzeitig, das sähe wie Diebstahl aus. Der Client erneuert deshalb unter `navigator.locks`, über alle Tabs hinweg nacheinander.
 - **Ablauf immer im Code prüfen**, nicht nur per TTL-Index: MongoDB räumt verzögert auf.
-- **JWT**: HS256, Algorithmus beim Prüfen fest vorgegeben, Inhalt nur `sub`, `iat`, `exp`. Keine E-Mail-Adresse im Token. Paket `jose`.
+- **JWT**: HS256, Algorithmus beim Prüfen fest vorgegeben, Inhalt nur `sub`, `ver`, `iat`, `exp`. Keine E-Mail-Adresse im Token. Paket `jose`.
 - **Nach der Abmeldung** bleibt ein kopiertes Access-Token bis zu 15 Minuten gültig. Das ist der bekannte Preis von JWT und wird hingenommen. Konto löschen und Passwort ändern prüfen deshalb zusätzlich das Passwort.
 - **„Angemeldet bleiben“** ist ein Haken, standardmäßig aus. Ohne ihn ist das Refresh-Cookie ein Sitzungs-Cookie; auf geteilten Geräten ist das die sichere Voreinstellung.
 - **CSRF**: Zusätzlich zu `SameSite=Lax` prüfen alle schreibenden Endpunkte den `Origin`-Header gegen `CORS_ORIGIN`.
 - **Keine Nutzerliste**: Auch die Registrierung antwortet immer gleich. Bei einer bekannten Adresse geht eine Mail „Du hast schon ein Konto“ raus. Die Anmeldung rechnet bei unbekannter Adresse gegen einen Platzhalter-Hash, damit die Antwortzeit nichts verrät. Registrierung und Reset antworten aus demselben Grund, bevor sie arbeiten.
 - **Anmelden erst nach der Bestätigung** (geändert 2026-12-20). Vorher stand hier „Login möglich, Speichern nicht“. Das verriete, ob es ein Konto gibt: fremde Adresse registrieren, dann anmelden — klappt es, war sie neu. Unbestätigt, unbekannt und falsches Passwort geben deshalb dieselbe Antwort. Nebenbei kann niemand ohne bestätigte Adresse speichern.
 - **Unbestätigte Konten werden bei erneuter Registrierung übernommen** (neues Passwort, alter Link ungültig). Wer eine fremde Adresse vorab registriert, kommt so nicht ins spätere Konto.
+- **Bestätigen verlangt das Passwort** (Sicherheitsprüfung 2026-12-20). Der Link beweist nur, wem das Postfach gehört. Registriert jemand die Adresse erneut, bevor die Inhaberin bestätigt, gälte sonst dessen Passwort. Passt es nicht, setzt sie ein neues; das bestätigt die Adresse gleich mit.
+- **`sitzungsVersion`** am Konto steht in jedem Access- und Refresh-Token (`ver`). Ein neues Passwort zählt hoch und beendet alle Sitzungen sofort, ebenso das Löschen des Kontos. Dafür liest jede Konto-Anfrage einmal den Nutzer; nur die Abmeldung lässt ein Access-Token noch bis zu 15 Minuten gelten.
 - **Ob es Konten gibt**, sagt `GET /gesundheit` (`konten`). Ohne Konten-Konfiguration zeigt das Frontend weder „Speichern“ noch „Meine Prüfungen“.
 - **Nach dem Registrieren** bleiben Adresse und Passwort bis zur Anmeldung im Arbeitsspeicher des Tabs, nie im `sessionStorage`.
 - **Links in Mails** tragen das Token hinter `#`. Der Browser schickt es nicht mit, es landet in keinem Log.
@@ -392,6 +394,7 @@ interface User {
   oauthProvider?: 'google';
   oauthId?: string; // eindeutig je Provider
   erstelltAm: Date;
+  sitzungsVersion: number; // siehe oben
   zuletztAngemeldet?: Date; // Grundlage der Inaktivitätslöschung (10.3)
   loeschungAngekuendigtAm?: Date;
 }
@@ -472,7 +475,7 @@ interface GespeicherterHaushalt {
 - Ohne `einwilligungVersion` mit der aktuellen Fassung (`EINWILLIGUNG_VERSION`) wird nichts gespeichert. Ändert sich der Einwilligungstext, bekommt er eine neue Version
 - Höchstens 20 Haushalte je Konto
 - Ein fremder Haushalt liefert 404, nicht 403
-- Nach dem Löschen eines Kontos gilt ein Access-Token noch bis zu 15 Minuten. Es kann nichts mehr anlegen, weil das Speichern prüft, ob es das Konto noch gibt
+- Nach dem Löschen eines Kontos wird ein noch nicht abgelaufenes Access-Token abgelehnt, weil jede Anfrage prüft, ob es das Konto noch gibt
 
 ### 10.3 Schlüsselverwaltung
 

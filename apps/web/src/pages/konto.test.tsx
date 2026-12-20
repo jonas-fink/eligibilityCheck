@@ -257,13 +257,14 @@ describe('Meine Prüfungen', () => {
 });
 
 describe('Seiten hinter den Mail-Links', () => {
-  it('bestaetigt erst auf Klick, mit dem Token hinter #', async () => {
+  it('bestaetigt mit Passwort und dem Token hinter #', async () => {
     antworten['POST /auth/email-bestaetigen'] = [[200]];
     const { nutzer } = zeige('/konto/email-bestaetigen#abc');
     expect(rufe).toEqual([]);
+    await nutzer.type(await screen.findByLabelText('Passwort'), 'geheim');
     await nutzer.click(await knopf('Adresse bestätigen'));
     expect(await screen.findByText(/Deine Adresse ist bestätigt/)).toBeInTheDocument();
-    expect(koerper('POST /auth/email-bestaetigen')).toEqual({ token: 'abc' });
+    expect(koerper('POST /auth/email-bestaetigen')).toEqual({ token: 'abc', passwort: 'geheim' });
   });
 
   it('neues Passwort: Ein ungueltiger Link bietet einen neuen an', async () => {

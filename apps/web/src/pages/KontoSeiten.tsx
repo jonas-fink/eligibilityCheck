@@ -12,15 +12,17 @@ import { useFormular } from '../hooks/use-formular.js';
 const useToken = () => useLocation().hash.slice(1);
 
 /**
- * Bestaetigt erst auf Klick: Mailprogramme rufen Links vorab auf, und wer eine
- * Adresse nicht selbst angegeben hat, soll sie nicht aus Versehen bestaetigen.
+ * Verlangt das Passwort: Sonst bestaetigte ein Klick auch ein Konto, das jemand
+ * anderes mit dieser Adresse angelegt hat (docs/architektur.md 9). Passt es nicht,
+ * hilft ein neues Passwort — das bestaetigt die Adresse gleich mit.
  */
 export function EmailBestaetigen() {
   const { t } = useTranslation();
   const token = useToken();
+  const [passwort, setPasswort] = useState('');
   const [fertig, setFertig] = useState(false);
-  const { formular, meldung } = useFormular([], async () => {
-    await bestaetigeEmail(token);
+  const { formular, fehler, meldung } = useFormular(['passwort'], async () => {
+    await bestaetigeEmail(token, passwort);
     setFertig(true);
   });
   return (
@@ -33,10 +35,19 @@ export function EmailBestaetigen() {
       {!fertig && (
         <form {...formular} className="flex flex-col gap-5">
           <p>{t('kontoSeiten.bestaetigen.text')}</p>
+          <PasswortFeld
+            label={t('konto.passwort')}
+            wert={passwort}
+            onChange={setPasswort}
+            fehler={fehler.passwort}
+          />
           <Fehlermeldung text={meldung} />
           <button type="submit" className="btn btn-primaer self-start">
             {t('kontoSeiten.bestaetigen.knopf')}
           </button>
+          <Link to="/konto/passwort-vergessen" className="textknopf self-start">
+            {t('konto.vergessen')}
+          </Link>
         </form>
       )}
     </Seite>

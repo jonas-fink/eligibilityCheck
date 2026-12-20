@@ -23,7 +23,7 @@ export const mailBestaetigen = (an: string, link: string): Mail => ({
   betreff: 'Bitte bestätige deine E-Mail-Adresse',
   text: `Hallo,
 
-mit diesem Link bestätigst du deine Adresse. Danach kannst du dich anmelden:
+mit diesem Link bestätigst du deine Adresse. Dort gibst du noch einmal das Passwort ein, das du gewählt hast:
 
 ${link}
 

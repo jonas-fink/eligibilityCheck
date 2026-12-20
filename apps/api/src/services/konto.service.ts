@@ -12,6 +12,7 @@ import {
 } from '../models/konto.model.js';
 import {
   mailBestaetigen,
+  mailLoeschungAngekuendigt,
   mailPasswortReset,
   mailSchonRegistriert,
   type Mailversand,
@@ -21,7 +22,14 @@ const MINUTE = 60_000;
 const STUNDE = 60 * MINUTE;
 export const ZUGANG_MS = 15 * MINUTE;
 export const ERNEUERUNG_MS = 30 * 24 * STUNDE;
+const TAG = 24 * STUNDE;
 const LINK_MS = { email: 24 * STUNDE, passwort: STUNDE } as const;
+
+// architektur.md 10.4 — zusammen hoechstens 24 Monate ohne Anmeldung
+const INAKTIV_MONATE = 23;
+const VORWARNUNG_MS = 30 * TAG;
+/** Nie bestaetigte Adressen; der Link darin gilt nur einen Tag */
+const UNBESTAETIGT_MS = 7 * TAG;
 
 // architektur.md 9 — Startwerte nach OWASP; das Salt erzeugt argon2 selbst
 const ARGON2 = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
@@ -54,6 +62,14 @@ const neuesToken = () => randomBytes(32).toString('base64url');
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 const inMs = (ms: number) => new Date(Date.now() + ms);
 
+/** Alles, was an einem Konto haengt, ausser dem Konto selbst. */
+const loescheDaten = (userId: Types.ObjectId) =>
+  Promise.all([
+    HaushaltModel.deleteMany({ userId }),
+    RefreshTokenModel.deleteMany({ userId }),
+    VerifizierungsTokenModel.deleteMany({ userId }),
+  ]);
+
 /**
  * Registrierung, Anmeldung und Sitzungen (docs/architektur.md 9).
  *
@@ -84,7 +100,7 @@ export class KontoService {
        */
       user = await UserModel.findOneAndUpdate(
         { email, emailVerifiziert: false },
-        { $set: { passwordHash }, $setOnInsert: { erstelltAm: new Date() } },
+        { $set: { passwordHash, erstelltAm: new Date() } },
         { upsert: true, returnDocument: 'after' },
       );
     } catch (fehler) {
@@ -98,14 +114,14 @@ export class KontoService {
 
   async bestaetigeEmail(token: string): Promise<void> {
     const userId = await this.verbraucheLink(token, 'email');
-    await UserModel.updateOne({ _id: userId }, { emailVerifiziert: true });
+    await this.merkeAktiv(userId, { emailVerifiziert: true });
   }
 
   async meldeAn(an: Anmeldung): Promise<Sitzung> {
     const user = await UserModel.findOne({ email: an.email });
     const passt = await argon2.verify(user?.passwordHash ?? (await this.platzhalter), an.passwort);
     if (!user?.emailVerifiziert || !passt) throw new KontoFehler('anmeldungFehlgeschlagen');
-    await UserModel.updateOne({ _id: user._id }, { zuletztAngemeldet: new Date() });
+    await this.merkeAktiv(user._id);
     return this.neueSitzung(user._id, randomUUID(), an.angemeldetBleiben);
   }
 
@@ -134,7 +150,7 @@ export class KontoService {
       throw new KontoFehler('sitzungAbgelaufen');
     }
     // Wer angemeldet bleibt, meldet sich nie neu an — sonst gaelte er als inaktiv (10.4)
-    await UserModel.updateOne({ _id: altes.userId }, { zuletztAngemeldet: new Date() });
+    await this.merkeAktiv(altes.userId);
     return sitzung;
   }
 
@@ -155,7 +171,7 @@ export class KontoService {
     const userId = await this.verbraucheLink(token, 'passwort');
     const passwordHash = await argon2.hash(passwort, ARGON2);
     // Der Link kam an der Adresse an, damit ist sie auch bestaetigt
-    await UserModel.updateOne({ _id: userId }, { passwordHash, emailVerifiziert: true });
+    await this.merkeAktiv(userId, { passwordHash, emailVerifiziert: true });
     await RefreshTokenModel.deleteMany({ userId });
   }
 
@@ -169,16 +185,75 @@ export class KontoService {
     if (!(await argon2.verify(user.passwordHash, passwort))) {
       throw new KontoFehler('passwortFalsch');
     }
-    const loescheDaten = () =>
-      Promise.all([
-        HaushaltModel.deleteMany({ userId }),
-        RefreshTokenModel.deleteMany({ userId }),
-        VerifizierungsTokenModel.deleteMany({ userId }),
-      ]);
-    await loescheDaten();
-    await UserModel.deleteOne({ _id: userId });
+    await loescheDaten(user._id);
+    await UserModel.deleteOne({ _id: user._id });
     // Was ein anderer Tab waehrenddessen noch geschrieben hat
-    await loescheDaten();
+    await loescheDaten(user._id);
+  }
+
+  /**
+   * Der taegliche Lauf (architektur.md 10.4): warnen nach 23 Monaten ohne Anmeldung,
+   * loeschen 30 Tage nach der Warnung. Scheitert ein Konto, geht es mit dem naechsten
+   * weiter; der Lauf am folgenden Tag versucht es erneut.
+   */
+  async loescheInaktive(): Promise<{
+    geloescht: number;
+    angekuendigt: number;
+    fehler: unknown[];
+  }> {
+    const ergebnis = { geloescht: 0, angekuendigt: 0, fehler: [] as unknown[] };
+    const grenze = new Date();
+    grenze.setMonth(grenze.getMonth() - INAKTIV_MONATE);
+    const inaktiv = { emailVerifiziert: true, zuletztAngemeldet: { $lt: grenze } };
+
+    /*
+     * Erst sperren, dann loeschen. Pruefen und Sperren ist ein Schritt: Wer sich genau
+     * jetzt anmeldet, behaelt alles oder kommt nicht mehr hinein, aber nie in ein halb
+     * geloeschtes Konto. Bricht der Lauf ab, findet der naechste die gesperrten wieder.
+     */
+    await UserModel.updateMany(
+      { ...inaktiv, loeschungAngekuendigtAm: { $lte: inMs(-VORWARNUNG_MS) } },
+      { emailVerifiziert: false, erstelltAm: new Date(0) },
+    );
+    const faellig = { emailVerifiziert: false, erstelltAm: { $lt: inMs(-UNBESTAETIGT_MS) } };
+    for (const { _id } of await UserModel.find(faellig, { _id: 1 })) {
+      try {
+        await loescheDaten(_id);
+        // Noch einmal mit Bedingung: Eben neu registriert heisst behalten
+        const { deletedCount } = await UserModel.deleteOne({ ...faellig, _id });
+        ergebnis.geloescht += deletedCount;
+      } catch (fehler) {
+        ergebnis.fehler.push(fehler);
+      }
+    }
+
+    const datum = inMs(VORWARNUNG_MS).toLocaleDateString('de-DE', {
+      dateStyle: 'long',
+      timeZone: 'Europe/Berlin',
+    });
+    const ohneWarnung = { ...inaktiv, loeschungAngekuendigtAm: null };
+    for (const { _id, email } of await UserModel.find(ohneWarnung, { email: 1 })) {
+      try {
+        // Erst die Mail: Ohne verschickte Warnung darf die Frist nicht laufen
+        await this.sendeMail(mailLoeschungAngekuendigt(email, datum, `${this.appUrl}/pruefungen`));
+        await UserModel.updateOne({ ...inaktiv, _id }, { loeschungAngekuendigtAm: new Date() });
+        ergebnis.angekuendigt += 1;
+      } catch (fehler) {
+        ergebnis.fehler.push(fehler);
+      }
+    }
+    return ergebnis;
+  }
+
+  /** Setzt die Frist der Inaktivitaetsloeschung zurueck, samt einer schon verschickten Warnung. */
+  private async merkeAktiv(
+    userId: Types.ObjectId,
+    dazu: { emailVerifiziert?: true; passwordHash?: string } = {},
+  ): Promise<void> {
+    await UserModel.updateOne(
+      { _id: userId },
+      { $set: { ...dazu, zuletztAngemeldet: new Date() }, $unset: { loeschungAngekuendigtAm: 1 } },
+    );
   }
 
   private async neueSitzung(

@@ -61,3 +61,19 @@ Der Link gilt eine Stunde und nur einmal. Du hast das nicht angefordert? Dann ig
 
 ${GRUSS}`,
 });
+
+export const mailLoeschungAngekuendigt = (an: string, datum: string, link: string): Mail => ({
+  an,
+  betreff: 'Wir löschen bald dein Konto',
+  text: `Hallo,
+
+du hast dich fast zwei Jahre nicht bei EligibilityCheck angemeldet. Damit wir deine Angaben nicht länger als nötig aufbewahren, löschen wir dein Konto und alle gespeicherten Prüfungen ab dem ${datum}.
+
+Willst du sie behalten? Dann melde dich vorher einmal an:
+
+${link}
+
+Brauchst du sie nicht mehr, musst du nichts tun.
+
+${GRUSS}`,
+});

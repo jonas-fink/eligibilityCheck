@@ -510,6 +510,15 @@ Der zweite offene Punkt aus SPEC 9.1:
 
 **Ausgeführt als Cronjob des Hosters, der einen geschützten Endpunkt ruft** — nicht als `setInterval` im Anwendungsprozess. Ein Intervall im Prozess läuft bei mehreren Instanzen mehrfach und bei Neustarts gar nicht.
 
+**Gebaut 2026-12-20** (`loescheInaktive` in `konto.service.ts`, `intern.routes.ts`):
+
+- Einmal täglich: `curl -fsS -X POST -H "Authorization: Bearer $LOESCHLAUF_SECRET" https://<api>/api/v1/intern/loeschlauf`. Antwort: Anzahl gelöscht, angekündigt, fehlgeschlagen. Scheitert ein Konto, laufen die anderen weiter und die Antwort ist 500, damit der Cronjob als gescheitert gilt
+- Ohne das richtige Geheimnis 404. In Produktion startet die API mit Konten nicht ohne `LOESCHLAUF_SECRET`
+- Die Frist beginnt mit der Bestätigung der Adresse, nicht erst mit der ersten Anmeldung. Sonst fiele ein nie benutztes Konto durch
+- Ohne verschickte Warnung läuft keine Frist
+- **Nie bestätigte Adressen** werden nach 7 Tagen ohne Warnung gelöscht. Sie können von jemand anderem eingetragen sein, und es hängen keine Daten daran
+- Fällige Konten werden erst gesperrt, dann gelöscht. Bricht der Lauf ab, räumt der nächste den Rest weg
+
 **Backups sind der ehrliche Vorbehalt**: Eine Löschung wirkt in den Sicherungen erst nach deren Ablauf. Das gehört so in die Datenschutzerklärung, statt eine sofortige Vollständigkeit zu behaupten, die technisch nicht existiert.
 
 ### 10.5 Auftragsverarbeitung
@@ -621,6 +630,7 @@ Nach Wirkung gewichtet, nicht nach Pyramidendogma:
 
 - [ ] **Datenschutz-Folgenabschätzung** (Art. 35 DSGVO) vor dem Start der Konten prüfen: gespeicherte Gesundheits- und Finanzdaten sind ein naheliegender Anlass. Ohne Konten speichert die App nichts davon
 - [ ] **E-Mail-Anbieter** mit EU-Verarbeitung und AVV auswählen — Voraussetzung für Bestätigung und Reset. Bis dahin landen Mails in der Entwicklung im Terminal, und in Produktion startet die API mit Konten nicht
+- [ ] **Cronjob für den Löschlauf** (10.4) beim Ausrollen einrichten, mit Benachrichtigung bei Fehlschlag
 - [ ] **`trust proxy`** beim Ausrollen passend zum Hoster setzen. Ohne das sehen alle Rate-Limits (5.4) nur die IP des Proxys und zählen alle Nutzer zusammen
 - [ ] **Impressum, Datenschutzerklärung, Nutzungsbedingungen** — vor dem Livegang zwingend. Die Datenschutzerklärung muss die Server-Berechnung (6.2), die Backup-Frist (10.4) und alle Auftragsverarbeiter (10.5) benennen
 - [x] **Barrierefreiheit**: Zielniveau **WCAG 2.1 AA, verbindlich** — umgesetzt im Design System ([design-system.md](design-system.md)), Kontraste nachgerechnet und im Token-Kommentar belegt

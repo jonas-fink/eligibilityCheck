@@ -26,6 +26,8 @@ export interface KontenEnv extends Schluesselbund {
   datenbankName: string;
   /** signiert die Access-Tokens (architektur.md 9) */
   jwtSecret: Uint8Array;
+  /** fuer den Cronjob des Loeschlaufs (architektur.md 10.4); ohne ihn gibt es den Endpunkt nicht */
+  loeschlaufSecret: string | undefined;
 }
 
 /** Ohne `konten` laeuft nur die anonyme Pruefung — die speichert nichts. */
@@ -82,6 +84,15 @@ function ladeKonten(quelle: NodeJS.ProcessEnv): { env: KontenEnv | undefined; fe
   const jwtSecret = new TextEncoder().encode(quelle['JWT_SECRET']?.trim() ?? '');
   if (jwtSecret.length < 32) fehler.push('JWT_SECRET');
 
+  // In Produktion Pflicht: Sonst liefe der Loeschlauf nie, und niemand merkte es
+  const loeschlaufSecret = quelle['LOESCHLAUF_SECRET']?.trim() || undefined;
+  if (loeschlaufSecret ? loeschlaufSecret.length < 32 : quelle['NODE_ENV'] === 'production') {
+    fehler.push('LOESCHLAUF_SECRET');
+  }
+
   const datenbankName = quelle['MONGODB_DB']?.trim() || 'eligibilitycheck';
-  return { env: { datenbankUri, datenbankName, jwtSecret, schluessel, aktuelleVersion }, fehler };
+  return {
+    env: { datenbankUri, datenbankName, jwtSecret, loeschlaufSecret, schluessel, aktuelleVersion },
+    fehler,
+  };
 }

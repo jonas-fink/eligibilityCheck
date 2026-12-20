@@ -7,6 +7,7 @@ import { fehlerBehandlung, nichtGefunden } from './middlewares/fehler.js';
 import { korrelationsId } from './middlewares/korrelations-id.js';
 import { erstelleLogger } from './middlewares/logger.js';
 import { nurAngemeldet } from './middlewares/angemeldet.js';
+import { internRoutes } from './routes/intern.routes.js';
 import { kontoRoutes } from './routes/konto.routes.js';
 import { v1Routes } from './routes/v1.routes.js';
 import { AntragswegService } from './services/antragsweg.service.js';
@@ -62,6 +63,9 @@ export function erstelleApp(
         env.CORS_ORIGIN,
       ),
     );
+    if (env.konten.loeschlaufSecret) {
+      app.use('/api/v1', internRoutes(konto, env.konten.loeschlaufSecret));
+    }
   }
   app.use(
     '/api/v1',

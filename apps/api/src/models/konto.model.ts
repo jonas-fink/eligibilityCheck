@@ -18,6 +18,8 @@ export interface UserDokument {
   erstelltAm: Date;
   /** Grundlage der Inaktivitaetsloeschung (architektur.md 10.4) */
   zuletztAngemeldet?: Date;
+  /** Die Warnung ist verschickt; jede Anmeldung nimmt sie zurueck (10.4) */
+  loeschungAngekuendigtAm?: Date;
 }
 
 const UserSchema = new Schema<UserDokument>({
@@ -26,6 +28,7 @@ const UserSchema = new Schema<UserDokument>({
   passwordHash: { type: String, required: true },
   erstelltAm: { type: Date, required: true },
   zuletztAngemeldet: Date,
+  loeschungAngekuendigtAm: Date,
 });
 export const UserModel = model('User', UserSchema, 'users');
 

@@ -34,6 +34,8 @@ describe('Konfiguration der Konten (architektur.md 10.3)', () => {
     ['kein base64', { ENCRYPTION_KEY_V1: '!'.repeat(44) }, 'ENCRYPTION_KEY_V1'],
     ['Version ohne Schluessel', { AKTUELLE_KEY_VERSION: '2' }, 'ENCRYPTION_KEY_V2'],
     ['JWT_SECRET zu kurz', { JWT_SECRET: 'kurz-und-schlecht' }, 'JWT_SECRET'],
+    ['Loeschlauf-Geheimnis zu kurz', { LOESCHLAUF_SECRET: 'zu-kurz' }, 'LOESCHLAUF_SECRET'],
+    ['Produktion ohne Loeschlauf', { NODE_ENV: 'production' }, 'LOESCHLAUF_SECRET'],
     ['unsinnige Version', { AKTUELLE_KEY_VERSION: 'neu' }, 'AKTUELLE_KEY_VERSION'],
   ])('bricht ab: %s — nennt den Namen, nie den Wert', (_, aenderung, name) => {
     const quelle = { ...voll, ...aenderung };
@@ -45,7 +47,7 @@ describe('Konfiguration der Konten (architektur.md 10.3)', () => {
     }
     expect(meldung).toContain(name);
     for (const wert of Object.values(quelle))
-      if (wert && wert.length > 3) expect(meldung).not.toContain(wert);
+      if (wert && wert.length > 3 && wert !== 'production') expect(meldung).not.toContain(wert);
   });
 
   it('verraet bei einer gescheiterten Verbindung keine Zugangsdaten', async () => {

@@ -22,6 +22,7 @@ it.runIf(process.env['CI'])('die CI hat eine Datenbank', () => expect(uri).toBeT
 
 const APP = 'http://localhost:5174';
 const JWT = 'j'.repeat(43);
+const LAUF = 'l'.repeat(43);
 const SCHLUESSEL = randomBytes(32);
 const PASSWORT = 'korrekt pferd batterie';
 const EMAIL = 'mia@example.org';
@@ -31,6 +32,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
   let post: ReturnType<typeof erstellePost>;
   let mails: Mail[];
   let log: string;
+  let mailKaputtFuer: string | undefined;
 
   const erstellePost =
     (origin = APP) =>
@@ -54,6 +56,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     );
     mails = [];
     log = '';
+    mailKaputtFuer = undefined;
     const env = ladeEnv({
       // nicht 'test': Dort schweigt der Logger, und wir wollen mitlesen
       NODE_ENV: 'development',
@@ -61,12 +64,18 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
       MONGODB_URI: uri,
       ENCRYPTION_KEY_V1: SCHLUESSEL.toString('base64'),
       JWT_SECRET: JWT,
+      LOESCHLAUF_SECRET: LAUF,
     });
     // Je Test eine eigene App, damit die Rate-Limits sich nicht vermischen
     app = erstelleApp(
       env,
       { write: (zeile) => void (log += zeile) },
-      { mail: (mail) => Promise.resolve(void mails.push(mail)) },
+      {
+        mail: (mail) => {
+          if (mail.an === mailKaputtFuer) return Promise.reject(new Error(`an ${mail.an}`));
+          return Promise.resolve(void mails.push(mail));
+        },
+      },
     );
     post = erstellePost();
   });
@@ -481,6 +490,102 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
       await ruf('post', '/haushalte', ich, mitEinwilligung).expect(401);
       expect(await HaushaltModel.countDocuments()).toBe(1);
       await anmelden().expect(401);
+    });
+  });
+
+  describe('Loeschlauf (architektur.md 10.4)', () => {
+    const laufe = (geheimnis = LAUF) =>
+      request(app).post('/api/v1/intern/loeschlauf').set('Authorization', `Bearer ${geheimnis}`);
+    const vorTagen = (tage: number) => new Date(Date.now() - tage * 86_400_000);
+    const ALT = vorTagen(23 * 31);
+
+    /** Ein bestaetigtes Konto mit einem Haushalt; das Passwort spielt hier keine Rolle. */
+    async function lege(email: string, felder: object) {
+      const user = await UserModel.create({
+        email,
+        emailVerifiziert: true,
+        passwordHash: 'x',
+        erstelltAm: vorTagen(900),
+        ...felder,
+      });
+      await HaushaltModel.create({
+        userId: user._id,
+        inhalt: 'x',
+        rechtsstandVersion: 'x',
+        einwilligungAm: ALT,
+        einwilligungVersion: 'x',
+        geaendertAm: ALT,
+      });
+    }
+    const uebrig = async () => (await UserModel.find().sort({ email: 1 })).map((u) => u.email);
+
+    it('warnt nach 23 Monaten einmal, loescht erst 30 Tage danach samt Haushalten', async () => {
+      await lege('aktiv@example.org', { zuletztAngemeldet: vorTagen(22 * 30) });
+      await lege('warnen@example.org', { zuletztAngemeldet: ALT });
+      await lege('wartet@example.org', {
+        zuletztAngemeldet: ALT,
+        loeschungAngekuendigtAm: vorTagen(29),
+      });
+      await lege('weg@example.org', {
+        zuletztAngemeldet: ALT,
+        loeschungAngekuendigtAm: vorTagen(31),
+      });
+
+      const { body } = await laufe().expect(200);
+      expect(body).toEqual({ geloescht: 1, angekuendigt: 1, fehlgeschlagen: 0 });
+      expect(await uebrig()).toEqual([
+        'aktiv@example.org',
+        'warnen@example.org',
+        'wartet@example.org',
+      ]);
+      expect(await HaushaltModel.countDocuments()).toBe(3);
+      expect(mails.map((m) => m.an)).toEqual(['warnen@example.org']);
+      expect(mails[0]!.text).toContain(`${APP}/pruefungen`);
+
+      // Am naechsten Tag: keine zweite Mail, nichts weiter geloescht
+      await laufe().expect(200, { geloescht: 0, angekuendigt: 0, fehlgeschlagen: 0 });
+    });
+
+    it('eine Anmeldung nimmt die Warnung zurueck', async () => {
+      await bestaetigtesKonto();
+      // Bestaetigt, aber nie angemeldet: zaehlt ab der Bestaetigung
+      expect((await UserModel.findOne())!.zuletztAngemeldet).toBeInstanceOf(Date);
+      await UserModel.updateOne(
+        {},
+        { zuletztAngemeldet: ALT, loeschungAngekuendigtAm: vorTagen(31) },
+      );
+      await anmelden().expect(200);
+      expect((await UserModel.findOne())!.loeschungAngekuendigtAm).toBeUndefined();
+      await laufe().expect(200, { geloescht: 0, angekuendigt: 0, fehlgeschlagen: 0 });
+    });
+
+    it('ohne verschickte Warnung laeuft keine Frist; die anderen kommen trotzdem dran', async () => {
+      await lege('a-kaputt@example.org', { zuletztAngemeldet: ALT });
+      await lege('b@example.org', { zuletztAngemeldet: ALT });
+      mailKaputtFuer = 'a-kaputt@example.org';
+      await laufe().expect(500, { geloescht: 0, angekuendigt: 1, fehlgeschlagen: 1 });
+      const kaputt = await UserModel.findOne({ email: mailKaputtFuer });
+      expect(kaputt!.loeschungAngekuendigtAm).toBeUndefined();
+      expect(log).toContain('Loeschlauf');
+      expect(log).not.toContain('a-kaputt');
+    });
+
+    it('raeumt nie bestaetigte Adressen nach einer Woche weg, frisch registrierte nicht', async () => {
+      const offen = { emailVerifiziert: false };
+      await lege('alt@example.org', { ...offen, erstelltAm: vorTagen(8) });
+      await lege('neu@example.org', { ...offen, erstelltAm: vorTagen(6) });
+      await lege('wieder@example.org', { ...offen, erstelltAm: vorTagen(8) });
+      await post('registrierung', { email: 'wieder@example.org', passwort: PASSWORT });
+      await naechsteMail(1);
+      expect((await laufe().expect(200)).body.geloescht).toBe(1);
+      expect(await uebrig()).toEqual(['neu@example.org', 'wieder@example.org']);
+    });
+
+    it('ohne das Geheimnis gibt es den Endpunkt nicht', async () => {
+      await lege('weg@example.org', { zuletztAngemeldet: ALT, loeschungAngekuendigtAm: ALT });
+      await laufe('l'.repeat(42)).expect(404);
+      await request(app).post('/api/v1/intern/loeschlauf').expect(404);
+      expect(await UserModel.countDocuments()).toBe(1);
     });
   });
 });

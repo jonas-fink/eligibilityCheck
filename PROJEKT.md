@@ -233,7 +233,7 @@ Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umse
 2. Registrierung, E-Mail-Bestätigung, Anmeldung, Rotation, Abmeldung, Passwort-Reset — **Backend fertig 2026-12-20**, die Oberfläche kommt mit Punkt 4, der echte Mailversand mit dem Anbieter
 3. Haushalt speichern, öffnen, ändern, löschen; Konto löschen — **Backend fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.2)
 4. Dialog im Report, Liste „Meine Prüfungen“, Einwilligung — **fertig 2026-12-20** (Entwurf freigegeben). Offen: der End-to-End-Pfad als automatischer Test, bisher nur von Hand im Browser durchgespielt; der Einwilligungstext braucht eine rechtliche Prüfung
-5. Löschlauf für inaktive Konten
+5. Löschlauf für inaktive Konten — **fertig 2026-12-20** ([architektur.md](docs/architektur.md) 10.4); der Cronjob selbst wird beim Ausrollen eingerichtet
 6. Vor dem Freischalten: `/security-review`, Datenschutztexte, AV-Verträge, Folgenabschätzung, geprobte Wiederherstellung
 
 **Fertig, wenn**: die Pflichttests aus architektur.md 9 bestehen und der End-to-End-Pfad aus architektur.md 14 läuft. Die anonyme Prüfung bleibt ohne Speicherpfad.

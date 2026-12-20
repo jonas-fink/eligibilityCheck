@@ -12,7 +12,7 @@ on:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
-    # Fuer die Tests der Konten (apps/api/src/routes/auth.routes.test.ts)
+    # Fuer die Tests der Konten (apps/api/src/routes/konto.routes.test.ts)
     services:
       mongodb:
         image: mongo:8

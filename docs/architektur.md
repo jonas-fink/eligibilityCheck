@@ -155,10 +155,10 @@ Ein Controller enthält keine `if`-Kaskade über Fachregeln, ein Service kein `r
 | `POST`   | `/api/v1/auth/passwort-zuruecksetzen` | Token  | Reset abschließen                                                                   |
 | `GET`    | `/api/v1/haushalte`                   | ja     | gespeicherte Haushalte des Kontos                                                   |
 | `POST`   | `/api/v1/haushalte`                   | ja     | Haushalt speichern (der Einwilligungsschritt)                                       |
-| `GET`    | `/api/v1/haushalte/:id`               | ja     | einzelner Haushalt samt Prüfhistorie                                                |
+| `GET`    | `/api/v1/haushalte/:id`               | ja     | einzelner Haushalt samt letztem Ergebnis                                            |
 | `PUT`    | `/api/v1/haushalte/:id`               | ja     | ändern                                                                              |
 | `DELETE` | `/api/v1/haushalte/:id`               | ja     | löschen, sofort und endgültig                                                       |
-| `DELETE` | `/api/v1/konto`                       | ja     | Konto und alle Haushalte löschen                                                    |
+| `DELETE` | `/api/v1/konto`                       | ja     | Konto und alle Haushalte löschen, verlangt das Passwort im Körper                   |
 
 **`POST /pruefung` ist bewusst kein `GET`.** Ein `GET` mit Einkommensdaten im Query-String landet in Server-Logs, Proxy-Caches und der Browser-History. Der Endpunkt antwortet zusätzlich mit `Cache-Control: no-store`.
 
@@ -354,7 +354,7 @@ SPEC 7 nennt „JWT-Sessions". Das wird hier präzisiert, weil die naheliegende 
 
 Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-Token-Tabelle in MongoDB, und die braucht keine eigene Infrastruktur.
 
-**Präzisierungen für die Umsetzung (2026-12-17)** — im Backend gebaut 2026-12-20 (`konto.service.ts`, `auth.routes.ts`), `navigator.locks` kommt mit der Oberfläche:
+**Präzisierungen für die Umsetzung (2026-12-17)** — im Backend gebaut 2026-12-20 (`konto.service.ts`, `konto.routes.ts`), `navigator.locks` kommt mit der Oberfläche:
 
 - **Hashing und Salting**: Argon2id erzeugt je Passwort ein eigenes zufälliges Salt und legt es samt Parametern im Hash-String ab. Es gibt also **kein** eigenes Salt-Feld und keine selbst gebaute Salt-Logik. Startwerte: 19 MiB Speicher, 2 Durchläufe, Parallelität 1. Paket `argon2`, weil `crypto.argon2` in Node erst ab 24.7 existiert und dort als experimentell geführt wird; die CI läuft auf Node 22.
 - **Passwortregel**: mindestens 12 Zeichen, höchstens 128, keine Zeichenklassen-Vorschriften. Einfügen aus dem Passwortmanager bleibt erlaubt.
@@ -463,6 +463,15 @@ interface GespeicherterHaushalt {
 - Beim Lesen läuft der Inhalt durch das Zod-Schema. Passt ein alter Stand nicht mehr, übernimmt der Wizard, was passt, und fragt den Rest neu ab.
 - Die Collection `pruefungen` (10.1) **entfällt**: Gespeichert wird nur das letzte Ergebnis (entschieden 2026-12-17, SPEC 7).
 
+**Gebaut 2026-12-20** (`haushalt.service.ts`, `packages/shared/src/gespeichert.ts`):
+
+- Gespeichert wird der **Rohtext des Wizards**, nicht der Haushalt in Cent. Der Server prüft Form und Größe, nicht die einzelnen Felder: Er deutet sie nicht, und ein neues Feld im Wizard braucht hier keine Änderung
+- Passt ein altes Ergebnis nicht mehr zum Format, kommt der Haushalt mit `ergebnis: null` zurück, die Angaben bleiben
+- Ohne `einwilligungVersion` mit der aktuellen Fassung (`EINWILLIGUNG_VERSION`) wird nichts gespeichert. Ändert sich der Einwilligungstext, bekommt er eine neue Version
+- Höchstens 20 Haushalte je Konto
+- Ein fremder Haushalt liefert 404, nicht 403
+- Nach dem Löschen eines Kontos gilt ein Access-Token noch bis zu 15 Minuten. Es kann nichts mehr anlegen, weil das Speichern prüft, ob es das Konto noch gibt
+
 ### 10.3 Schlüsselverwaltung
 
 | Frage                   | Festlegung                                                                                                                                                                                   |
@@ -495,7 +504,7 @@ Der zweite offene Punkt aus SPEC 9.1:
 | Anwendungs-Logs                      | 14 Tage                                                                   | Hoster-Einstellung          |
 | Datenbank-Backups                    | 30 Tage                                                                   | Atlas                       |
 
-**Inaktivitätslöschung**: Ein täglicher Lauf sucht Konten mit `zuletztAngemeldet` älter als 23 Monate, verschickt eine Ankündigung an die hinterlegte Adresse und setzt `loeschungAngekuendigtAm`. Nach 30 weiteren Tagen ohne Anmeldung wird gelöscht. Eine Anmeldung in dieser Zeit setzt beides zurück.
+**Inaktivitätslöschung**: Ein täglicher Lauf sucht Konten mit `zuletztAngemeldet` älter als 23 Monate, verschickt eine Ankündigung an die hinterlegte Adresse und setzt `loeschungAngekuendigtAm`. Nach 30 weiteren Tagen ohne Anmeldung wird gelöscht. Eine Anmeldung in dieser Zeit setzt beides zurück. Auch das Erneuern einer Sitzung zählt als Anmeldung: Wer angemeldet bleibt, gälte sonst als inaktiv.
 
 **Ausgeführt als Cronjob des Hosters, der einen geschützten Endpunkt ruft** — nicht als `setInterval` im Anwendungsprozess. Ein Intervall im Prozess läuft bei mehreren Instanzen mehrfach und bei Neustarts gar nicht.
 

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { HaushaltModel } from '../models/haushalt.model.js';
 import { RefreshTokenModel, UserModel, VerifizierungsTokenModel } from '../models/konto.model.js';
 
 /**
@@ -16,7 +17,9 @@ export async function verbindeDatenbank(
     await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: zeitlimitMs });
     // Erst mit den Indizes ist eine E-Mail-Adresse wirklich eindeutig
     await Promise.all(
-      [UserModel, RefreshTokenModel, VerifizierungsTokenModel].map((modell) => modell.init()),
+      [UserModel, RefreshTokenModel, VerifizierungsTokenModel, HaushaltModel].map((modell) =>
+        modell.init(),
+      ),
     );
   } catch (fehler) {
     // Nur die Art des Fehlers: Die Originalmeldung kann Adresse und Zugangsdaten enthalten

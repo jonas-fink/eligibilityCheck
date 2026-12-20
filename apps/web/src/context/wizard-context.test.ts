@@ -1,7 +1,16 @@
+import { GespeicherteEingabenSchema } from '@eligibilitycheck/shared';
 import { describe, expect, it } from 'vitest';
-import { LEERE_EINGABEN, reduziere, type WizardState } from './wizard-context.js';
+import { LEERE_EINGABEN, neuePerson, reduziere, type WizardState } from './wizard-context.js';
 
 describe('Wizard-Zustand', () => {
+  it('laesst sich speichern: Alle Angaben passen unveraendert in den Vertrag', () => {
+    const eingaben = {
+      ...LEERE_EINGABEN,
+      personen: [neuePerson('ich', 'p1'), neuePerson('kind', 'p2')],
+    };
+    expect(GespeicherteEingabenSchema.parse(eingaben)).toEqual(eingaben);
+  });
+
   it('vergisst die gewaehlte Gemeinde, wenn sich die Postleitzahl aendert', () => {
     const vorher: WizardState = {
       schritt: 1,

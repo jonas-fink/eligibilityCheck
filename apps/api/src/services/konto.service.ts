@@ -3,6 +3,7 @@ import type { Anmeldung, PasswortZuruecksetzen, Registrierung } from '@eligibili
 import argon2 from 'argon2';
 import { SignJWT } from 'jose';
 import type { Types } from 'mongoose';
+import { HaushaltModel } from '../models/haushalt.model.js';
 import {
   RefreshTokenModel,
   UserModel,
@@ -27,7 +28,15 @@ const ARGON2 = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, paralle
 
 /** Fachfehler; den Statuscode waehlt die Fehler-Middleware (architektur.md 11.1). */
 export class KontoFehler extends Error {
-  constructor(readonly art: 'anmeldungFehlgeschlagen' | 'sitzungAbgelaufen' | 'linkUngueltig') {
+  constructor(
+    readonly art:
+      | 'anmeldungFehlgeschlagen'
+      | 'sitzungAbgelaufen'
+      | 'linkUngueltig'
+      | 'passwortFalsch'
+      | 'haushaltNichtGefunden'
+      | 'zuVieleHaushalte',
+  ) {
     super(art);
     this.name = 'KontoFehler';
   }
@@ -124,6 +133,8 @@ export class KontoService {
       await RefreshTokenModel.deleteMany({ familieId: altes.familieId });
       throw new KontoFehler('sitzungAbgelaufen');
     }
+    // Wer angemeldet bleibt, meldet sich nie neu an — sonst gaelte er als inaktiv (10.4)
+    await UserModel.updateOne({ _id: altes.userId }, { zuletztAngemeldet: new Date() });
     return sitzung;
   }
 
@@ -146,6 +157,28 @@ export class KontoService {
     // Der Link kam an der Adresse an, damit ist sie auch bestaetigt
     await UserModel.updateOne({ _id: userId }, { passwordHash, emailVerifiziert: true });
     await RefreshTokenModel.deleteMany({ userId });
+  }
+
+  /**
+   * Sofort und vollstaendig (architektur.md 10.4). Die Haushalte zuerst: Bricht es
+   * mittendrin ab, gibt es das Konto noch, und der Mensch kann es erneut versuchen.
+   */
+  async loescheKonto(userId: string, passwort: string): Promise<void> {
+    const user = await UserModel.findById(userId);
+    if (!user) throw new KontoFehler('sitzungAbgelaufen');
+    if (!(await argon2.verify(user.passwordHash, passwort))) {
+      throw new KontoFehler('passwortFalsch');
+    }
+    const loescheDaten = () =>
+      Promise.all([
+        HaushaltModel.deleteMany({ userId }),
+        RefreshTokenModel.deleteMany({ userId }),
+        VerifizierungsTokenModel.deleteMany({ userId }),
+      ]);
+    await loescheDaten();
+    await UserModel.deleteOne({ _id: userId });
+    // Was ein anderer Tab waehrenddessen noch geschrieben hat
+    await loescheDaten();
   }
 
   private async neueSitzung(

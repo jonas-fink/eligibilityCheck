@@ -6,10 +6,12 @@ import type { Env } from './config/env.js';
 import { fehlerBehandlung, nichtGefunden } from './middlewares/fehler.js';
 import { korrelationsId } from './middlewares/korrelations-id.js';
 import { erstelleLogger } from './middlewares/logger.js';
-import { authRoutes } from './routes/auth.routes.js';
+import { nurAngemeldet } from './middlewares/angemeldet.js';
+import { kontoRoutes } from './routes/konto.routes.js';
 import { v1Routes } from './routes/v1.routes.js';
 import { AntragswegService } from './services/antragsweg.service.js';
 import { GemeindenService } from './services/gemeinden.service.js';
+import { HaushaltService } from './services/haushalt.service.js';
 import { KontoService } from './services/konto.service.js';
 import { mailInsTerminal, type Mailversand } from './services/mail.service.js';
 import { PruefungService } from './services/pruefung.service.js';
@@ -51,7 +53,15 @@ export function erstelleApp(
   if (env.konten) {
     const [appUrl = ''] = env.CORS_ORIGIN;
     const konto = new KontoService(env.konten.jwtSecret, appUrl, optionen.mail ?? mailInsTerminal);
-    app.use('/api/v1/auth', authRoutes(konto, env.CORS_ORIGIN));
+    app.use(
+      '/api/v1',
+      kontoRoutes(
+        konto,
+        new HaushaltService(env.konten),
+        nurAngemeldet(env.konten.jwtSecret),
+        env.CORS_ORIGIN,
+      ),
+    );
   }
   app.use(
     '/api/v1',

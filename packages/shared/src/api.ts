@@ -184,6 +184,9 @@ export const PROBLEM_TYPEN = {
   anmeldungFehlgeschlagen: '/probleme/anmeldung-fehlgeschlagen',
   sitzungAbgelaufen: '/probleme/sitzung-abgelaufen',
   linkUngueltig: '/probleme/link-ungueltig',
+  passwortFalsch: '/probleme/passwort-falsch',
+  haushaltNichtGefunden: '/probleme/haushalt-nicht-gefunden',
+  zuVieleHaushalte: '/probleme/zu-viele-haushalte',
   fremdeHerkunft: '/probleme/fremde-herkunft',
   intern: '/probleme/intern',
 } as const;

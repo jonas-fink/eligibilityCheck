@@ -22,13 +22,13 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
-## 2026-12-20 — E1 und E2: Datenbank, Verschlüsselung, Anmeldung (Backend)
+## 2026-12-20 — E1 bis E3: Konten im Backend
 
-**Gemacht**: E1 Mongoose-Anbindung, Konfigurationsprüfung, AES-256-GCM (`verschluesselung.service.ts`). E2 alle Auth-Endpunkte (`konto.service.ts`, `auth.routes.ts`, `packages/shared/src/konto.ts`) mit den Pflichttests aus [architektur.md](docs/architektur.md) 9, live über HTTP durchgespielt. Sicherheitsupdates für sechs Pakete
+**Gemacht**: E1 Mongoose-Anbindung, Konfigurationsprüfung, AES-256-GCM (`verschluesselung.service.ts`). E2 alle Auth-Endpunkte (`konto.service.ts`, `konto.routes.ts`, `packages/shared/src/konto.ts`) mit den Pflichttests aus [architektur.md](docs/architektur.md) 9, live über HTTP durchgespielt. E3 Haushalte speichern, öffnen, ändern, löschen und Konto löschen (`haushalt.service.ts`, `packages/shared/src/gespeichert.ts`). Sicherheitsupdates für sechs Pakete
 **Entschieden**: Anmelden erst nach der E-Mail-Bestätigung ([architektur.md](docs/architektur.md) 9); Konten-Konfiguration alles oder nichts, Start bricht ohne Datenbank ab (10.3). `npm run dev` liest die `.env`
 **Offen**: E-Mail-Anbieter (Mails landen im Terminal, in Produktion startet die API mit Konten nicht), Datenschutztexte; große Updates für `i18next` und Vitest (`npm audit`)
 **Vorsicht**: Konten-Tests laufen lokal nur mit `MONGODB_TEST_URI` ([architektur.md](docs/architektur.md) 14). Der Entwicklungsserver schreibt in den Atlas-Cluster aus der `.env`
-**Als Nächstes**: E3 Haushalt speichern, öffnen, ändern, löschen; Konto löschen ([PROJEKT.md](PROJEKT.md) 8). Braucht eine Middleware, die das Access-Token prüft; ab 02.01.2027 die Vorbehalte
+**Als Nächstes**: E4 Oberfläche ([PROJEKT.md](PROJEKT.md) 8, Ablauf in [SPEC.md](SPEC.md) 7): Dialog im Report, Seiten `/konto/email-bestaetigen`, `/konto/passwort-vergessen`, `/konto/passwort-zuruecksetzen` (Token hinter `#`), „Meine Prüfungen“, Einwilligungstext zu `EINWILLIGUNG_VERSION`, Erneuern unter `navigator.locks`. Ab 02.01.2027 die Vorbehalte
 
 ---
 

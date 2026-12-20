@@ -1,13 +1,16 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { decodeJwt, jwtVerify } from 'jose';
+import { EINWILLIGUNG_VERSION } from '@eligibilitycheck/shared';
+import { decodeJwt, jwtVerify, SignJWT } from 'jose';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { erstelleApp } from '../app.js';
 import { trenneDatenbank, verbindeDatenbank } from '../config/datenbank.js';
 import { ladeEnv } from '../config/env.js';
+import { HaushaltModel } from '../models/haushalt.model.js';
 import { RefreshTokenModel, UserModel, VerifizierungsTokenModel } from '../models/konto.model.js';
 import type { Mail } from '../services/mail.service.js';
+import { verschluessele } from '../services/verschluesselung.service.js';
 
 /**
  * Gegen eine echte MongoDB, denn geprueft werden Eindeutigkeit und gleichzeitige
@@ -19,6 +22,7 @@ it.runIf(process.env['CI'])('die CI hat eine Datenbank', () => expect(uri).toBeT
 
 const APP = 'http://localhost:5174';
 const JWT = 'j'.repeat(43);
+const SCHLUESSEL = randomBytes(32);
 const PASSWORT = 'korrekt pferd batterie';
 const EMAIL = 'mia@example.org';
 
@@ -44,7 +48,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
   });
   beforeEach(async () => {
     await Promise.all(
-      [UserModel, RefreshTokenModel, VerifizierungsTokenModel].map((m) =>
+      [UserModel, RefreshTokenModel, VerifizierungsTokenModel, HaushaltModel].map((m) =>
         (m as typeof UserModel).deleteMany(),
       ),
     );
@@ -55,7 +59,7 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
       NODE_ENV: 'development',
       CORS_ORIGIN: APP,
       MONGODB_URI: uri,
-      ENCRYPTION_KEY_V1: randomBytes(32).toString('base64'),
+      ENCRYPTION_KEY_V1: SCHLUESSEL.toString('base64'),
       JWT_SECRET: JWT,
     });
     // Je Test eine eigene App, damit die Rate-Limits sich nicht vermischen
@@ -288,6 +292,196 @@ describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
     expect(log).toContain('/auth/anmeldung');
     for (const wert of [EMAIL, PASSWORT, ...c.map((x) => x.split('=')[1]!)])
       expect(log).not.toContain(wert);
+  });
+
+  describe('Gespeicherte Haushalte (architektur.md 10.2)', () => {
+    const ergebnis = {
+      ergebnisse: [],
+      folgeleistungen: [],
+      rechtsstandVersion: '2026-01',
+      rechtsstandAktuell: true,
+    };
+    const inhalt = {
+      name: 'Mit neuer Wohnung',
+      eingaben: {
+        personen: [{ id: 'p1', rolle: 'ich', nettoMonatlich: '1100', schwanger: true }],
+        plz: '24113',
+        bafoeg: { art: 'uni' },
+      },
+      interessierendeSysteme: ['wohngeld'],
+      ergebnis,
+    };
+    const mitEinwilligung = { ...inhalt, einwilligungVersion: EINWILLIGUNG_VERSION };
+
+    type Methode = 'get' | 'post' | 'put' | 'delete';
+    const sende = (methode: Methode, pfad: string) => {
+      const agent = request(app);
+      return agent[methode](`/api/v1${pfad}`);
+    };
+    const ruf = (methode: Methode, pfad: string, c: string[], body?: object) =>
+      sende(methode, pfad)
+        // wie der Browser: beim Lesen kein Origin
+        .set(methode === 'get' ? {} : { Origin: APP })
+        .set('Cookie', c)
+        .send(body);
+
+    async function konto(email: string) {
+      await post('registrierung', { email, passwort: PASSWORT }).expect(202);
+      await post('email-bestaetigen', { token: token(await naechsteMail(1)) }).expect(200);
+      mails.length = 0;
+      return cookies(await anmelden({ email }).expect(200));
+    }
+
+    it('speichern, auflisten, oeffnen, aendern, loeschen', async () => {
+      const ich = await konto(EMAIL);
+      const neu = await ruf('post', '/haushalte', ich, mitEinwilligung).expect(201);
+      expect(neu.get('Cache-Control')).toBe('no-store');
+      const pfad = `/haushalte/${neu.body.id}`;
+
+      const liste = await ruf('get', '/haushalte', ich).expect(200);
+      expect(liste.body.haushalte).toEqual([neu.body]);
+      expect(liste.text).not.toContain('24113');
+
+      const offen = await ruf('get', pfad, ich).expect(200);
+      expect(offen.body).toMatchObject(inhalt);
+
+      await ruf('put', pfad, ich, { ...inhalt, name: 'Umbenannt' }).expect(200);
+      expect((await ruf('get', pfad, ich)).body).toMatchObject({ ...inhalt, name: 'Umbenannt' });
+
+      await ruf('delete', pfad, ich).expect(200);
+      await ruf('get', pfad, ich).expect(404);
+      expect(await HaushaltModel.countDocuments()).toBe(0);
+    });
+
+    it('in der Datenbank steht nichts Persoenliches im Klartext', async () => {
+      await ruf('post', '/haushalte', await konto(EMAIL), mitEinwilligung).expect(201);
+      const dokument = await HaushaltModel.findOne().lean();
+      expect(Object.keys(dokument!).sort()).toEqual([
+        '__v',
+        '_id',
+        'einwilligungAm',
+        'einwilligungVersion',
+        'geaendertAm',
+        'inhalt',
+        'rechtsstandVersion',
+        'userId',
+      ]);
+      expect(dokument!.inhalt).toMatch(/^v1:1:/);
+      expect(JSON.stringify(dokument)).not.toMatch(/Wohnung|24113|1100|schwanger|wohngeld/);
+    });
+
+    it('ohne Einwilligung wird nichts gespeichert', async () => {
+      const ich = await konto(EMAIL);
+      for (const version of [undefined, true, '2020-01']) {
+        const a = await ruf('post', '/haushalte', ich, { ...inhalt, einwilligungVersion: version });
+        expect(a.status).toBe(422);
+        expect(a.body.felder.einwilligungVersion).toMatch(/Einwilligung/);
+      }
+      expect(await HaushaltModel.countDocuments()).toBe(0);
+    });
+
+    it('ein fremder Haushalt ist nicht vorhanden: 404 beim Lesen, Aendern, Loeschen', async () => {
+      const ich = await konto(EMAIL);
+      const fremd = await konto('fremd@example.org');
+      const { id } = (await ruf('post', '/haushalte', ich, mitEinwilligung)).body;
+      for (const pfad of [`/haushalte/${id}`, '/haushalte/gibtsnicht', '/haushalte/zwoelfzeiche']) {
+        await ruf('get', pfad, fremd).expect(404);
+        await ruf('put', pfad, fremd, inhalt).expect(404);
+        await ruf('delete', pfad, fremd).expect(404);
+      }
+      expect((await ruf('get', '/haushalte', fremd)).body.haushalte).toEqual([]);
+      expect((await ruf('get', `/haushalte/${id}`, ich)).body.name).toBe(inhalt.name);
+    });
+
+    it('nur mit gueltigem Access-Token', async () => {
+      const ich = await konto(EMAIL);
+      const sub = (await UserModel.findOne())!._id.toString();
+      const signiere = (geheim: string, ablauf: string) =>
+        new SignJWT()
+          .setProtectedHeader({ alg: 'HS256' })
+          .setSubject(sub)
+          .setExpirationTime(ablauf)
+          .sign(new TextEncoder().encode(geheim));
+      const ohneSignatur = [{ alg: 'none' }, { sub, exp: 9_999_999_999 }]
+        .map((teil) => Buffer.from(JSON.stringify(teil)).toString('base64url'))
+        .join('.');
+      for (const wert of [
+        '',
+        'quatsch',
+        `${ohneSignatur}.`,
+        await signiere('x'.repeat(43), '1h'),
+        await signiere(JWT, '-1s'),
+      ])
+        await ruf('get', '/haushalte', [`zugang=${wert}`]).expect(401);
+      await ruf('get', '/haushalte', []).expect(401);
+      await ruf('get', '/haushalte', ich).expect(200);
+    });
+
+    it('schreiben nur von der eigenen Seite (CSRF)', async () => {
+      const ich = await konto(EMAIL);
+      for (const methode of ['post', 'put', 'delete'] as const)
+        await sende(methode, '/haushalte/x')
+          .set('Origin', 'https://boese.example')
+          .set('Cookie', ich)
+          .expect(403);
+    });
+
+    it('meldet einen veralteten Rechtsstand', async () => {
+      const ich = await konto(EMAIL);
+      const alt = { ...mitEinwilligung, ergebnis: { ...ergebnis, rechtsstandVersion: '2020-01' } };
+      const { body } = await ruf('post', '/haushalte', ich, alt).expect(201);
+      expect(body.rechtsstandVeraltet).toBe(true);
+    });
+
+    it('passt ein altes Ergebnis nicht mehr zum Format, bleiben die Angaben lesbar', async () => {
+      const ich = await konto(EMAIL);
+      const { id } = (await ruf('post', '/haushalte', ich, mitEinwilligung)).body;
+      const { userId } = (await HaushaltModel.findById(id))!;
+      const alt = JSON.stringify({ ...inhalt, ergebnis: { ergebnisse: 'frueher anders' } });
+      const chiffrat = verschluessele(
+        alt,
+        { userId: userId.toString(), id },
+        { schluessel: new Map([[1, SCHLUESSEL]]), aktuelleVersion: 1 },
+      );
+      await HaushaltModel.updateOne({ _id: id }, { inhalt: chiffrat });
+      const offen = await ruf('get', `/haushalte/${id}`, ich).expect(200);
+      expect(offen.body).toMatchObject({ eingaben: inhalt.eingaben, ergebnis: null });
+    });
+
+    it('hoechstens 20 Haushalte je Konto', async () => {
+      const ich = await konto(EMAIL);
+      const { body } = await ruf('post', '/haushalte', ich, mitEinwilligung);
+      const vorlage = { ...(await HaushaltModel.findById(body.id).lean())!, _id: undefined };
+      await HaushaltModel.insertMany(Array.from({ length: 19 }, () => vorlage));
+      await ruf('post', '/haushalte', ich, mitEinwilligung).expect(409);
+    });
+
+    it('Konto loeschen: nur mit Passwort, hinterlaesst nichts, andere Konten bleiben', async () => {
+      const ich = await konto(EMAIL);
+      const andere = await konto('andere@example.org');
+      await ruf('post', '/haushalte', ich, mitEinwilligung).expect(201);
+      await ruf('post', '/haushalte', andere, mitEinwilligung).expect(201);
+      await post('passwort-vergessen', { email: EMAIL });
+      await naechsteMail(1);
+
+      const falsch = await ruf('delete', '/konto', ich, { passwort: 'falsch' }).expect(422);
+      expect(falsch.body.felder.passwort).toBeTruthy();
+      expect(await UserModel.countDocuments()).toBe(2);
+
+      const weg = await ruf('delete', '/konto', ich, { passwort: PASSWORT }).expect(200);
+      expect(weg.get('Set-Cookie')!.join()).toMatch(/zugang=;.*erneuerung=;/);
+      const uebrig = await UserModel.findOne();
+      expect(uebrig!.email).toBe('andere@example.org');
+      for (const m of [HaushaltModel, RefreshTokenModel, VerifizierungsTokenModel]) {
+        const ids = await (m as typeof HaushaltModel).distinct('userId');
+        expect(ids.filter((x) => !x.equals(uebrig!._id))).toEqual([]);
+      }
+
+      // Das Access-Token laeuft noch, darf aber nichts mehr anlegen
+      await ruf('post', '/haushalte', ich, mitEinwilligung).expect(401);
+      expect(await HaushaltModel.countDocuments()).toBe(1);
+      await anmelden().expect(401);
+    });
   });
 });
 

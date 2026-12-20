@@ -5,6 +5,7 @@ export * from './elterngeld.js';
 export * from './ergebnis.js';
 export * from './folgeleistungen.js';
 export * from './geld.js';
+export * from './gespeichert.js';
 export * from './haushalt.js';
 export * from './konto.js';
 export * from './system.js';

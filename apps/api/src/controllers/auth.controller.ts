@@ -1,6 +1,7 @@
 import {
   AnmeldungSchema,
   EmailBestaetigenSchema,
+  KontoLoeschenSchema,
   PasswortVergessenSchema,
   PasswortZuruecksetzenSchema,
   RegistrierungSchema,
@@ -13,15 +14,7 @@ import {
   type KontoService,
   type Sitzung,
 } from '../services/konto.service.js';
-
-const ZUGANG = 'zugang';
-const ERNEUERUNG = 'erneuerung';
-
-/** Unsere Werte sind base64url, also ohne Sonderzeichen — kein Dekodieren noetig. */
-function cookie(req: Request, name: string): string | undefined {
-  const paar = req.headers.cookie?.split('; ').find((eintrag) => eintrag.startsWith(`${name}=`));
-  return paar?.slice(name.length + 1);
-}
+import { cookie, ERNEUERUNG, ZUGANG } from './cookies.js';
 
 /**
  * Express 5 reicht Fehler aus async-Handlern selbst an die Fehler-Middleware weiter.
@@ -80,6 +73,11 @@ export function authController(konto: KontoService, sicher: boolean) {
     passwortVergessen(req: Request, res: Response): void {
       const { email } = PasswortVergessenSchema.parse(req.body);
       imHintergrund(req, res, konto.fordereResetAn(email));
+    },
+    async kontoLoeschen(req: Request, res: Response): Promise<void> {
+      await konto.loescheKonto(req.userId, KontoLoeschenSchema.parse(req.body).passwort);
+      loescheCookies(res);
+      res.status(200).json({});
     },
     async passwortZuruecksetzen(req: Request, res: Response): Promise<void> {
       await konto.setzePasswortZurueck(PasswortZuruecksetzenSchema.parse(req.body));

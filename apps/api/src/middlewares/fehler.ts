@@ -27,6 +27,18 @@ const KONTO_PROBLEME: Record<KontoFehler['art'], Omit<Problem, 'type'>> = {
     status: 401,
     detail: 'Bitte melde dich neu an.',
   },
+  // 422 am Feld statt 401: Die Sitzung ist in Ordnung, nur die Eingabe nicht
+  passwortFalsch: {
+    title: 'Passwort falsch',
+    status: 422,
+    felder: { passwort: 'Das Passwort stimmt nicht' },
+  },
+  haushaltNichtGefunden: { title: 'Nicht gefunden', status: 404 },
+  zuVieleHaushalte: {
+    title: 'Kein Platz mehr',
+    status: 409,
+    detail: 'Du hast schon 20 Prüfungen gespeichert. Lösche eine, um eine neue zu speichern.',
+  },
   linkUngueltig: {
     title: 'Link ungültig',
     status: 400,

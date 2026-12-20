@@ -28,7 +28,7 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Entschieden**: Anmelden erst nach der E-Mail-Bestätigung ([architektur.md](docs/architektur.md) 9); Konten-Konfiguration alles oder nichts, Start bricht ohne Datenbank ab (10.3). `npm run dev` liest die `.env`
 **Offen**: E-Mail-Anbieter (Mails landen im Terminal, in Produktion startet die API mit Konten nicht), Datenschutztexte; große Updates für `i18next` und Vitest (`npm audit`)
 **Vorsicht**: Wer den Einwilligungstext ändert, erhöht `EINWILLIGUNG_VERSION` (ein Test erinnert daran). Konten-Tests laufen lokal nur mit `MONGODB_TEST_URI` ([architektur.md](docs/architektur.md) 14). Der Entwicklungsserver schreibt in den Atlas-Cluster aus der `.env`
-**Als Nächstes**: E6 vor dem Freischalten ([PROJEKT.md](PROJEKT.md) 8): Datenschutztexte, E-Mail-Anbieter, Verträge, geprobte Wiederherstellung; ab 02.01.2027 die Vorbehalte
+**Als Nächstes**: E6 vor dem Freischalten ([PROJEKT.md](PROJEKT.md) 8): zuerst E-Mail-Anbieter vergleichen und einen empfehlen (EU-Verarbeitung, AVV; [architektur.md](docs/architektur.md) 15), dann Datenschutztexte und Folgenabschätzung entwerfen, Verträge, geprobte Wiederherstellung. Nach dem Anbinden eine kurze zweite Sicherheitsprüfung; ab 02.01.2027 die Vorbehalte
 
 ---
 

@@ -28,6 +28,7 @@ function zeige() {
   sessionStorage.setItem(
     'eligibilitycheck.wizard',
     JSON.stringify({
+      // Schritt ohne Auswahl, wie ein Tab von vor der neuen Reihenfolge: beginnt beim Kartenbrett
       schritt: 3,
       eingaben: {
         personen: [ich],
@@ -67,6 +68,10 @@ const waehle = (nutzer: UserEvent, frage: RegExp, antwort: RegExp | string) => {
   return nutzer.selectOptions(feld, option!);
 };
 const knopf = (name: string) => screen.getByRole('button', { name });
+/** Von der Auswahl durch Haushalt, Einkommen und Wohnen (schon ausgefuellt) in den Zusatzschritt */
+const bisZumZusatzschritt = async (nutzer: UserEvent) => {
+  for (let i = 0; i < 4; i++) await nutzer.click(knopf('Weiter'));
+};
 const gesendet = () => fuehrePruefungDurch.mock.calls[0]![0] as PruefungRequestWire;
 const ART = /Was für eine Ausbildung/;
 
@@ -84,8 +89,8 @@ describe('BAB-Schritt', () => {
   it('erscheint nur mit BAB; schulisch: Hinweis aufs BAföG, keine weitere Frage', async () => {
     const nutzer = zeige();
     await nutzer.click(screen.getByRole('checkbox', { name: 'Berufsausbildungsbeihilfe' }));
-    expect(screen.getByText('Schritt 4 von 5')).toBeInTheDocument();
-    await nutzer.click(knopf('Weiter'));
+    expect(screen.getByText('Schritt 1 von 5')).toBeInTheDocument();
+    await bisZumZusatzschritt(nutzer);
     expect(screen.getByRole('heading', { name: /Ausbildung im Betrieb/ })).toBeInTheDocument();
     expect(knopf('Ergebnis anzeigen')).toBeDisabled();
 
@@ -98,7 +103,7 @@ describe('BAB-Schritt', () => {
   it('fragt nur, was zaehlt, und schickt Euro statt Cent', async () => {
     const nutzer = zeige();
     await nutzer.click(screen.getByRole('checkbox', { name: 'Berufsausbildungsbeihilfe' }));
-    await nutzer.click(knopf('Weiter'));
+    await bisZumZusatzschritt(nutzer);
     await waehle(nutzer, ART, /^Ausbildung in einem Betrieb/);
     await waehle(nutzer, /Wo wohnst du/, 'Nicht bei meinen Eltern');
     await waehle(nutzer, /Wohnheim oder Internat/, 'Nein');

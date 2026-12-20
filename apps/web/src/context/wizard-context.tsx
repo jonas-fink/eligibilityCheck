@@ -415,10 +415,12 @@ function ladeAusSession(): WizardState {
     const gelesen = JSON.parse(roh) as Partial<WizardState>;
     // Ältere Einträge ohne `personen` (vor den Haushaltsmitgliedern) passen nicht mehr — neu anfangen
     if (!gelesen.eingaben?.personen?.length) return ANFANG;
+    const interessierendeSysteme = gelesen.interessierendeSysteme ?? [];
     return {
-      schritt: gelesen.schritt ?? 0,
+      // Die Auswahl ist der erste Schritt: Ohne sie ginge es am Ende mit leerer Auswahl zum Report
+      schritt: interessierendeSysteme.length > 0 ? (gelesen.schritt ?? 0) : 0,
       eingaben: { ...LEERE_EINGABEN, ...gelesen.eingaben },
-      interessierendeSysteme: gelesen.interessierendeSysteme ?? [],
+      interessierendeSysteme,
     };
   } catch {
     // Ein kaputter Eintrag darf den Wizard nicht blockieren

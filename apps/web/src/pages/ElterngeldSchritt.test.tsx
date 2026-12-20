@@ -32,6 +32,7 @@ function zeige(...weitere: PersonEingaben[]) {
   sessionStorage.setItem(
     'eligibilitycheck.wizard',
     JSON.stringify({
+      // Schritt ohne Auswahl, wie ein Tab von vor der neuen Reihenfolge: beginnt beim Kartenbrett
       schritt: 3,
       // ohne `elterngeld`: wie eine Session von vor dem Schritt
       eingaben: {
@@ -70,9 +71,13 @@ const waehle = (nutzer: UserEvent, frage: RegExp, antwort: RegExp) => {
   return nutzer.selectOptions(feld, option!);
 };
 const knopf = (name: string) => screen.getByRole('button', { name });
+/** Von der Auswahl durch Haushalt, Einkommen und Wohnen (schon ausgefuellt) in den Zusatzschritt */
+const bisZumZusatzschritt = async (nutzer: UserEvent) => {
+  for (let i = 0; i < 4; i++) await nutzer.click(knopf('Weiter'));
+};
 const auswaehlen = async (nutzer: UserEvent) => {
   await nutzer.click(screen.getByRole('checkbox', { name: 'Elterngeld' }));
-  await nutzer.click(knopf('Weiter'));
+  await bisZumZusatzschritt(nutzer);
 };
 const gesendet = async () => {
   await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
@@ -116,15 +121,17 @@ describe('Elterngeld-Schritt', () => {
   it('erscheint nur, wenn Elterngeld ausgewaehlt ist; mit BAföG kommen beide Schritte', async () => {
     const nutzer = zeige(kind('2026-05-10'));
     const elterngeld = screen.getByRole('checkbox', { name: 'Elterngeld' });
-    expect(screen.getByText('Schritt 4 von 4')).toBeInTheDocument();
+    expect(screen.getByText('Schritt 1 von 4')).toBeInTheDocument();
     await nutzer.click(elterngeld);
-    expect(screen.getByText('Schritt 4 von 5')).toBeInTheDocument();
+    expect(screen.getByText('Schritt 1 von 5')).toBeInTheDocument();
     await nutzer.click(screen.getByRole('checkbox', { name: 'BAföG' }));
-    expect(screen.getByText('Schritt 4 von 6')).toBeInTheDocument();
+    expect(screen.getByText('Schritt 1 von 6')).toBeInTheDocument();
 
     await nutzer.click(screen.getByRole('checkbox', { name: 'BAföG' }));
     await nutzer.click(elterngeld);
     await nutzer.click(screen.getByRole('checkbox', { name: 'Wohngeld' }));
+    // Ohne Zusatzschritt endet der Wizard beim Wohnen
+    for (let i = 0; i < 3; i++) await nutzer.click(knopf('Weiter'));
     await nutzer.click(knopf('Ergebnis anzeigen'));
     expect((await gesendet()).systemSpecificAnswers).not.toHaveProperty('elterngeld');
   });

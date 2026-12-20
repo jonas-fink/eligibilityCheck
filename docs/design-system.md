@@ -130,7 +130,7 @@ Kommt eine neue Paarung dazu (etwa eine neue Fläche), gehört sie in die Liste 
 
 ### 7.1 Das Kartenbrett (gebaut 2026-12-20)
 
-Der zweite inszenierte Moment neben den Ergebniskarten, nur im Auswahlschritt ([SPEC.md](../SPEC.md) 5.3).
+Der zweite inszenierte Moment neben den Ergebniskarten, nur im Auswahlschritt, dem ersten des Wizards ([SPEC.md](../SPEC.md) 5.3).
 
 - **Brett**: Raster statt Liste, zwei Spalten auf dem Telefon, drei ab 600 px (vom Nutzer so entschieden: neun Karten füllen das Raster, die Seite bleibt schmal). Karten behalten ihren Platz, auch wenn sie gewählt sind — springende Karten verlieren den Tastaturfokus.
 - **Auswählen**: Die Karte hebt sich, kippt leicht und bekommt Markenrand und Häkchen. Abwählen legt sie zurück.

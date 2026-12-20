@@ -70,6 +70,14 @@ function zeige() {
   );
 }
 
+/** Der Wizard beginnt mit der Auswahl; die meisten Tests interessiert erst der Haushalt danach. */
+async function starte(nutzer: ReturnType<typeof userEvent.setup>, leistung = 'Wohngeld') {
+  const ansicht = zeige();
+  await nutzer.click(screen.getByLabelText(leistung));
+  await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
+  return ansicht;
+}
+
 /**
  * architektur.md 6.1 — Finanzdaten duerfen das Schliessen des Browsers nicht
  * ueberleben. jsdom stellt keinen localStorage bereit, also schieben wir einen
@@ -106,19 +114,25 @@ describe('Wizard bis zum Report', () => {
     const nutzer = userEvent.setup();
     zeige();
 
-    // Schritt 1 — Haushalt. Weiter ist gesperrt, solange Pflichtfelder fehlen.
+    // Schritt 1 — Auswahl. Ohne Auswahl geht es nicht weiter.
     const weiter = () => screen.getByRole('button', { name: /Weiter|Ergebnis anzeigen/ });
+    expect(screen.getByRole('heading', { name: 'Was interessiert dich?' })).toBeInTheDocument();
+    expect(weiter()).toBeDisabled();
+    await nutzer.click(screen.getByLabelText('Wohngeld'));
+    await nutzer.click(weiter());
+
+    // Schritt 2 — Haushalt. Weiter ist gesperrt, solange Pflichtfelder fehlen.
     expect(weiter()).toBeDisabled();
 
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
     await nutzer.click(weiter());
 
-    // Schritt 2 — Einkommen
+    // Schritt 3 — Einkommen
     await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
     await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '1100');
     await nutzer.click(weiter());
 
-    // Schritt 3 — Wohnen
+    // Schritt 4 — Wohnen
     await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
     await nutzer.type(screen.getByLabelText('Wohnort'), 'Kiel');
     await nutzer.selectOptions(screen.getByLabelText('Bundesland'), 'SH');
@@ -128,35 +142,14 @@ describe('Wizard bis zum Report', () => {
     await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '48');
     await nutzer.click(weiter());
 
-    // Schritt 4 — Auswahl. Ohne Auswahl bleibt der Abschluss gesperrt.
-    expect(weiter()).toBeDisabled();
-    await nutzer.click(screen.getByLabelText('Wohngeld'));
-    await nutzer.click(weiter());
-
     // Report
     await waitFor(() => expect(screen.getByText('Dein Ergebnis')).toBeInTheDocument());
     expect(screen.getByText('Können wir hier nicht beurteilen')).toBeInTheDocument();
     expect(screen.getByText('Mietstufe für diesen Wohnort nicht hinterlegt')).toBeInTheDocument();
   });
 
-  it('bietet nur rechnende Leistungen an, die uebrigen als "kommt bald"', async () => {
-    const nutzer = userEvent.setup();
+  it('bietet nur rechnende Leistungen an, die uebrigen als "kommt bald"', () => {
     zeige();
-    await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
-    await nutzer.type(screen.getByLabelText('Nettoeinkommen im Monat'), '1100');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.type(screen.getByLabelText('Postleitzahl'), '24113');
-    await waitFor(() => expect(screen.getByLabelText('Bundesland')).toHaveValue('SH'));
-    for (const [feld, wert] of [
-      ['Kaltmiete im Monat', '600'],
-      ['Nebenkosten im Monat', '80'],
-      ['Heizkosten im Monat', '70'],
-      ['Wohnfläche in Quadratmetern', '48'],
-    ] as const)
-      await nutzer.type(screen.getByLabelText(feld), wert);
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
 
     // Name ist nur der Titel, die Beschreibung haengt als Beschreibung daran
     const wohngeld = screen.getByRole('checkbox', { name: 'Wohngeld' });
@@ -174,7 +167,7 @@ describe('Wizard bis zum Report', () => {
 
   it('zeigt Feldfehler am Feld, statt erst beim Server zu scheitern', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
 
@@ -198,7 +191,7 @@ describe('Wizard bis zum Report', () => {
 
   it('füllt Wohnort und Bundesland aus der Postleitzahl vor', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
     await nutzer.type(screen.getByLabelText('Bruttoeinkommen im Monat'), '1400');
@@ -212,7 +205,7 @@ describe('Wizard bis zum Report', () => {
 
   it('schickt Betraege in Euro und der Server wandelt sie genau einmal (Regression)', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
 
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
@@ -226,8 +219,6 @@ describe('Wizard bis zum Report', () => {
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '80');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '70');
     await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '48');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.click(screen.getByLabelText('Wohngeld'));
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
 
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
@@ -249,7 +240,7 @@ describe('Wizard bis zum Report', () => {
 
   it('leert den sessionStorage beim Verlassen des Reports (architektur.md 6.1)', async () => {
     const nutzer = userEvent.setup();
-    const { unmount } = zeige();
+    const { unmount } = await starte(nutzer);
 
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
 
@@ -289,7 +280,7 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
       mietstufeEindeutig: true,
     });
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await bisZumWohnenSchritt(nutzer);
 
     await waitFor(() => expect(ladeGemeinden).toHaveBeenCalledWith('24113'));
@@ -312,7 +303,7 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
       mietstufeEindeutig: false,
     });
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await bisZumWohnenSchritt(nutzer);
 
     const auswahl = await screen.findByLabelText('In welcher Gemeinde wohnst du?');
@@ -329,7 +320,7 @@ describe('Rueckfrage nach der Gemeinde (wohngeld.md 4.4)', () => {
     // der Wizard darf deswegen nicht blockieren.
     ladeGemeinden.mockRejectedValue(new Error('offline'));
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await bisZumWohnenSchritt(nutzer);
 
     await waitFor(() => expect(ladeGemeinden).toHaveBeenCalled());
@@ -357,7 +348,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('schickt Partner und Kind mit ihren Rollen, das Kind mit Kindergeld', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
 
     await nutzer.type(karte('Du').getByLabelText('Geburtsdatum'), '1990-05-14');
     await nutzer.click(screen.getByRole('button', { name: 'Partner·in hinzufügen' }));
@@ -414,8 +405,6 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '100');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '80');
     await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '70');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.click(screen.getByLabelText('Wohngeld'));
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
 
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
@@ -443,7 +432,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('fragt Selbststaendige nach dem Gewinn statt nach dem Brutto', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
     await nutzer.selectOptions(
       screen.getByLabelText('Was trifft am ehesten zu?'),
@@ -460,7 +449,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('fragt nach gezahltem Unterhalt; Empfaenger und Titel erst bei einem Betrag', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
     await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
 
@@ -488,8 +477,6 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '0');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '0');
     await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '50');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.click(screen.getByLabelText('Wohngeld'));
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
 
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
@@ -503,7 +490,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('fragt Angestellte nach Sonderzahlungen im Jahr und schickt sie in Euro', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer, 'Wohnberechtigungsschein');
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1985-01-01');
     await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));
     await nutzer.type(karte('Kind 1').getByLabelText('Geburtsdatum'), '2018-03-03');
@@ -529,8 +516,6 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
     await nutzer.type(screen.getByLabelText('Nebenkosten im Monat'), '0');
     await nutzer.type(screen.getByLabelText('Heizkosten im Monat'), '0');
     await nutzer.type(screen.getByLabelText('Wohnfläche in Quadratmetern'), '50');
-    await nutzer.click(screen.getByRole('button', { name: 'Weiter' }));
-    await nutzer.click(screen.getByLabelText('Wohnberechtigungsschein'));
     await nutzer.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }));
 
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
@@ -541,7 +526,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('fragt bei einer Rente nach Art, Grundrentenzeiten und Zusatzrente', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1956-03-10');
     await nutzer.click(screen.getByLabelText(/Merkzeichen G/));
     await nutzer.selectOptions(screen.getByLabelText('Was trifft am ehesten zu?'), 'rente');
@@ -573,7 +558,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('stellt die Fragen nur, wo sie etwas aendern', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
     const frage = 'Sind mindestens 3 Stunden Arbeit am Tag möglich?';
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
     expect(screen.getByLabelText(frage)).toHaveValue('ja');
@@ -596,7 +581,7 @@ describe('Haushaltsmitglieder (SPEC.md 6.2)', () => {
 
   it('entfernt eine Person, aber nie dich selbst', async () => {
     const nutzer = userEvent.setup();
-    zeige();
+    await starte(nutzer);
 
     expect(screen.queryByRole('button', { name: /entfernen/ })).toBeNull();
     await nutzer.click(screen.getByRole('button', { name: 'Kind hinzufügen' }));

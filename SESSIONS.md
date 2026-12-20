@@ -25,7 +25,8 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 ## 2026-12-20 — D Kartenbrett fertig
 
 **Gemacht**: Auswahlschritt als Kartenbrett (`Kartenbrett.tsx`, `SystemBild.tsx` mit neun Illustrationen, `index.css`), Entwurf vorher vom Nutzer abgenommen. 783 Tests, Auswahl-Tests unverändert, zwei neue Kontrastpaarungen. Im Browser durch den ganzen Wizard bis zum Report geprüft: 360 bis 900 px, beide Designs, Tastatur, `prefers-reduced-motion`
-**Entschieden**: drei Spalten auf breiten Schirmen ([design-system.md](docs/design-system.md) 7.1)
+**Entschieden**: drei Spalten auf breiten Schirmen ([design-system.md](docs/design-system.md) 7.1); die Auswahl ist der **erste** Schritt des Wizards ([SPEC.md](SPEC.md) 5)
+**Nachtrag**: Reihenfolge umgestellt (Auswahl, Haushalt, Einkommen, Wohnen, Zusatzschritte). Offene Tabs ohne Auswahl beginnen beim Brett
 **Offen**: auf einem echten Telefon und mit Screenreader noch nicht geprüft; die Hinweise aus der Übergabe darunter gelten weiter (Punkt 1 ist erledigt)
 **Als Nächstes**: ab 02.01.2027 die Vorbehalte ([PROJEKT.md](PROJEKT.md) 7, CI wird rot). Danach E Konten ([PROJEKT.md](PROJEKT.md) 8) — braucht vorher einen E-Mail-Anbieter und die Datenschutztexte
 

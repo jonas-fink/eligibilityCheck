@@ -28,6 +28,7 @@ function zeige(...weitere: PersonEingaben[]) {
   sessionStorage.setItem(
     'eligibilitycheck.wizard',
     JSON.stringify({
+      // Schritt ohne Auswahl, wie ein Tab von vor der neuen Reihenfolge: beginnt beim Kartenbrett
       schritt: 3,
       // ohne `bafoeg`: wie eine Session von vor dem Schritt
       eingaben: {
@@ -68,9 +69,13 @@ const waehle = (nutzer: UserEvent, frage: RegExp, antwort: RegExp | string) => {
   return nutzer.selectOptions(feld, option!);
 };
 const knopf = (name: string) => screen.getByRole('button', { name });
+/** Von der Auswahl durch Haushalt, Einkommen und Wohnen (schon ausgefuellt) in den Zusatzschritt */
+const bisZumZusatzschritt = async (nutzer: UserEvent) => {
+  for (let i = 0; i < 4; i++) await nutzer.click(knopf('Weiter'));
+};
 const bafoegAuswaehlen = async (nutzer: UserEvent) => {
   await nutzer.click(screen.getByRole('checkbox', { name: 'BAföG' }));
-  await nutzer.click(knopf('Weiter'));
+  await bisZumZusatzschritt(nutzer);
 };
 const gesendet = () => fuehrePruefungDurch.mock.calls[0]![0] as PruefungRequestWire;
 
@@ -100,13 +105,15 @@ describe('BAföG-Schritt', () => {
 
   it('erscheint nur, wenn BAföG ausgewaehlt ist; sonst gehen keine Antworten mit', async () => {
     const nutzer = zeige();
-    expect(screen.getByText('Schritt 4 von 4')).toBeInTheDocument();
+    expect(screen.getByText('Schritt 1 von 4')).toBeInTheDocument();
     await nutzer.click(screen.getByRole('checkbox', { name: 'BAföG' }));
-    expect(screen.getByText('Schritt 4 von 5')).toBeInTheDocument();
+    expect(screen.getByText('Schritt 1 von 5')).toBeInTheDocument();
     expect(knopf('Weiter')).toBeEnabled();
 
     await nutzer.click(screen.getByRole('checkbox', { name: 'BAföG' }));
     await nutzer.click(screen.getByRole('checkbox', { name: 'Wohngeld' }));
+    // Ohne Zusatzschritt endet der Wizard beim Wohnen
+    for (let i = 0; i < 3; i++) await nutzer.click(knopf('Weiter'));
     await nutzer.click(knopf('Ergebnis anzeigen'));
     await waitFor(() => expect(fuehrePruefungDurch).toHaveBeenCalled());
     expect(gesendet().systemSpecificAnswers).not.toHaveProperty('bafoeg');

@@ -102,8 +102,8 @@ Gesetzestexte gelesen am 17.12.2026 auf gesetze-im-internet.de, soweit nicht and
 
 **Geführter Wizard**: Schritt-für-Schritt-Fragebogen statt eines großen Formulars oder Dashboards.
 
-- Schritt 1: Basisdaten Haushalt (Personen, Einkommen, Wohnsituation) — einmalig erfasst, systemübergreifend genutzt.
-- Schritt 2: Auswahl der Hilfesysteme, die den Nutzer **interessieren** (Mehrfachauswahl).
+- Schritt 1: Auswahl der Hilfesysteme, die den Nutzer **interessieren** (Mehrfachauswahl, Kartenbrett 5.3). Sie steht am Anfang, damit man zuerst sieht, was sich überhaupt prüfen lässt — bevor man etwas über sich eingibt (entschieden 2026-12-20).
+- Schritt 2: Basisdaten Haushalt (Personen, Einkommen, Wohnsituation; in der App drei Seiten) — einmalig erfasst, systemübergreifend genutzt.
 - Schritt 3: Systemspezifische Zusatzfragen.
 - Schritt 4: Ergebnis-Report (siehe 6.5).
 
@@ -111,7 +111,7 @@ Navigation: zurück/weiter zwischen Schritten möglich, Eingaben bleiben währen
 
 ### 5.1 Auswahl steuert die Anzeige, nicht die Berechnung
 
-Die Auswahl in Schritt 2 bestimmt, **was im Report angezeigt wird** — nicht, was intern gerechnet wird. Grund: Mehrere Systeme stehen in einem Vorrangverhältnis zueinander (siehe [docs/orchestrator.md](docs/orchestrator.md)). Eine korrekte Wohngeld-Aussage ist ohne Kenntnis des Neue-Grundsicherung-Anspruchs nicht möglich. Würde nur das ausgewählte System gerechnet, wäre das Ergebnis systematisch falsch.
+Die Auswahl in Schritt 1 bestimmt, **was im Report angezeigt wird** — nicht, was intern gerechnet wird. Grund: Mehrere Systeme stehen in einem Vorrangverhältnis zueinander (siehe [docs/orchestrator.md](docs/orchestrator.md)). Eine korrekte Wohngeld-Aussage ist ohne Kenntnis des Neue-Grundsicherung-Anspruchs nicht möglich. Würde nur das ausgewählte System gerechnet, wäre das Ergebnis systematisch falsch.
 
 Daraus folgt für Schritt 3: Systemspezifische Fragen werden nicht nur für die ausgewählten Systeme gestellt, sondern für alle Systeme derselben **Systemgruppe**.
 
@@ -149,7 +149,7 @@ Der zweite Zweck ist fachlich: Die Mietstufe ist die eine Zahl, bei der Nutzer a
 
 ### 5.3 Auswahl als Kartenbrett (v0.19, gebaut 2026-12-20)
 
-Der Auswahlschritt des Wizards ist ein Kartenbrett: Jede Leistung ist eine Karte mit eigener Illustration, einem Satz Erklärung und einer spürbaren Reaktion beim Auswählen. Gestaltung und Bewegung: [docs/design-system.md](docs/design-system.md) 7.1.
+Der erste Schritt des Wizards, die Auswahl, ist ein Kartenbrett: Jede Leistung ist eine Karte mit eigener Illustration, einem Satz Erklärung und einer spürbaren Reaktion beim Auswählen. Gestaltung und Bewegung: [docs/design-system.md](docs/design-system.md) 7.1.
 
 - **Es bleibt dieselbe Auswahl.** Das Brett ändert die Darstellung, nicht die Daten (`interessierendeSysteme`) und nicht die Gruppenlogik aus 5.1.
 - **Jede Karte bleibt eine echte Checkbox.** Tastatur, Screenreader und `prefers-reduced-motion` funktionieren wie heute. Kein Wischen oder Ziehen als einziger Weg.

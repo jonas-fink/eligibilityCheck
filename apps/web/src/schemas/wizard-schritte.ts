@@ -37,8 +37,8 @@ import {
  * systemspezifischen Zusatzfragen aus SPEC.md 5.1 Schritt 3 kommen mit den
  * rechnenden Modulen dazu.
  */
-export const SCHRITTE = ['haushalt', 'einkommen', 'wohnen', 'auswahl'] as const;
-/** Kommen nur dazu, wenn die Leistung ausgewaehlt ist — deshalb hinter der Auswahl */
+export const SCHRITTE = ['auswahl', 'haushalt', 'einkommen', 'wohnen'] as const;
+/** Kommen nur dazu, wenn die Leistung ausgewaehlt ist — und brauchen Alter und Haushalt, deshalb am Ende */
 const SYSTEM_SCHRITTE = [
   'bafoeg',
   'bab',

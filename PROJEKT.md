@@ -221,7 +221,7 @@ Ablauf wie bei den anderen Modulen: Recherche, Kernaussagen selbst prüfen, Umse
 
 ### D — Kartenbrett
 
-1. Entwurf im Browser mit den echten Karten, gemeinsam ansehen und abnehmen
+1. Entwurf im Browser mit den echten Karten, gemeinsam ansehen und abnehmen — **Entwurf fertig 2026-12-20**, Abnahme offen: [kartenbrett.html](docs/entwuerfe/kartenbrett.html)
 2. `SystemAuswahl`/`SystemKarte` aus `Wizard.tsx` in eine eigene Komponente ziehen und umbauen
 3. Illustrationen
 

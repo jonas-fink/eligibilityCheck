@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-14 — Report: Noch einmal versuchen
+
+**Gemacht**: Fehlerzustand des Reports mit „Noch einmal versuchen“ — rechnet mit denselben Angaben erneut, ohne den Report zu verlassen. Nur bei Verbindungsabbruch, Serverfehler (5xx) und Ratenbegrenzung (429); bei abgelehnten Angaben (4xx) bleibt „Angaben ändern“ die Hauptaktion mit eigenem Text. Fehlertext mit `role="alert"`. Im Browser mit abgebrochener Verbindung geprüft. 213 Tests grün.
+
+---
+
 ## 2026-12-14 — Fehlerseiten
 
 **Gemacht**: `NichtGefunden` (Catch-all `*`) und `Fehlerseite` (`errorElement` der Wurzelroute) in `pages/Fehlerseiten.tsx`; `Layout` nimmt optional `children`, damit auch die Fehlerseite ihren Rahmen hat; `routen` exportiert für Tests. Test: unbekannte Adresse, Absturz, Fehlermeldung erscheint nie. Beide im Browser geprüft. 211 Tests grün.

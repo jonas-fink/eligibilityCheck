@@ -22,6 +22,15 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
+## 2026-12-20 — D1 Entwurf Kartenbrett
+
+**Gemacht**: klickbarer Entwurf mit den neun echten Karten, Texten und Tokens, neun Illustrationen als Inline-SVG ([kartenbrett.html](docs/entwuerfe/kartenbrett.html), direkt im Browser zu öffnen). Geprüft: 360 bis 900 px, beide Designs, Tastatur, `prefers-reduced-motion`. Kein Produktcode geändert
+**Entschieden**: noch nichts — der Entwurf wartet auf die Abnahme durch den Nutzer
+**Offen**: Vorbehalte 2027, nächster Prüftermin 02.01.2027 ([PROJEKT.md](PROJEKT.md) 7); Hinweise aus der Übergabe darunter gelten weiter
+**Als Nächstes**: nach der Abnahme D2 ([PROJEKT.md](PROJEKT.md) 8)
+
+---
+
 ## 2026-12-19 — Übergabe (Ende des Tages)
 
 **Stand**: `main` grün (CI und lokal, 36 Testdateien, 777 Tests + 1 bewusst übersprungen). Alles committet und gepusht außer `.vscode/`. Ausbau v0.19: **A, B, C fertig**, offen D und E ([PROJEKT.md](PROJEKT.md) 8). Kontextdateien liegen jetzt im Repo — Cloud-Sessions können damit arbeiten.
@@ -158,9 +167,3 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 **Gefunden und behoben**: Drei Orchestrator-Tests parsten den schon geparsten Haushalt erneut (Miete doppelt in Cent) und liefen nur dank Höchstbetrags-Deckel grün.
 
 **Offen**: Wizard erhebt `kannMindestens3StundenTaeglichArbeiten`, `werdendeMutterIds` und `hatMinderjaehrigesKindImHaushalt` noch nicht (Defaults: ja / keine / nein). Nicht abgebildet: Kindergeld-Überhang als Elterneinkommen (BSG), Paare über Regelaltersgrenze (SGB II/XII gemischt), Kinder ab 25 als eigene Bedarfsgemeinschaft, § 11b Abs. 1 Nr. 7, Versicherungspauschale, § 11b Abs. 2b. Spec `buergergeld.md` hat keine Testvektoren — die Tests sind eigene, von Hand gerechnete Haushalte.
-
----
-
-## 2026-12-14 — Report: Noch einmal versuchen
-
-**Gemacht**: Fehlerzustand des Reports mit „Noch einmal versuchen“ — rechnet mit denselben Angaben erneut, ohne den Report zu verlassen. Nur bei Verbindungsabbruch, Serverfehler (5xx) und Ratenbegrenzung (429); bei abgelehnten Angaben (4xx) bleibt „Angaben ändern“ die Hauptaktion mit eigenem Text. Fehlertext mit `role="alert"`. Im Browser mit abgebrochener Verbindung geprüft. 213 Tests grün.

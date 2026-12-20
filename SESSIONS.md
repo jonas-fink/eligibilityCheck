@@ -22,6 +22,15 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
+## 2026-12-20 — E1 Datenbank und Verschlüsselung
+
+**Gemacht**: Mongoose-Anbindung, Konfigurationsprüfung, AES-256-GCM (`apps/api/src/config/`, `verschluesselung.service.ts`), 801 Tests. Echt geprüft: lokale MongoDB, Ausfall im Betrieb, Start ohne Schlüssel, Verbindung zum Atlas-Cluster aus der `.env` (nur verbunden, nichts geschrieben)
+**Entschieden**: Konten-Konfiguration alles oder nichts, Start bricht ohne erreichbare Datenbank ab ([architektur.md](docs/architektur.md) 10.3). `npm run dev` liest jetzt die `.env`
+**Offen**: noch keine Collections und keine Datenbank-Tests in der CI — beides kommt mit E2. E-Mail-Anbieter und Datenschutztexte fehlen
+**Als Nächstes**: E2 Registrierung und Anmeldung ([PROJEKT.md](PROJEKT.md) 8, [architektur.md](docs/architektur.md) 9), braucht für den Versand den E-Mail-Anbieter; ab 02.01.2027 die Vorbehalte
+
+---
+
 ## 2026-12-20 — D Kartenbrett fertig
 
 **Gemacht**: Auswahlschritt als Kartenbrett (`Kartenbrett.tsx`, `SystemBild.tsx` mit neun Illustrationen, `index.css`), Entwurf vorher vom Nutzer abgenommen. 783 Tests, Auswahl-Tests unverändert, zwei neue Kontrastpaarungen. Im Browser durch den ganzen Wizard bis zum Report geprüft: 360 bis 900 px, beide Designs, Tastatur, `prefers-reduced-motion`
@@ -149,22 +158,3 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 - Testdaten aus dem Wire-Objekt bauen, nie aus einem schon geparsten Haushalt (Cent-Doppelwandlung)
 - Recherche zur Neuen Grundsicherung mit allen Fundstellen: [buergergeld-recherche-2026-12.md](docs/module-specs/buergergeld-recherche-2026-12.md)
 - `SPEC.md`, `PROJEKT.md`, `SESSIONS.md` und `docs/` stehen in `.gitignore` — sie existieren nur lokal
-
----
-
-## 2026-12-14 — Modul 3: Neue Grundsicherung rechnet
-
-**Gemacht** (mit zwei Subagenten: Recherche der Werte, Umsetzung): `buergergeld.rules.ts` mit 38 Tests, Orchestrator mit Vorrangtabelle, § 6a-Vermeidungsprüfung und `vorrangUnklar` (orchestrator.md 3–5), `betragSpanne` für grobe Module, `BERECHNETE_SYSTEME` um `buergergeld` erweitert. Konstanten in beiden Sets, alle mit Fundstelle. Im Browser: Alleinerziehende, 600 € brutto, Berlin → Wohngeld nachrangig, Neue Grundsicherung 1.240–1.690 € (von Hand nachgerechnet). 265 Tests grün.
-
-**Entschieden / korrigiert gegenüber der Spec** (Recherche: Gesetzestext, BT-/BR-Drucksachen, Fachliche Weisungen BA):
-
-- Vermögensfreibetrag § 12 Abs. 2 SGB II: ab 30/40/50 Jahren (Spec: ein Jahr zu spät); neue Fassung ohne Karenzzeit für beide Sets, § 65a Abs. 1 (Altfälle) nicht abgebildet
-- Regelbedarfsstufen Kinder § 23 Nr. 1: Stufe 6 bis 5 J., Stufe 5 6–13, Stufe 4 14–17 (Spec um ein Jahr verschoben); Stufe 3 für volljährige Kinder unter 25 im Elternhaushalt
-- Erwerbstätigenfreibetrag vom Brutto, vom Netto abgezogen — Spec-Annahme bestätigt (offener Punkt erledigt)
-- Grenzbereich schließt nie aus: auch ein positiver Betrag, dessen Spanne bei 0 beginnt, gilt als Grenzbereich; `istAnspruchsberechtigt` verlangt `!imGrenzbereich` (orchestrator.md 3)
-- Kindergeld im Set 2026-01 auf 259 € korrigiert (war Stand 2025); zwei Testvektoren von Hand neu gerechnet
-- Regelbedarfe 2027 eingefroren (Haushaltsbegleitgesetz 2027, § 134 SGB XII n.F.) — Vorbehalt in 2027-01
-
-**Gefunden und behoben**: Drei Orchestrator-Tests parsten den schon geparsten Haushalt erneut (Miete doppelt in Cent) und liefen nur dank Höchstbetrags-Deckel grün.
-
-**Offen**: Wizard erhebt `kannMindestens3StundenTaeglichArbeiten`, `werdendeMutterIds` und `hatMinderjaehrigesKindImHaushalt` noch nicht (Defaults: ja / keine / nein). Nicht abgebildet: Kindergeld-Überhang als Elterneinkommen (BSG), Paare über Regelaltersgrenze (SGB II/XII gemischt), Kinder ab 25 als eigene Bedarfsgemeinschaft, § 11b Abs. 1 Nr. 7, Versicherungspauschale, § 11b Abs. 2b. Spec `buergergeld.md` hat keine Testvektoren — die Tests sind eigene, von Hand gerechnete Haushalte.

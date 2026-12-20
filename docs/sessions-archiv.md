@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-12-14 — Modul 3: Neue Grundsicherung rechnet
+
+**Gemacht** (mit zwei Subagenten: Recherche der Werte, Umsetzung): `buergergeld.rules.ts` mit 38 Tests, Orchestrator mit Vorrangtabelle, § 6a-Vermeidungsprüfung und `vorrangUnklar` (orchestrator.md 3–5), `betragSpanne` für grobe Module, `BERECHNETE_SYSTEME` um `buergergeld` erweitert. Konstanten in beiden Sets, alle mit Fundstelle. Im Browser: Alleinerziehende, 600 € brutto, Berlin → Wohngeld nachrangig, Neue Grundsicherung 1.240–1.690 € (von Hand nachgerechnet). 265 Tests grün.
+
+**Entschieden / korrigiert gegenüber der Spec** (Recherche: Gesetzestext, BT-/BR-Drucksachen, Fachliche Weisungen BA):
+
+- Vermögensfreibetrag § 12 Abs. 2 SGB II: ab 30/40/50 Jahren (Spec: ein Jahr zu spät); neue Fassung ohne Karenzzeit für beide Sets, § 65a Abs. 1 (Altfälle) nicht abgebildet
+- Regelbedarfsstufen Kinder § 23 Nr. 1: Stufe 6 bis 5 J., Stufe 5 6–13, Stufe 4 14–17 (Spec um ein Jahr verschoben); Stufe 3 für volljährige Kinder unter 25 im Elternhaushalt
+- Erwerbstätigenfreibetrag vom Brutto, vom Netto abgezogen — Spec-Annahme bestätigt (offener Punkt erledigt)
+- Grenzbereich schließt nie aus: auch ein positiver Betrag, dessen Spanne bei 0 beginnt, gilt als Grenzbereich; `istAnspruchsberechtigt` verlangt `!imGrenzbereich` (orchestrator.md 3)
+- Kindergeld im Set 2026-01 auf 259 € korrigiert (war Stand 2025); zwei Testvektoren von Hand neu gerechnet
+- Regelbedarfe 2027 eingefroren (Haushaltsbegleitgesetz 2027, § 134 SGB XII n.F.) — Vorbehalt in 2027-01
+
+**Gefunden und behoben**: Drei Orchestrator-Tests parsten den schon geparsten Haushalt erneut (Miete doppelt in Cent) und liefen nur dank Höchstbetrags-Deckel grün.
+
+**Offen**: Wizard erhebt `kannMindestens3StundenTaeglichArbeiten`, `werdendeMutterIds` und `hatMinderjaehrigesKindImHaushalt` noch nicht (Defaults: ja / keine / nein). Nicht abgebildet: Kindergeld-Überhang als Elterneinkommen (BSG), Paare über Regelaltersgrenze (SGB II/XII gemischt), Kinder ab 25 als eigene Bedarfsgemeinschaft, § 11b Abs. 1 Nr. 7, Versicherungspauschale, § 11b Abs. 2b. Spec `buergergeld.md` hat keine Testvektoren — die Tests sind eigene, von Hand gerechnete Haushalte.
+
+---
+
 ## 2026-12-14 — Report: Noch einmal versuchen
 
 **Gemacht**: Fehlerzustand des Reports mit „Noch einmal versuchen“ — rechnet mit denselben Angaben erneut, ohne den Report zu verlassen. Nur bei Verbindungsabbruch, Serverfehler (5xx) und Ratenbegrenzung (429); bei abgelehnten Angaben (4xx) bleibt „Angaben ändern“ die Hauptaktion mit eigenem Text. Fehlertext mit `role="alert"`. Im Browser mit abgebrochener Verbindung geprüft. 213 Tests grün.

@@ -467,10 +467,17 @@ interface GespeicherterHaushalt {
 | Wo liegt der Schlüssel? | Umgebungsvariable beim Hoster (Render Secrets), nie im Repo, nie in der Datenbank                                                                                                            |
 | Format                  | 32 Byte, base64, aus `crypto.randomBytes(32)`                                                                                                                                                |
 | Start ohne Schlüssel    | Der Prozess startet **nicht**. Die Konfigurationsprüfung beim Start bricht ab, statt unverschlüsselt weiterzulaufen                                                                          |
-| Rotation                | Neue Version als `KEY_V2` ergänzen, `AKTUELLE_KEY_VERSION=2` setzen. Neue Schreibvorgänge nutzen v2, alte Dokumente bleiben mit v1 lesbar. Ein Hintergrundlauf schreibt sie nach und nach um |
+| Rotation                | Neue Version als `ENCRYPTION_KEY_V2` ergänzen, `AKTUELLE_KEY_VERSION=2` setzen. Neue Schreibvorgänge nutzen v2, alte Dokumente bleiben mit v1 lesbar. Ein Hintergrundlauf schreibt sie nach und nach um |
 | Verlust                 | Die Daten sind unwiederbringlich. Der Schlüssel gehört in denselben Notfallplan wie die Datenbank-Zugangsdaten                                                                               |
 
 Ein dedizierter Secret-Manager (AWS KMS, HashiCorp Vault) wäre die nächste Stufe. Für den Umfang dieses Produkts ist er zusätzliche Infrastruktur ohne Sicherheitsgewinn, solange der Hoster die Secrets verschlüsselt vorhält und der Zugriff auf wenige Personen begrenzt ist. Bei Wachstum ist der Wechsel durch das `keyVersion`-Präfix vorbereitet.
+
+**Gebaut 2026-12-20** (`config/env.ts`, `config/datenbank.ts`, `services/verschluesselung.service.ts`):
+
+- **Alles oder nichts.** Ohne Datenbank und ohne Schlüssel läuft nur die anonyme Prüfung. Ist eines davon gesetzt, muss alles stimmen, sonst startet die API nicht. Fehlermeldungen nennen Variablennamen, nie Werte
+- **Beim Start muss die Datenbank erreichbar sein**, sonst bricht er ab: Eine falsche Adresse soll beim Ausrollen auffallen. Fällt sie später aus, läuft die anonyme Prüfung weiter
+- **Eigener Datenbankname** (`MONGODB_DB`, Vorgabe `eligibilitycheck`) statt der Atlas-Vorgabe `test`
+- In die Zusatzdaten (AAD) gehen neben `userId` und `id` auch Format- und Schlüsselversion ein
 
 ### 10.4 Aufbewahrung und Löschung
 

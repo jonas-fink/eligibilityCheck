@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { RefreshTokenModel, UserModel, VerifizierungsTokenModel } from '../models/konto.model.js';
 
 /**
  * Verbindet beim Start. Scheitert das, startet der Prozess nicht — eine falsche
@@ -13,6 +14,10 @@ export async function verbindeDatenbank(
 ): Promise<void> {
   try {
     await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: zeitlimitMs });
+    // Erst mit den Indizes ist eine E-Mail-Adresse wirklich eindeutig
+    await Promise.all(
+      [UserModel, RefreshTokenModel, VerifizierungsTokenModel].map((modell) => modell.init()),
+    );
   } catch (fehler) {
     // Nur die Art des Fehlers: Die Originalmeldung kann Adresse und Zugangsdaten enthalten
     const art = fehler instanceof Error ? fehler.name : 'unbekannt';

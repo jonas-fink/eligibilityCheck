@@ -2,6 +2,7 @@ import { PROBLEM_TYPEN, type Problem } from '@eligibilitycheck/shared';
 import { UnbekannterRechtsstand } from '@eligibilitycheck/eligibility';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { KontoFehler } from '../services/konto.service.js';
 
 /**
  * Die zentrale Fehler-Middleware (docs/architektur.md 11.1).
@@ -13,6 +14,26 @@ import { ZodError } from 'zod';
 
 const CONTENT_TYPE = 'application/problem+json';
 
+const KONTO_PROBLEME: Record<KontoFehler['art'], Omit<Problem, 'type'>> = {
+  // Nennt beide Gruende, ohne zu sagen, welcher zutrifft (architektur.md 9)
+  anmeldungFehlgeschlagen: {
+    title: 'Anmeldung nicht möglich',
+    status: 401,
+    detail:
+      'E-Mail-Adresse oder Passwort stimmen nicht, oder die Adresse ist noch nicht bestätigt.',
+  },
+  sitzungAbgelaufen: {
+    title: 'Nicht angemeldet',
+    status: 401,
+    detail: 'Bitte melde dich neu an.',
+  },
+  linkUngueltig: {
+    title: 'Link ungültig',
+    status: 400,
+    detail: 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.',
+  },
+};
+
 export function fehlerBehandlung(
   fehler: unknown,
   req: Request,
@@ -23,6 +44,11 @@ export function fehlerBehandlung(
 
   if (fehler instanceof ZodError) {
     antworte(res, validierungsProblem(fehler));
+    return;
+  }
+
+  if (fehler instanceof KontoFehler) {
+    antworte(res, { type: PROBLEM_TYPEN[fehler.art], ...KONTO_PROBLEME[fehler.art] });
     return;
   }
 

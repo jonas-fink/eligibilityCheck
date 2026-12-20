@@ -22,12 +22,13 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ---
 
-## 2026-12-20 — E1 Datenbank und Verschlüsselung
+## 2026-12-20 — E1 und E2: Datenbank, Verschlüsselung, Anmeldung (Backend)
 
-**Gemacht**: Mongoose-Anbindung, Konfigurationsprüfung, AES-256-GCM (`apps/api/src/config/`, `verschluesselung.service.ts`), 801 Tests. Echt geprüft: lokale MongoDB, Ausfall im Betrieb, Start ohne Schlüssel, Verbindung zum Atlas-Cluster aus der `.env` (nur verbunden, nichts geschrieben)
-**Entschieden**: Konten-Konfiguration alles oder nichts, Start bricht ohne erreichbare Datenbank ab ([architektur.md](docs/architektur.md) 10.3). `npm run dev` liest jetzt die `.env`
-**Offen**: noch keine Collections und keine Datenbank-Tests in der CI — beides kommt mit E2. E-Mail-Anbieter und Datenschutztexte fehlen
-**Als Nächstes**: E2 Registrierung und Anmeldung ([PROJEKT.md](PROJEKT.md) 8, [architektur.md](docs/architektur.md) 9), braucht für den Versand den E-Mail-Anbieter; ab 02.01.2027 die Vorbehalte
+**Gemacht**: E1 Mongoose-Anbindung, Konfigurationsprüfung, AES-256-GCM (`verschluesselung.service.ts`). E2 alle Auth-Endpunkte (`konto.service.ts`, `auth.routes.ts`, `packages/shared/src/konto.ts`) mit den Pflichttests aus [architektur.md](docs/architektur.md) 9, live über HTTP durchgespielt. Sicherheitsupdates für sechs Pakete
+**Entschieden**: Anmelden erst nach der E-Mail-Bestätigung ([architektur.md](docs/architektur.md) 9); Konten-Konfiguration alles oder nichts, Start bricht ohne Datenbank ab (10.3). `npm run dev` liest die `.env`
+**Offen**: E-Mail-Anbieter (Mails landen im Terminal, in Produktion startet die API mit Konten nicht), Datenschutztexte; große Updates für `i18next` und Vitest (`npm audit`)
+**Vorsicht**: Konten-Tests laufen lokal nur mit `MONGODB_TEST_URI` ([architektur.md](docs/architektur.md) 14). Der Entwicklungsserver schreibt in den Atlas-Cluster aus der `.env`
+**Als Nächstes**: E3 Haushalt speichern, öffnen, ändern, löschen; Konto löschen ([PROJEKT.md](PROJEKT.md) 8). Braucht eine Middleware, die das Access-Token prüft; ab 02.01.2027 die Vorbehalte
 
 ---
 

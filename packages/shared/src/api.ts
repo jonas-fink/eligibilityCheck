@@ -181,5 +181,9 @@ export const PROBLEM_TYPEN = {
   nichtGefunden: '/probleme/nicht-gefunden',
   zuVieleAnfragen: '/probleme/zu-viele-anfragen',
   unbekannterRechtsstand: '/probleme/unbekannter-rechtsstand',
+  anmeldungFehlgeschlagen: '/probleme/anmeldung-fehlgeschlagen',
+  sitzungAbgelaufen: '/probleme/sitzung-abgelaufen',
+  linkUngueltig: '/probleme/link-ungueltig',
+  fremdeHerkunft: '/probleme/fremde-herkunft',
   intern: '/probleme/intern',
 } as const;

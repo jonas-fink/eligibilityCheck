@@ -12,6 +12,13 @@ on:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
+    # Fuer die Tests der Konten (apps/api/src/routes/auth.routes.test.ts)
+    services:
+      mongodb:
+        image: mongo:8
+        ports: ['27017:27017']
+    env:
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017
     steps:
       - uses: actions/checkout@v4
 

@@ -6,15 +6,18 @@ import type { Env } from './config/env.js';
 import { fehlerBehandlung, nichtGefunden } from './middlewares/fehler.js';
 import { korrelationsId } from './middlewares/korrelations-id.js';
 import { erstelleLogger } from './middlewares/logger.js';
+import { authRoutes } from './routes/auth.routes.js';
 import { v1Routes } from './routes/v1.routes.js';
 import { AntragswegService } from './services/antragsweg.service.js';
 import { GemeindenService } from './services/gemeinden.service.js';
+import { KontoService } from './services/konto.service.js';
+import { mailInsTerminal, type Mailversand } from './services/mail.service.js';
 import { PruefungService } from './services/pruefung.service.js';
 import type { PvogAbruf } from './services/pvog-client.js';
 import { erstelleArsZuordnung, erstelleReferenzdaten } from './services/referenzdaten.service.js';
 
 /** Fuer Tests: PVOG wird nie wirklich gefragt, sondern ueber ein Fake. */
-export type AppOptionen = { pvogAbruf?: PvogAbruf; pvogZeitlimitMs?: number };
+export type AppOptionen = { pvogAbruf?: PvogAbruf; pvogZeitlimitMs?: number; mail?: Mailversand };
 
 /**
  * Die Express-App ohne `listen` — so ist sie im Test ohne offenen Port
@@ -45,6 +48,11 @@ export function erstelleApp(
     meldeStoerung: (grund) =>
       logger.logger.warn({ pvog: grund }, 'PVOG nicht nutzbar, Rueckfallweg'),
   });
+  if (env.konten) {
+    const [appUrl = ''] = env.CORS_ORIGIN;
+    const konto = new KontoService(env.konten.jwtSecret, appUrl, optionen.mail ?? mailInsTerminal);
+    app.use('/api/v1/auth', authRoutes(konto, env.CORS_ORIGIN));
+  }
   app.use(
     '/api/v1',
     v1Routes(new PruefungService(referenzdaten), new GemeindenService(referenzdaten), antragsweg),

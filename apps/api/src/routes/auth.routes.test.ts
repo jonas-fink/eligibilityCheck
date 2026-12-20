@@ -1,0 +1,300 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { decodeJwt, jwtVerify } from 'jose';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { erstelleApp } from '../app.js';
+import { trenneDatenbank, verbindeDatenbank } from '../config/datenbank.js';
+import { ladeEnv } from '../config/env.js';
+import { RefreshTokenModel, UserModel, VerifizierungsTokenModel } from '../models/konto.model.js';
+import type { Mail } from '../services/mail.service.js';
+
+/**
+ * Gegen eine echte MongoDB, denn geprueft werden Eindeutigkeit und gleichzeitige
+ * Zugriffe. Lokal: MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test. Ohne die
+ * Variable werden die Tests uebersprungen — in der CI nie.
+ */
+const uri = process.env['MONGODB_TEST_URI'];
+it.runIf(process.env['CI'])('die CI hat eine Datenbank', () => expect(uri).toBeTruthy());
+
+const APP = 'http://localhost:5174';
+const JWT = 'j'.repeat(43);
+const PASSWORT = 'korrekt pferd batterie';
+const EMAIL = 'mia@example.org';
+
+describe.skipIf(!uri)('Konten (architektur.md 9)', () => {
+  let app: ReturnType<typeof erstelleApp>;
+  let post: ReturnType<typeof erstellePost>;
+  let mails: Mail[];
+  let log: string;
+
+  const erstellePost =
+    (origin = APP) =>
+    (pfad: string, body: object = {}, cookies: string[] = []) =>
+      request(app)
+        .post(`/api/v1/auth/${pfad}`)
+        .set('Origin', origin)
+        .set('Cookie', cookies)
+        .send(body);
+
+  beforeAll(() => verbindeDatenbank(uri!, `test-${randomUUID()}`));
+  afterAll(async () => {
+    await mongoose.connection.dropDatabase();
+    await trenneDatenbank();
+  });
+  beforeEach(async () => {
+    await Promise.all(
+      [UserModel, RefreshTokenModel, VerifizierungsTokenModel].map((m) =>
+        (m as typeof UserModel).deleteMany(),
+      ),
+    );
+    mails = [];
+    log = '';
+    const env = ladeEnv({
+      // nicht 'test': Dort schweigt der Logger, und wir wollen mitlesen
+      NODE_ENV: 'development',
+      CORS_ORIGIN: APP,
+      MONGODB_URI: uri,
+      ENCRYPTION_KEY_V1: randomBytes(32).toString('base64'),
+      JWT_SECRET: JWT,
+    });
+    // Je Test eine eigene App, damit die Rate-Limits sich nicht vermischen
+    app = erstelleApp(
+      env,
+      { write: (zeile) => void (log += zeile) },
+      { mail: (mail) => Promise.resolve(void mails.push(mail)) },
+    );
+    post = erstellePost();
+  });
+
+  const naechsteMail = async (anzahl: number) => {
+    await vi.waitFor(() => expect(mails).toHaveLength(anzahl));
+    return mails.at(-1)!;
+  };
+  const token = (mail: Mail) => /#([\w-]{43})/.exec(mail.text)![1]!;
+  const cookies = (antwort: request.Response) =>
+    ((antwort.get('Set-Cookie') ?? []) as string[]).map((c) => c.split(';')[0]!);
+
+  async function bestaetigtesKonto() {
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT }).expect(202);
+    const mail = await naechsteMail(1);
+    await post('email-bestaetigen', { token: token(mail) }).expect(200);
+    mails.length = 0;
+  }
+  const anmelden = (mehr: object = {}) =>
+    post('anmeldung', { email: EMAIL, passwort: PASSWORT, ...mehr });
+
+  it('Registrierung, Bestaetigung, Anmeldung; gespeichert wird kein Klartext', async () => {
+    await post('registrierung', { email: ' Mia@Example.org ', passwort: PASSWORT }).expect(202);
+    const mail = await naechsteMail(1);
+    expect(mail.an).toBe(EMAIL);
+    expect(mail.text).toContain(`${APP}/konto/email-bestaetigen#`);
+
+    await post('email-bestaetigen', { token: token(mail) }).expect(200);
+    // Der Link gilt nur einmal
+    await post('email-bestaetigen', { token: token(mail) }).expect(400);
+
+    const antwort = await anmelden().expect(200);
+    const gesetzt = antwort.get('Set-Cookie')!;
+    expect(gesetzt).toHaveLength(2);
+    for (const c of gesetzt) expect(c).toMatch(/HttpOnly; SameSite=Lax/);
+    expect(gesetzt[0]).toMatch(/^zugang=.*Path=\/api;/);
+    expect(gesetzt[1]).toMatch(/^erneuerung=.*Path=\/api\/v1\/auth;/);
+    expect(gesetzt.join()).not.toMatch(/Max-Age/i);
+
+    const user = await UserModel.findOne();
+    expect(user?.passwordHash).toMatch(/^\$argon2id\$v=19\$m=19456,(p=1,t=2|t=2,p=1)\$/);
+    expect(user?.zuletztAngemeldet).toBeInstanceOf(Date);
+    const inDb = JSON.stringify([
+      await RefreshTokenModel.find(),
+      await VerifizierungsTokenModel.find(),
+      user,
+    ]);
+    expect(inDb).not.toContain(cookies(antwort)[1]!.split('=')[1]);
+    expect(inDb).not.toContain(PASSWORT);
+  });
+
+  it('das Access-Token gilt 15 Minuten und enthaelt nur die Kennung', async () => {
+    await bestaetigtesKonto();
+    const jwt = cookies(await anmelden())[0]!.split('=')[1]!;
+    await jwtVerify(jwt, new TextEncoder().encode(JWT), { algorithms: ['HS256'] });
+    const inhalt = decodeJwt(jwt);
+    expect(Object.keys(inhalt).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(inhalt.exp! - inhalt.iat!).toBe(900);
+  });
+
+  it('„Angemeldet bleiben“ setzt 30 Tage und uebersteht die Erneuerung', async () => {
+    await bestaetigtesKonto();
+    const an = await anmelden({ angemeldetBleiben: true });
+    expect(an.get('Set-Cookie')![1]).toMatch(/Max-Age=2592000/);
+    const neu = await post('erneuern', {}, cookies(an)).expect(200);
+    expect(neu.get('Set-Cookie')![1]).toMatch(/Max-Age=2592000/);
+  });
+
+  describe('verraet nicht, ob es ein Konto gibt', () => {
+    it('Registrierung und Reset antworten immer gleich; der Unterschied steht in der Mail', async () => {
+      await bestaetigtesKonto();
+      const bekannt = await post('registrierung', { email: EMAIL, passwort: 'ganz anderes wort' });
+      expect((await naechsteMail(1)).betreff).toBe('Du hast schon ein Konto');
+      const neu = await post('registrierung', { email: 'neu@example.org', passwort: PASSWORT });
+      expect([bekannt.status, bekannt.body]).toEqual([neu.status, neu.body]);
+      // Das Passwort des bestehenden Kontos bleibt
+      await anmelden().expect(200);
+
+      const r1 = await post('passwort-vergessen', { email: EMAIL });
+      const r2 = await post('passwort-vergessen', { email: 'niemand@example.org' });
+      expect([r1.status, r1.body]).toEqual([r2.status, r2.body]);
+    });
+
+    it('Anmeldung: falsches Passwort, unbekannt und unbestaetigt sind nicht zu unterscheiden', async () => {
+      await post('registrierung', { email: 'offen@example.org', passwort: PASSWORT });
+      await naechsteMail(1);
+      mails.length = 0;
+      await bestaetigtesKonto();
+      const antworten = await Promise.all([
+        anmelden({ passwort: 'falsch' }),
+        anmelden({ email: 'niemand@example.org' }),
+        anmelden({ email: 'offen@example.org' }),
+      ]);
+      for (const a of antworten) {
+        expect(a.status).toBe(401);
+        expect(a.body).toEqual(antworten[0]!.body);
+        expect(a.get('Set-Cookie')).toBeUndefined();
+      }
+    });
+  });
+
+  it('wer eine fremde Adresse vorab registriert, kommt nicht ins spaetere Konto', async () => {
+    await post('registrierung', { email: EMAIL, passwort: 'passwort des angreifers' });
+    const alteMail = await naechsteMail(1);
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    const neueMail = await naechsteMail(2);
+
+    await post('email-bestaetigen', { token: token(alteMail) }).expect(400);
+    await post('email-bestaetigen', { token: token(neueMail) }).expect(200);
+    await anmelden({ passwort: 'passwort des angreifers' }).expect(401);
+    await anmelden().expect(200);
+    expect(await UserModel.countDocuments()).toBe(1);
+  });
+
+  describe('Rotation', () => {
+    it('jede Erneuerung gibt ein neues Token aus', async () => {
+      await bestaetigtesKonto();
+      const alt = cookies(await anmelden());
+      const neu = cookies(await post('erneuern', {}, alt).expect(200));
+      expect(neu[1]).not.toBe(alt[1]);
+      await post('erneuern', {}, neu).expect(200);
+    });
+
+    it('Wiederverwendung entwertet die ganze Familie, andere Geraete bleiben', async () => {
+      await bestaetigtesKonto();
+      const anderesGeraet = cookies(await anmelden());
+      const gestohlen = cookies(await anmelden());
+      const neu = cookies(await post('erneuern', {}, gestohlen).expect(200));
+
+      const antwort = await post('erneuern', {}, gestohlen).expect(401);
+      expect(antwort.get('Set-Cookie')!.join()).toMatch(/erneuerung=;.*Expires=Thu, 01 Jan 1970/);
+      await post('erneuern', {}, neu).expect(401);
+      await post('erneuern', {}, anderesGeraet).expect(200);
+    });
+
+    it('zwei gleichzeitige Erneuerungen: genau eine gewinnt', async () => {
+      await bestaetigtesKonto();
+      for (let i = 0; i < 5; i++) {
+        const c = cookies(await anmelden());
+        const status = (await Promise.all([post('erneuern', {}, c), post('erneuern', {}, c)])).map(
+          (a) => a.status,
+        );
+        // Kommt der Widerruf dazwischen, verlieren beide — aber nie gewinnen beide
+        expect(status.filter((s) => s === 200).length).toBeLessThanOrEqual(1);
+        expect(status).toContain(401);
+      }
+    });
+
+    it('abgelaufen, unbekannt oder ohne Cookie: 401', async () => {
+      await bestaetigtesKonto();
+      const c = cookies(await anmelden());
+      await RefreshTokenModel.updateMany({}, { laeuftAbAm: new Date(Date.now() - 1) });
+      await post('erneuern', {}, c).expect(401);
+      await post('erneuern', {}, ['erneuerung=quatsch']).expect(401);
+      await post('erneuern').expect(401);
+    });
+  });
+
+  it('Abmeldung loescht die Familie, auch ohne Access-Token', async () => {
+    await bestaetigtesKonto();
+    const c = cookies(await anmelden());
+    await post('abmeldung', {}, [c[1]!]).expect(200);
+    expect(await RefreshTokenModel.countDocuments()).toBe(0);
+    await post('erneuern', {}, c).expect(401);
+    await post('abmeldung').expect(200);
+  });
+
+  it('Passwort-Reset: neues Passwort gilt, alle Sitzungen enden, der Link nur einmal', async () => {
+    await bestaetigtesKonto();
+    const c = cookies(await anmelden());
+    await post('passwort-vergessen', { email: EMAIL }).expect(202);
+    const link = token(await naechsteMail(1));
+
+    // Ein zu kurzes Passwort verbraucht den Link nicht
+    await post('passwort-zuruecksetzen', { token: link, passwort: 'kurz' }).expect(422);
+    // Der Link ist nicht fuer die Bestaetigung zu gebrauchen
+    await post('email-bestaetigen', { token: link }).expect(400);
+    await post('passwort-zuruecksetzen', { token: link, passwort: 'ein neues passwort' }).expect(
+      200,
+    );
+    await post('passwort-zuruecksetzen', { token: link, passwort: 'noch ein passwort' }).expect(
+      400,
+    );
+
+    await post('erneuern', {}, c).expect(401);
+    await anmelden().expect(401);
+    await anmelden({ passwort: 'ein neues passwort' }).expect(200);
+  });
+
+  it('abgelaufene Links gelten nicht, auch wenn MongoDB sie noch nicht aufgeraeumt hat', async () => {
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    const link = token(await naechsteMail(1));
+    await VerifizierungsTokenModel.updateMany({}, { laeuftAbAm: new Date(Date.now() - 1) });
+    await post('email-bestaetigen', { token: link }).expect(400);
+  });
+
+  it('lehnt fremde und fehlende Herkunft ab (CSRF)', async () => {
+    await erstellePost('https://boese.example')('anmeldung', {}).expect(403);
+    await request(app).post('/api/v1/auth/abmeldung').send({}).expect(403);
+  });
+
+  it('prueft Eingaben, ohne sie zu wiederholen; Abfrage-Objekte kommen nicht durch', async () => {
+    const antwort = await post('registrierung', { email: 'geheim-ohne-at', passwort: 'kurz' });
+    expect(antwort.status).toBe(422);
+    expect(Object.keys(antwort.body.felder)).toEqual(['email', 'passwort']);
+    expect(antwort.text).not.toMatch(/geheim|kurz/);
+    await post('anmeldung', { email: { $gt: '' }, passwort: { $gt: '' } }).expect(422);
+  });
+
+  it('bremst das Durchprobieren von Passwoertern', async () => {
+    const status = [];
+    for (let i = 0; i < 21; i++) status.push((await post('anmeldung', {})).status);
+    expect(status.slice(0, 20)).not.toContain(429);
+    expect(status[20]).toBe(429);
+  });
+
+  it('schreibt weder Adresse noch Passwort, Token oder Cookie ins Log', async () => {
+    await bestaetigtesKonto();
+    const c = cookies(await anmelden());
+    await post('erneuern', {}, c);
+    await post('registrierung', { email: EMAIL, passwort: PASSWORT });
+    await naechsteMail(1);
+    expect(log).toContain('/auth/anmeldung');
+    for (const wert of [EMAIL, PASSWORT, ...c.map((x) => x.split('=')[1]!)])
+      expect(log).not.toContain(wert);
+  });
+});
+
+it('ohne Konten-Konfiguration gibt es die Endpunkte nicht', async () => {
+  const antwort = await request(erstelleApp(ladeEnv({ NODE_ENV: 'test' })))
+    .post('/api/v1/auth/anmeldung')
+    .set('Origin', APP)
+    .send({});
+  expect(antwort.status).toBe(404);
+});

@@ -9,7 +9,7 @@ import { rateLimit } from 'express-rate-limit';
  * skaliert, braucht es hier einen gemeinsamen Speicher — und die
  * Cronjob-Ausfuehrung aus 10.4 ist die zweite Stelle, die dann anzupassen ist.
  */
-function limit(anfragen: number, fensterMs: number) {
+export function limit(anfragen: number, fensterMs: number) {
   return rateLimit({
     windowMs: fensterMs,
     limit: anfragen,

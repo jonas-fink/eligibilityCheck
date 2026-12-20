@@ -7,6 +7,10 @@ import { ladeEnv } from './config/env.js';
  * ab, statt unvollstaendig weiterzulaufen (docs/architektur.md 10.3).
  */
 const env = ladeEnv();
+if (env.konten && env.NODE_ENV === 'production') {
+  // Der Ersatzversand schreibt Adressen und Links ins Terminal (services/mail.service.ts)
+  throw new Error('Konten brauchen in Produktion einen E-Mail-Anbieter (architektur.md 15).');
+}
 if (env.konten) await verbindeDatenbank(env.konten.datenbankUri, env.konten.datenbankName);
 const app = erstelleApp(env);
 

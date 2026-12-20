@@ -8,6 +8,7 @@ const voll = {
   MONGODB_URI: 'mongodb://localhost:27017',
   ENCRYPTION_KEY_V1: schluessel,
   AKTUELLE_KEY_VERSION: '1',
+  JWT_SECRET: 'j'.repeat(43),
 };
 
 describe('Konfiguration der Konten (architektur.md 10.3)', () => {
@@ -32,6 +33,7 @@ describe('Konfiguration der Konten (architektur.md 10.3)', () => {
     ['Schluessel zu kurz', { ENCRYPTION_KEY_V1: 'Z2VoZWlt' }, 'ENCRYPTION_KEY_V1'],
     ['kein base64', { ENCRYPTION_KEY_V1: '!'.repeat(44) }, 'ENCRYPTION_KEY_V1'],
     ['Version ohne Schluessel', { AKTUELLE_KEY_VERSION: '2' }, 'ENCRYPTION_KEY_V2'],
+    ['JWT_SECRET zu kurz', { JWT_SECRET: 'kurz-und-schlecht' }, 'JWT_SECRET'],
     ['unsinnige Version', { AKTUELLE_KEY_VERSION: 'neu' }, 'AKTUELLE_KEY_VERSION'],
   ])('bricht ab: %s — nennt den Namen, nie den Wert', (_, aenderung, name) => {
     const quelle = { ...voll, ...aenderung };

@@ -24,6 +24,8 @@ const EnvSchema = z.object({
 export interface KontenEnv extends Schluesselbund {
   datenbankUri: string;
   datenbankName: string;
+  /** signiert die Access-Tokens (architektur.md 9) */
+  jwtSecret: Uint8Array;
 }
 
 /** Ohne `konten` laeuft nur die anonyme Pruefung — die speichert nichts. */
@@ -76,6 +78,10 @@ function ladeKonten(quelle: NodeJS.ProcessEnv): { env: KontenEnv | undefined; fe
     fehler.push(`ENCRYPTION_KEY_V${aktuelleVersion}`);
   }
 
+  // HS256 braucht mindestens 32 Byte (RFC 7518 3.2)
+  const jwtSecret = new TextEncoder().encode(quelle['JWT_SECRET']?.trim() ?? '');
+  if (jwtSecret.length < 32) fehler.push('JWT_SECRET');
+
   const datenbankName = quelle['MONGODB_DB']?.trim() || 'eligibilitycheck';
-  return { env: { datenbankUri, datenbankName, schluessel, aktuelleVersion }, fehler };
+  return { env: { datenbankUri, datenbankName, jwtSecret, schluessel, aktuelleVersion }, fehler };
 }

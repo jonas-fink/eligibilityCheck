@@ -6,4 +6,5 @@ export * from './ergebnis.js';
 export * from './folgeleistungen.js';
 export * from './geld.js';
 export * from './haushalt.js';
+export * from './konto.js';
 export * from './system.js';

@@ -202,7 +202,7 @@ Einheitlich `application/problem+json` nach RFC 9457:
 
 ### 5.4 Rate-Limiting
 
-`POST /pruefung` ist unauthentifiziert und rechenintensiv. Grenzen pro IP: 30 Prüfungen pro Minute, 20 Anmeldeversuche pro Stunde, 5 Passwort-Reset-Anforderungen pro Stunde. Umgesetzt mit `express-rate-limit` im Arbeitsspeicher — bei einer Instanz ausreichend, bei mehreren Instanzen wäre ein gemeinsamer Speicher nötig (siehe 13.3).
+`POST /pruefung` ist unauthentifiziert und rechenintensiv. Grenzen pro IP: 30 Prüfungen pro Minute, 20 Anmeldeversuche pro Stunde, 10 Registrierungen pro Stunde, 5 Passwort-Reset-Anforderungen pro Stunde. Umgesetzt mit `express-rate-limit` im Arbeitsspeicher — bei einer Instanz ausreichend, bei mehreren Instanzen wäre ein gemeinsamer Speicher nötig (siehe 13.3).
 
 ## 6. Zustandslosigkeit der anonymen Prüfung
 
@@ -354,7 +354,7 @@ SPEC 7 nennt „JWT-Sessions". Das wird hier präzisiert, weil die naheliegende 
 
 Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-Token-Tabelle in MongoDB, und die braucht keine eigene Infrastruktur.
 
-**Präzisierungen für die Umsetzung (2026-12-17)** — geplant, noch nicht gebaut:
+**Präzisierungen für die Umsetzung (2026-12-17)** — im Backend gebaut 2026-12-20 (`konto.service.ts`, `auth.routes.ts`), `navigator.locks` kommt mit der Oberfläche:
 
 - **Hashing und Salting**: Argon2id erzeugt je Passwort ein eigenes zufälliges Salt und legt es samt Parametern im Hash-String ab. Es gibt also **kein** eigenes Salt-Feld und keine selbst gebaute Salt-Logik. Startwerte: 19 MiB Speicher, 2 Durchläufe, Parallelität 1. Paket `argon2`, weil `crypto.argon2` in Node erst ab 24.7 existiert und dort als experimentell geführt wird; die CI läuft auf Node 22.
 - **Passwortregel**: mindestens 12 Zeichen, höchstens 128, keine Zeichenklassen-Vorschriften. Einfügen aus dem Passwortmanager bleibt erlaubt.
@@ -367,7 +367,10 @@ Damit ist kein Redis nötig: Der einzige serverseitige Zustand ist die Refresh-T
 - **Nach der Abmeldung** bleibt ein kopiertes Access-Token bis zu 15 Minuten gültig. Das ist der bekannte Preis von JWT und wird hingenommen. Konto löschen und Passwort ändern prüfen deshalb zusätzlich das Passwort.
 - **„Angemeldet bleiben“** ist ein Haken, standardmäßig aus. Ohne ihn ist das Refresh-Cookie ein Sitzungs-Cookie; auf geteilten Geräten ist das die sichere Voreinstellung.
 - **CSRF**: Zusätzlich zu `SameSite=Lax` prüfen alle schreibenden Endpunkte den `Origin`-Header gegen `CORS_ORIGIN`.
-- **Keine Nutzerliste**: Auch die Registrierung antwortet immer gleich. Bei einer bekannten Adresse geht eine Mail „Du hast schon ein Konto“ raus. Die Anmeldung rechnet bei unbekannter Adresse gegen einen Platzhalter-Hash, damit die Antwortzeit nichts verrät.
+- **Keine Nutzerliste**: Auch die Registrierung antwortet immer gleich. Bei einer bekannten Adresse geht eine Mail „Du hast schon ein Konto“ raus. Die Anmeldung rechnet bei unbekannter Adresse gegen einen Platzhalter-Hash, damit die Antwortzeit nichts verrät. Registrierung und Reset antworten aus demselben Grund, bevor sie arbeiten.
+- **Anmelden erst nach der Bestätigung** (geändert 2026-12-20). Vorher stand hier „Login möglich, Speichern nicht“. Das verriete, ob es ein Konto gibt: fremde Adresse registrieren, dann anmelden — klappt es, war sie neu. Unbestätigt, unbekannt und falsches Passwort geben deshalb dieselbe Antwort. Nebenbei kann niemand ohne bestätigte Adresse speichern.
+- **Unbestätigte Konten werden bei erneuter Registrierung übernommen** (neues Passwort, alter Link ungültig). Wer eine fremde Adresse vorab registriert, kommt so nicht ins spätere Konto.
+- **Links in Mails** tragen das Token hinter `#`. Der Browser schickt es nicht mit, es landet in keinem Log.
 - **Passwörter und Tokens** kommen auf die Redaction-Liste aus 11.2, samt `Cookie`- und `Set-Cookie`-Header.
 
 **Pflichttests**: Rotation; Wiederverwendung entwertet die Familie; zwei gleichzeitige Erneuerungen, genau eine gewinnt; abgelaufenes Token; fremder Haushalt liefert 404; Speichern ohne bestätigte E-Mail oder ohne Einwilligung wird abgelehnt; Kontolöschung hinterlässt keine Dokumente.
@@ -382,7 +385,7 @@ Der offene Punkt aus SPEC 7:
 interface User {
   id: string;
   email: string; // eindeutig, kleingeschrieben normalisiert
-  emailVerifiziert: boolean; // bis dahin: Login möglich, Speichern nicht
+  emailVerifiziert: boolean; // bis dahin keine Anmeldung, siehe oben
   passwordHash?: string; // Argon2id, siehe unten
   oauthProvider?: 'google';
   oauthId?: string; // eindeutig je Provider
@@ -394,7 +397,7 @@ interface User {
 
 **Argon2id statt bcrypt.** SPEC 10 nennt bcrypt; das ist nicht falsch, aber Argon2id ist seit Jahren die Empfehlung von OWASP und BSI und begrenzt zusätzlich den Speicherbedarf eines Angreifers. Der Wechsel kostet eine Zeile Konfiguration.
 
-**E-Mail-Verifizierung**: Token als 32-Byte-Zufallswert, gehasht gespeichert, 24 Stunden gültig. Ohne Verifizierung ist die App voll nutzbar — nur das **Speichern** eines Haushalts ist gesperrt. Begründung: Der Kernnutzen soll nicht hinter einer E-Mail-Hürde liegen, aber personenbezogene Daten sollen nicht unter einer Adresse landen, die dem Nutzer nicht gehört.
+**E-Mail-Verifizierung**: Token als 32-Byte-Zufallswert, gehasht gespeichert, 24 Stunden gültig. Ohne Verifizierung ist die App voll nutzbar — nur Anmelden und damit **Speichern** sind gesperrt. Begründung: Der Kernnutzen soll nicht hinter einer E-Mail-Hürde liegen, aber personenbezogene Daten sollen nicht unter einer Adresse landen, die dem Nutzer nicht gehört.
 
 **Passwort-Reset**: 32-Byte-Token, gehasht, 1 Stunde gültig, einmal verwendbar. Die Antwort auf „Passwort vergessen" ist **immer** dieselbe, ob die Adresse existiert oder nicht — sonst wird der Endpunkt zur Nutzerliste. Ein erfolgreicher Reset widerruft alle Refresh-Tokens.
 
@@ -601,10 +604,13 @@ Nach Wirkung gewichtet, nicht nach Pyramidendogma:
 
 **Was zusätzlich Pflicht ist**: Ein Regressionstest für jeden gefundenen Rechenfehler. Die bisherigen Korrekturen (Wohngeld-Höchstbeträge, Schonvermögen SGB XII, KiZ-Anrechnungssatz, Weingarten-Namensnormalisierung, Hüde/Hude) sind je ein Testfall — sie waren alle nicht offensichtlich und würden bei einer Umstrukturierung sonst unbemerkt zurückkehren.
 
+**Konten testen gegen eine echte MongoDB**, weil es um Eindeutigkeit und gleichzeitige Zugriffe geht: in der CI als Dienst, lokal mit `MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test`. Ohne die Variable werden diese Tests lokal übersprungen, in der CI nie.
+
 ## 15. Offene Punkte dieses Dokuments
 
 - [ ] **Datenschutz-Folgenabschätzung** (Art. 35 DSGVO) vor dem Start der Konten prüfen: gespeicherte Gesundheits- und Finanzdaten sind ein naheliegender Anlass. Ohne Konten speichert die App nichts davon
-- [ ] **E-Mail-Anbieter** mit EU-Verarbeitung und AVV auswählen — Voraussetzung für Bestätigung und Reset
+- [ ] **E-Mail-Anbieter** mit EU-Verarbeitung und AVV auswählen — Voraussetzung für Bestätigung und Reset. Bis dahin landen Mails in der Entwicklung im Terminal, und in Produktion startet die API mit Konten nicht
+- [ ] **`trust proxy`** beim Ausrollen passend zum Hoster setzen. Ohne das sehen alle Rate-Limits (5.4) nur die IP des Proxys und zählen alle Nutzer zusammen
 - [ ] **Impressum, Datenschutzerklärung, Nutzungsbedingungen** — vor dem Livegang zwingend. Die Datenschutzerklärung muss die Server-Berechnung (6.2), die Backup-Frist (10.4) und alle Auftragsverarbeiter (10.5) benennen
 - [x] **Barrierefreiheit**: Zielniveau **WCAG 2.1 AA, verbindlich** — umgesetzt im Design System ([design-system.md](design-system.md)), Kontraste nachgerechnet und im Token-Kommentar belegt
 - [x] **Betreiberfrage** — **entschieden**: Betrieb als **Privatperson**. Konsequenzen, die daraus folgen und vor dem Livegang erledigt sein müssen:

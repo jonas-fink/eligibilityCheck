@@ -36,7 +36,7 @@ export type HaushaltInhalt = z.infer<typeof HaushaltInhaltSchema>;
  * Welcher Einwilligungstext bestätigt wurde (Art. 9 Abs. 2 Buchst. a DSGVO). Ändert
  * sich der Text, bekommt er eine neue Version.
  */
-export const EINWILLIGUNG_VERSION = '2026-12';
+export const EINWILLIGUNG_VERSION = '2026-12-24';
 
 export const HaushaltSpeichernSchema = HaushaltInhaltSchema.extend({
   einwilligungVersion: z.literal(

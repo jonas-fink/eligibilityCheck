@@ -1,6 +1,6 @@
 {
   "app": {
-    "titel": "EligibilityCheck",
+    "titel": "Zugute",
     "untertitel": "Lohnt sich ein Antrag?",
     "zumInhalt": "Zum Inhalt springen",
     "hellesDesign": "Helles Design"
@@ -406,7 +406,7 @@
     "laedt": "Wir rechnen deine Angaben durch …",
     "fehler": "Die Prüfung hat nicht geklappt — die Verbindung ist abgebrochen oder unser Server hatte ein Problem. An deinen Angaben liegt es nicht.",
     "drucken": "Drucken oder als PDF speichern",
-    "erstelltAm": "Erstellt am {{datum}} mit EligibilityCheck",
+    "erstelltAm": "Erstellt am {{datum}} mit Zugute",
     "fehlerAngaben": "Einige Angaben konnten wir nicht verarbeiten. Prüfe sie bitte noch einmal im Formular.",
     "nochmalVersuchen": "Noch einmal versuchen",
     "aufteilung": "{{zuschuss}} Zuschuss, {{darlehen}} zinsloses Darlehen",
@@ -544,7 +544,7 @@
     "gesundheit": "auch Angaben zur Gesundheit, etwa Schwangerschaft oder Behinderung",
     "andere": "auch Angaben zu anderen, etwa Partner, Kinder oder Eltern",
     "schutz": "Alles liegt verschlüsselt. Du kannst es jederzeit löschen.",
-    "zustimmung": "Ich willige ein, dass EligibilityCheck diese Angaben speichert, auch die zur Gesundheit, damit ich später weitermachen kann. Ich kann das jederzeit widerrufen, indem ich die Prüfung oder mein Konto lösche."
+    "zustimmung": "Ich willige ein, dass Zugute diese Angaben speichert, auch die zur Gesundheit, damit ich später weitermachen kann. Ich kann das jederzeit widerrufen, indem ich die Prüfung oder mein Konto lösche."
   },
   "konto": {
     "schliessen": "Schließen",

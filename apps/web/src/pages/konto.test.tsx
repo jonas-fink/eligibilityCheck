@@ -159,13 +159,13 @@ describe('Ergebnis speichern (SPEC.md 7)', () => {
   it('der Einwilligungstext gehoert zu seiner Version', () => {
     // Aendert sich der Text, braucht EINWILLIGUNG_VERSION (packages/shared) einen neuen Wert
     expect([EINWILLIGUNG_VERSION, ...Object.values(de.einwilligung)]).toEqual([
-      '2026-12',
+      '2026-12-24',
       'Was wir speichern',
       'deine Antworten und das letzte Ergebnis',
       'auch Angaben zur Gesundheit, etwa Schwangerschaft oder Behinderung',
       'auch Angaben zu anderen, etwa Partner, Kinder oder Eltern',
       'Alles liegt verschlüsselt. Du kannst es jederzeit löschen.',
-      'Ich willige ein, dass EligibilityCheck diese Angaben speichert, auch die zur Gesundheit, damit ich später weitermachen kann. Ich kann das jederzeit widerrufen, indem ich die Prüfung oder mein Konto lösche.',
+      'Ich willige ein, dass Zugute diese Angaben speichert, auch die zur Gesundheit, damit ich später weitermachen kann. Ich kann das jederzeit widerrufen, indem ich die Prüfung oder mein Konto lösche.',
     ]);
   });
 });

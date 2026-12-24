@@ -2,6 +2,7 @@ import { useContext, type ReactNode } from 'react';
 import { Link, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { DesignSchalter } from '../components/DesignSchalter.js';
+import { Logo } from '../components/Logo.js';
 import { KontenContext } from '../context/konten-context.js';
 
 /**
@@ -26,8 +27,12 @@ export function Layout({ children }: { children?: ReactNode }) {
       </a>
 
       <header className="nur-bildschirm flex items-center justify-between gap-3 border-b border-[var(--color-line)] px-5 py-3">
-        <Link to="/" className="font-display text-lg font-bold">
-          {t('app.titel')}
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight"
+        >
+          <Logo />
+          <span>{t('app.titel')}</span>
         </Link>
         {konten && (
           <Link

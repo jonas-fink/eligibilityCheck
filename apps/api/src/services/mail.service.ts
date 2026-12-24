@@ -16,7 +16,7 @@ export const mailInsTerminal: Mailversand = (mail) => {
   return Promise.resolve();
 };
 
-const GRUSS = 'EligibilityCheck';
+const GRUSS = 'Zugute';
 
 export const mailBestaetigen = (an: string, link: string): Mail => ({
   an,
@@ -67,7 +67,7 @@ export const mailLoeschungAngekuendigt = (an: string, datum: string, link: strin
   betreff: 'Wir löschen bald dein Konto',
   text: `Hallo,
 
-du hast dich fast zwei Jahre nicht bei EligibilityCheck angemeldet. Damit wir deine Angaben nicht länger als nötig aufbewahren, löschen wir dein Konto und alle gespeicherten Prüfungen ab dem ${datum}.
+du hast dich fast zwei Jahre nicht bei Zugute angemeldet. Damit wir deine Angaben nicht länger als nötig aufbewahren, löschen wir dein Konto und alle gespeicherten Prüfungen ab dem ${datum}.
 
 Willst du sie behalten? Dann melde dich vorher einmal an:
 

@@ -4,6 +4,8 @@
 **/*.tsbuildinfo
 .git
 .env
+accounts.env
+tailscale.env
 .env.*
 !.env.example
 test-results

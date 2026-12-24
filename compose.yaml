@@ -3,11 +3,43 @@ services:
     # Gebaut von .github/workflows/build.yml, auf dem Server nur gepullt.
     # Lokal ohne Registry: docker build -t ghcr.io/jonas-fink/eligibilitycheck:latest .
     image: ghcr.io/jonas-fink/eligibilitycheck:latest
-    restart: unless-stopped
-    env_file: .env
+    init: true
+    env_file:
+      # Mindestens CORS_ORIGIN=https://eligibilitycheck.<tailnet>.ts.net
+      - .env
+      # Datenbank und Schluessel (.env.example). Fehlt die Datei, sind Konten aus.
+      - path: accounts.env
+        required: false
     environment:
-      NODE_ENV: production
-      PORT: 8000
-    # Nur localhost — ins Tailnet geht es ausschliesslich ueber `tailscale serve`.
+      PORT: '8000'
+    # Nur fuer Pruefungen auf dem Server selbst — ins Tailnet geht es ueber den Sidecar.
     ports:
       - '127.0.0.1:8020:8000'
+    networks:
+      default:
+        # Der Hostname des Sidecars verdeckt den Dienstnamen, daher ein eigener Alias
+        aliases: [eligibilitycheck-app]
+    restart: unless-stopped
+
+  # Eigene Maschine im Tailnet: https://eligibilitycheck.<tailnet>.ts.net, kein Funnel.
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: eligibilitycheck
+    env_file:
+      # TS_AUTHKEY=... — nur fuer die erste Anmeldung noetig
+      - tailscale.env
+    environment:
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: 'true'
+      # Gespeicherte Anmeldung bei Neustarts behalten
+      TS_AUTH_ONCE: 'true'
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    depends_on:
+      - eligibilitycheck
+    restart: unless-stopped
+
+volumes:
+  tailscale-state:

@@ -8,6 +8,8 @@ test-results/
 
 # Niemals committen — siehe docs/konventionen.md 9
 .env
+accounts.env
+tailscale.env
 .env.local
 .env.*.local
 *.pem

@@ -3,7 +3,7 @@ import type {
   AntragswegResponse,
   OertlichesSystem,
   ZustaendigeStelle,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import {
   PvogClient,
   PvogStoerung,

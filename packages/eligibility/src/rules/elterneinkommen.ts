@@ -1,4 +1,4 @@
-import type { BafoegAntworten, Vorjahreseinkommen } from '@eligibilitycheck/shared';
+import type { BafoegAntworten, Vorjahreseinkommen } from '@zugute/shared';
 import type { BafoegKonstanten } from '../constants/typen.js';
 
 /**

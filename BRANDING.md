@@ -1,6 +1,6 @@
 # Zugute — Brand Analysis, Naming & Visual Identity
 
-> **Status:** Brand name decided (**Zugute**) — logo, PWA icon suite, web manifest, and user-facing copy implemented (2026-12-24). Internal repository/package scopes (`@eligibilitycheck/*`, storage keys, MongoDB default name) remain unchanged until an explicit technical rename is scheduled.
+> **Status:** Brand name decided (**Zugute**) — logo, PWA icon suite, web manifest, and user-facing copy implemented (2026-12-24). Technical rename done the same day: GitHub repo `jonas-fink/zugute`, npm scopes `@zugute/*`, storage keys `zugute.*`, Docker image `ghcr.io/jonas-fink/zugute`, Tailnet host `zugute`. Only the `MONGODB_DB` default stays `eligibilitycheck`, so existing data keeps working.
 
 ---
 

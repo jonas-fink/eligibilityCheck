@@ -5,9 +5,9 @@ import {
   SYSTEM_KEYS,
   type HaushaltEingabe,
   type HaushaltWire,
-} from '@eligibilitycheck/shared';
-import type { ModuleCalculation, SystemKey } from '@eligibilitycheck/shared';
-import { leiteHaushaltAb } from '@eligibilitycheck/shared';
+} from '@zugute/shared';
+import type { ModuleCalculation, SystemKey } from '@zugute/shared';
+import { leiteHaushaltAb } from '@zugute/shared';
 import { ladeKonstanten } from './constants/index.js';
 import type { Modulausgabe } from './modul.js';
 import {

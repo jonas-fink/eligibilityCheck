@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const SCHLUESSEL = 'eligibilitycheck.design';
+const SCHLUESSEL = 'zugute.design';
 
 /**
  * Schalter zwischen dunklem (Standard) und hellem Design.

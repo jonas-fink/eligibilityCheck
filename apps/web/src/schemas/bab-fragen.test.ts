@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BabAntwortenSchema } from '@eligibilitycheck/shared';
+import { BabAntwortenSchema } from '@zugute/shared';
 import {
   LEERE_EINGABEN,
   neuePerson,

@@ -1,4 +1,4 @@
-import { PROBLEM_TYPEN } from '@eligibilitycheck/shared';
+import { PROBLEM_TYPEN } from '@zugute/shared';
 import { rateLimit } from 'express-rate-limit';
 
 /**

@@ -148,7 +148,7 @@ Kurzlog der Arbeitssessions. Neueste zuoberst.
 
 ## 2026-12-14 — Übergabe (Ende des Tages)
 
-**Stand**: `main` ist grün (CI und lokal, 265 Tests). Alles committet und gepusht; Repository öffentlich auf GitHub (`jonas-fink/eligibilityCheck`), Push direkt auf `main` ist für dieses Projekt freigegeben. Die Einträge darunter beschreiben jeden Schritt des Tages einzeln.
+**Stand**: `main` ist grün (CI und lokal, 265 Tests). Alles committet und gepusht; Repository öffentlich auf GitHub (`jonas-fink/zugute`), Push direkt auf `main` ist für dieses Projekt freigegeben. Die Einträge darunter beschreiben jeden Schritt des Tages einzeln.
 
 **Als Nächstes**: siehe [PROJEKT.md](PROJEKT.md) 7 — zuerst die drei Wizard-Fragen der Neuen Grundsicherung, dann Modul 4 Kinderzuschlag.
 

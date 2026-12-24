@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { SystemKey } from '@eligibilitycheck/shared';
+import type { SystemKey } from '@zugute/shared';
 
 /**
  * Je Leistung eine Illustration fuer das Kartenbrett (docs/design-system.md 7.1).

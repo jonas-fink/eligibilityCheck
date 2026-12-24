@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
-import { SYSTEM_KEYS, type SystemKey } from '@eligibilitycheck/shared';
+import { SYSTEM_KEYS, type SystemKey } from '@zugute/shared';
 import { Kartenbrett } from './Kartenbrett.js';
 import { i18n } from '../shared/i18n.js';
 

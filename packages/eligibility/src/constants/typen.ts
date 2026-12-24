@@ -1,4 +1,4 @@
-import type { Bundesland, Unterhaltsempfaenger } from '@eligibilitycheck/shared';
+import type { Bundesland, Unterhaltsempfaenger } from '@zugute/shared';
 
 /**
  * Form eines Konstanten-Sets. Jedes versionierte Set (2026-01.ts, 2026-07.ts …)

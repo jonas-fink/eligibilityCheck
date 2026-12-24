@@ -4,7 +4,7 @@ import {
   leiteHaushaltAb,
   type HaushaltWire,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import { toResult } from '../ergebnis.js';
 import { berechneAusgaben, pruefe } from '../orchestrator.js';

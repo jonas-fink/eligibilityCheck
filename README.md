@@ -1,4 +1,4 @@
-# EligibilityCheck
+# Zugute
 
 Webanwendung, mit der Privatpersonen in Deutschland prüfen können, ob sich ein Antrag auf eine staatliche Leistung lohnt — und mit welcher Größenordnung sie rechnen können.
 

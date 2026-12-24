@@ -1,5 +1,5 @@
 {
-  "name": "@eligibilitycheck/eligibility",
+  "name": "@zugute/eligibility",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@eligibilitycheck/shared": "*",
+    "@zugute/shared": "*",
     "decimal.js": "^10.6.0"
   }
 }

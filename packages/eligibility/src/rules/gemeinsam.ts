@@ -1,4 +1,4 @@
-import type { Haushaltsmitglied } from '@eligibilitycheck/shared';
+import type { Haushaltsmitglied } from '@zugute/shared';
 import type { Begruendung } from '../modul.js';
 
 /**

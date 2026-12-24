@@ -11,7 +11,7 @@ import {
   type HaushaltEingabe,
   type Haushaltsmitglied,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { aktuellerRechtsstand } from './constants/index.js';
 import { ermittleFolgeleistungen, letzterTagDesMonats, monatPlus } from './folgeleistungen.js';
 

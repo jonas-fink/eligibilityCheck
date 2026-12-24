@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, useRoutes } from 'react-router';
-import { EINWILLIGUNG_VERSION } from '@eligibilitycheck/shared';
+import { EINWILLIGUNG_VERSION } from '@zugute/shared';
 import { KontenContext } from '../context/konten-context.js';
 import { WizardProvider } from '../context/wizard-context.js';
 import { routen } from '../routes.js';
@@ -69,7 +69,7 @@ function zeige(pfad: string, konten = true) {
 
 function mitAngaben(mehr: object = {}) {
   sessionStorage.setItem(
-    'eligibilitycheck.wizard',
+    'zugute.wizard',
     JSON.stringify({
       schritt: 3,
       eingaben: { personen: [{ id: 'p1', rolle: 'ich', nettoMonatlich: '1100' }], plz: '50667' },

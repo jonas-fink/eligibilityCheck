@@ -1,11 +1,11 @@
 services:
-  eligibilitycheck:
+  zugute:
     # Gebaut von .github/workflows/build.yml, auf dem Server nur gepullt.
-    # Lokal ohne Registry: docker build -t ghcr.io/jonas-fink/eligibilitycheck:latest .
-    image: ghcr.io/jonas-fink/eligibilitycheck:latest
+    # Lokal ohne Registry: docker build -t ghcr.io/jonas-fink/zugute:latest .
+    image: ghcr.io/jonas-fink/zugute:latest
     init: true
     env_file:
-      # Mindestens CORS_ORIGIN=https://eligibilitycheck.<tailnet>.ts.net
+      # Mindestens CORS_ORIGIN=https://zugute.<tailnet>.ts.net
       - .env
       # Datenbank und Schluessel (.env.example). Fehlt die Datei, sind Konten aus.
       - path: accounts.env
@@ -18,13 +18,13 @@ services:
     networks:
       default:
         # Der Hostname des Sidecars verdeckt den Dienstnamen, daher ein eigener Alias
-        aliases: [eligibilitycheck-app]
+        aliases: [zugute-app]
     restart: unless-stopped
 
-  # Eigene Maschine im Tailnet: https://eligibilitycheck.<tailnet>.ts.net, kein Funnel.
+  # Eigene Maschine im Tailnet: https://zugute.<tailnet>.ts.net, kein Funnel.
   tailscale:
     image: tailscale/tailscale:latest
-    hostname: eligibilitycheck
+    hostname: zugute
     env_file:
       # TS_AUTHKEY=... — nur fuer die erste Anmeldung noetig
       - tailscale.env
@@ -38,7 +38,7 @@ services:
       - tailscale-state:/var/lib/tailscale
       - ./tailscale:/config:ro
     depends_on:
-      - eligibilitycheck
+      - zugute
     restart: unless-stopped
 
 volumes:

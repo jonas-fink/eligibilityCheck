@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
-import type { EligibilityResult, PruefungResponse } from '@eligibilitycheck/shared';
+import type { EligibilityResult, PruefungResponse } from '@zugute/shared';
 import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { vergissAntragswege } from '../api/referenz.js';
 import { WizardProvider } from '../context/wizard-context.js';
@@ -57,7 +57,7 @@ describe('Ladezustand (design-system.md 8)', () => {
   it('zeigt je ausgewaehlter Leistung eine Platzhalterkarte, bis das Ergebnis da ist', async () => {
     // Die Auswahl kommt aus dem Wizard-State im sessionStorage
     sessionStorage.setItem(
-      'eligibilitycheck.wizard',
+      'zugute.wizard',
       JSON.stringify({
         schritt: 3,
         eingaben: { personen: [{ id: 'p1', rolle: 'ich' }] },
@@ -84,7 +84,7 @@ describe('Ladezustand (design-system.md 8)', () => {
 describe('Antragswege (SPEC.md 6.5.6)', () => {
   it('waehlt den Online-Antrag nach dem Bundesland aus den Angaben', async () => {
     sessionStorage.setItem(
-      'eligibilitycheck.wizard',
+      'zugute.wizard',
       JSON.stringify({
         schritt: 3,
         eingaben: { personen: [{ id: 'p1', rolle: 'ich' }], bundesland: 'BE' },
@@ -131,7 +131,7 @@ describe('Oertlicher Antragsweg (architektur.md 8.4)', () => {
 
   function wizard(eingaben: Record<string, unknown>) {
     sessionStorage.setItem(
-      'eligibilitycheck.wizard',
+      'zugute.wizard',
       JSON.stringify({
         schritt: 3,
         eingaben: { personen: [{ id: 'p1', rolle: 'ich' }], bundesland: 'SH', ...eingaben },

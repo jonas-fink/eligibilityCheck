@@ -1,4 +1,4 @@
-import { HaushaltInhaltSchema, HaushaltSpeichernSchema } from '@eligibilitycheck/shared';
+import { HaushaltInhaltSchema, HaushaltSpeichernSchema } from '@zugute/shared';
 import type { Request, Response } from 'express';
 import type { HaushaltService } from '../services/haushalt.service.js';
 

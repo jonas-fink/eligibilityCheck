@@ -3,7 +3,7 @@ import type {
   GespeicherteEingaben,
   GespeicherterHaushalt,
   SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 
 /**
  * Wizard-State im Client (docs/architektur.md 6.1).
@@ -17,7 +17,7 @@ import type {
  * Der Wizard sagt das in einem Satz, statt es zu verschweigen.
  */
 
-const SPEICHER_SCHLUESSEL = 'eligibilitycheck.wizard';
+const SPEICHER_SCHLUESSEL = 'zugute.wizard';
 
 /**
  * Die Eingaben liegen als Rohtext vor, so wie sie im Formular stehen. Geparst

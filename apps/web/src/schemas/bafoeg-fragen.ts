@@ -9,7 +9,7 @@ import {
   JA_NEIN_UNSICHER,
   alterAmStichtag,
   type BafoegAntwortenWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { BafoegFeld, PersonEingaben, WizardEingaben } from '../context/wizard-context.js';
 
 /**

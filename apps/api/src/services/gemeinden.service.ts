@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import type { Gemeinde, GemeindenResponse } from '@eligibilitycheck/shared';
-import type { ReferenzdatenPort } from '@eligibilitycheck/eligibility';
+import type { Gemeinde, GemeindenResponse } from '@zugute/shared';
+import type { ReferenzdatenPort } from '@zugute/eligibility';
 
 /**
  * Gemeinden zu einer Postleitzahl — die Rueckfrage im Wizard

@@ -6,7 +6,7 @@ import type {
   Haushalt,
   ModuleCalculation,
   SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { Konstanten, Unschaerfe } from './constants/index.js';
 import type { ReferenzdatenPort } from './ports/referenzdaten.js';
 

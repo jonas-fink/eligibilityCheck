@@ -1,4 +1,4 @@
-import { PruefungRequestSchema } from '@eligibilitycheck/shared';
+import { PruefungRequestSchema } from '@zugute/shared';
 import type { NextFunction, Request, Response } from 'express';
 import type { PruefungService } from '../services/pruefung.service.js';
 

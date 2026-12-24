@@ -1,4 +1,4 @@
-import { alterAmStichtag, type Haushalt, type Haushaltsmitglied } from '@eligibilitycheck/shared';
+import { alterAmStichtag, type Haushalt, type Haushaltsmitglied } from '@zugute/shared';
 import type {
   GrundsicherungKonstanten,
   Konstanten,

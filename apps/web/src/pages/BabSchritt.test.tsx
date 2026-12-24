@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import type { PruefungRequestWire } from '@eligibilitycheck/shared';
+import type { PruefungRequestWire } from '@zugute/shared';
 import { WizardProvider, neuePerson, type PersonEingaben } from '../context/wizard-context.js';
 import { i18n } from '../shared/i18n.js';
 import { Report } from './Report.js';
@@ -26,7 +26,7 @@ const ich: PersonEingaben = {
 /** Startet im Schritt "Auswahl", wie BafoegSchritt.test.tsx — ohne `bab`, wie eine alte Session */
 function zeige() {
   sessionStorage.setItem(
-    'eligibilitycheck.wizard',
+    'zugute.wizard',
     JSON.stringify({
       // Schritt ohne Auswahl, wie ein Tab von vor der neuen Reihenfolge: beginnt beim Kartenbrett
       schritt: 3,

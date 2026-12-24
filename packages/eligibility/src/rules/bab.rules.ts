@@ -3,7 +3,7 @@ import {
   bafoegEinkommensjahr,
   type BabAntworten,
   type Haushaltsmitglied,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type {
   BabWirkung,
   BafoegAusschluss,

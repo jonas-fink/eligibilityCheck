@@ -1,5 +1,5 @@
 {
-  "name": "@eligibilitycheck/api",
+  "name": "@zugute/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@eligibilitycheck/eligibility": "*",
-    "@eligibilitycheck/shared": "*",
+    "@zugute/eligibility": "*",
+    "@zugute/shared": "*",
     "argon2": "^0.45.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",

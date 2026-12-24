@@ -142,7 +142,7 @@ Der zweite inszenierte Moment neben den Ergebniskarten, nur im Auswahlschritt, d
 
 **Helles Design als Option, dunkel als Standard.** Ein Schalter in der Fußzeile (seit 2026-12-20, oben steht „Meine Prüfungen“) („Helles Design“, `aria-pressed`) setzt `data-theme="light"` am `<html>`; die zweite Palette steht unter `:root[data-theme='light']` und überschreibt nur Farben. Pink trägt auf Weiß als Text nur 2,6:1, deshalb ist die Marke dort ein tieferes Magenta (`#c0157e`, Weiß darauf 5,8:1). `kontrast.test.ts` prüft beide Paletten mit denselben Paarungen.
 
-Bewusst **nicht** nach `prefers-color-scheme`: Die meisten Telefone melden „hell“, das würde „dunkel zuerst“ aushebeln. Die Wahl liegt im `localStorage` (`eligibilitycheck.design`) — eine Design-Vorliebe ist keine Angabe; die Angaben selbst bleiben ausschließlich im `sessionStorage` ([architektur.md](architektur.md) 6.1). Ein Skript im `<head>` setzt das Design vor dem ersten Bild.
+Bewusst **nicht** nach `prefers-color-scheme`: Die meisten Telefone melden „hell“, das würde „dunkel zuerst“ aushebeln. Die Wahl liegt im `localStorage` (`zugute.design`) — eine Design-Vorliebe ist keine Angabe; die Angaben selbst bleiben ausschließlich im `sessionStorage` ([architektur.md](architektur.md) 6.1). Ein Skript im `<head>` setzt das Design vor dem ersten Bild.
 
 Die **Druckansicht** stellt in beiden Designs die Tokens auf Schwarz auf Weiß um.
 

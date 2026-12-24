@@ -1,11 +1,11 @@
-import { aktuellerRechtsstand } from '@eligibilitycheck/eligibility';
+import { aktuellerRechtsstand } from '@zugute/eligibility';
 import {
   HaushaltInhaltSchema,
   PruefungResponseSchema,
   type GespeicherterHaushalt,
   type HaushaltInhalt,
   type HaushaltUebersicht,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { Types } from 'mongoose';
 import { HaushaltModel, type HaushaltDokument } from '../models/haushalt.model.js';
 import { UserModel } from '../models/konto.model.js';

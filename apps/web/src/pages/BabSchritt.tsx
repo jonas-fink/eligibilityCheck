@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { bafoegEinkommensjahr } from '@eligibilitycheck/shared';
+import { bafoegEinkommensjahr } from '@zugute/shared';
 import { Frage } from '../components/Frage.js';
 import type { BabFeld, PersonEingaben, WizardEingaben } from '../context/wizard-context.js';
 import { BAB_OPTIONEN, babFragen, babPerson, babPersonen, babWert } from '../schemas/bab-fragen.js';

@@ -5,7 +5,7 @@ import {
   leiteHaushaltAb,
   type Bundesland,
   type HaushaltWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import { toResult } from '../ergebnis.js';
 import { pruefe } from '../orchestrator.js';

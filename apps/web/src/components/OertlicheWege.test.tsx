@@ -7,7 +7,7 @@ import {
   type AntragswegResponse,
   type EligibilityResult,
   type OertlichesSystem,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { vergissAntragswege } from '../api/referenz.js';
 import type { Wohngemeinde } from '../hooks/use-wohngemeinde.js';
 import { i18n } from '../shared/i18n.js';

@@ -4,7 +4,7 @@ import {
   leiteHaushaltAb,
   type Haushalt,
   type HaushaltWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import { toResult } from '../ergebnis.js';
 import { LEERER_REFERENZDATEN_PORT } from '../ports/referenzdaten.js';

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { statusRolle, type EligibilityResult } from '@eligibilitycheck/shared';
+import { statusRolle, type EligibilityResult } from '@zugute/shared';
 import { findeAntragswege, istOertlich } from '../antragswege.js';
 import type { Wohngemeinde } from '../hooks/use-wohngemeinde.js';
 import { formatiereEuro, formatiereEuroRund } from '../utils/geld.js';

@@ -6,7 +6,7 @@ import {
   type HaushaltInhalt,
   type HaushaltUebersicht,
   type Registrierung,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ApiFehler, anfrage, getJson, postJson } from './api-client.js';
 
 /** Konten und gespeicherte Haushalte (docs/architektur.md 5.1, 9, 10.2). */
@@ -37,7 +37,7 @@ async function mitSitzung<T>(rufe: () => Promise<T>): Promise<T> {
     const erneuere = () => postJson('/auth/erneuern', {});
     // `locks` fehlt ohne https und in alten Browsern
     const locks = navigator.locks as LockManager | undefined;
-    await (locks ? locks.request('eligibilitycheck.erneuern', erneuere) : erneuere());
+    await (locks ? locks.request('zugute.erneuern', erneuere) : erneuere());
     return rufe();
   }
 }

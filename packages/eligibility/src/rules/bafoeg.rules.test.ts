@@ -4,7 +4,7 @@ import {
   type BafoegAntwortenWire,
   type HaushaltWire,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { berechneAusgaben, pruefe } from '../orchestrator.js';
 import { LEERER_REFERENZDATEN_PORT, type ReferenzdatenPort } from '../ports/referenzdaten.js';
 

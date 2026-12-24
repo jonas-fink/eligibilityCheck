@@ -11,7 +11,7 @@ import {
   type RundfunkbeitragHinweis,
   type StudienstarthilfeHinweis,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { alleRechtsstaende, ladeKonstanten, type Konstanten } from './constants/index.js';
 
 /**

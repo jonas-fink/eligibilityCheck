@@ -4,7 +4,7 @@ import {
   type AntragswegResponse,
   type GemeindenResponse,
   type OertlichesSystem,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { istHttps } from '../antragswege.js';
 import { getJson } from './api-client.js';
 

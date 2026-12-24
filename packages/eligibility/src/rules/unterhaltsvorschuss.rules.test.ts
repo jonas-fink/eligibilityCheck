@@ -4,7 +4,7 @@ import {
   leiteHaushaltAb,
   type Haushalt,
   type HaushaltWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten, type Konstanten } from '../constants/index.js';
 import { toResult } from '../ergebnis.js';
 import type { NeueGrundsicherungFuerUvg } from '../modul.js';

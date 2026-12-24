@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BERECHNETE_SYSTEME, SYSTEM_KEYS, type SystemKey } from '@eligibilitycheck/shared';
+import { BERECHNETE_SYSTEME, SYSTEM_KEYS, type SystemKey } from '@zugute/shared';
 import { SystemBild } from './SystemBild.js';
 
 /** CSS-Variablen fuer index.css: Platz der Karte und Zahl der Karten */

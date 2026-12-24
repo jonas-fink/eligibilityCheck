@@ -3,7 +3,7 @@ import {
   type Haushalt,
   type Haushaltsmitglied,
   type ModuleCalculation,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { Konstanten } from '../constants/index.js';
 import type { WbsLandesregel, WbsStufe } from '../constants/typen.js';
 import type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';

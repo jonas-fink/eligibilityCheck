@@ -11,7 +11,7 @@ import {
   type PruefungRequestWire,
   type Rentenart,
   type Unterhaltsempfaenger,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type {
   PersonEingaben,
   PersonFeld,

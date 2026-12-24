@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AntragswegAnfrageSchema } from '@eligibilitycheck/shared';
+import { AntragswegAnfrageSchema } from '@zugute/shared';
 import type { NextFunction, Request, Response } from 'express';
 import type { AntragswegService } from '../services/antragsweg.service.js';
 import type { GemeindenService } from '../services/gemeinden.service.js';

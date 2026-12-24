@@ -3,7 +3,7 @@ import {
   type Bundesland,
   type OertlichesSystem,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 
 /** `label` und `hinweis` sind Schlüssel in de.json, kein Text. */
 export type Antragsweg = { url: string; label: string; hinweis?: string };

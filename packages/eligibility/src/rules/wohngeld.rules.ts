@@ -4,7 +4,7 @@ import {
   type Haushalt,
   type Haushaltsmitglied,
   type ModuleCalculation,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { WohngeldKonstanten } from '../constants/typen.js';
 import type { Mietstufe } from '../ports/referenzdaten.js';
 import type { Begruendung, Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';

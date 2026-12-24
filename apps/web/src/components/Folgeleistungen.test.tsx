@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
-import type { FolgeleistungHinweis } from '@eligibilitycheck/shared';
+import type { FolgeleistungHinweis } from '@zugute/shared';
 import { i18n } from '../shared/i18n.js';
 import de from '../shared/locales/de.json';
 import { Folgeleistungen } from './Folgeleistungen.js';

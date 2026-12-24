@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { HaushaltUebersicht } from '@eligibilitycheck/shared';
+import type { HaushaltUebersicht } from '@zugute/shared';
 import {
   istAbgemeldet,
   ladeHaushalte,

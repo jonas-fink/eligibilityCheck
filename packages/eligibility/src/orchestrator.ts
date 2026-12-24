@@ -9,7 +9,7 @@ import {
   type ModuleCalculation,
   type NachrangigGrund,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten, type Konstanten, type Unschaerfe } from './constants/index.js';
 import { berechneSpanne, toResult } from './ergebnis.js';
 import type {

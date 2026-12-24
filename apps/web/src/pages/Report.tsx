@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { GespeicherteEingaben, PruefungResponse } from '@eligibilitycheck/shared';
+import type { GespeicherteEingaben, PruefungResponse } from '@zugute/shared';
 import { ApiFehler, NetzwerkFehler } from '../api/api-client.js';
 import { fuehrePruefungDurch } from '../api/pruefung.js';
 import { KontenContext } from '../context/konten-context.js';

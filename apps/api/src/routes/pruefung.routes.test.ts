@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { Writable } from 'node:stream';
-import { PruefungResponseSchema } from '@eligibilitycheck/shared';
+import { PruefungResponseSchema } from '@zugute/shared';
 import { erstelleApp } from '../app.js';
 import { ladeEnv } from '../config/env.js';
 

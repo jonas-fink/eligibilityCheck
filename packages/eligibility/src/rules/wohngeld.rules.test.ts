@@ -5,7 +5,7 @@ import {
   type Haushalt,
   type Haushaltsmitglied,
   type Unterhaltszahlung,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import { LEERER_REFERENZDATEN_PORT } from '../ports/referenzdaten.js';
 import {

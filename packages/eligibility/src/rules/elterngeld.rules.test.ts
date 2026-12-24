@@ -7,7 +7,7 @@ import {
   type ElterngeldAntwortenWire,
   type HaushaltWire,
   type SystemKey,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { ladeKonstanten } from '../constants/index.js';
 import { berechneAusgaben, pruefe } from '../orchestrator.js';
 import type { ReferenzdatenPort } from '../ports/referenzdaten.js';

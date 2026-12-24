@@ -1,4 +1,4 @@
-import { alterAmStichtag, type Einkommen, type Haushaltsmitglied } from '@eligibilitycheck/shared';
+import { alterAmStichtag, type Einkommen, type Haushaltsmitglied } from '@zugute/shared';
 import type { Konstanten, KinderzuschlagKonstanten } from '../constants/typen.js';
 import type {
   AusbildungsfoerderungImHaushalt,

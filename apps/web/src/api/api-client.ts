@@ -1,4 +1,4 @@
-import type { Problem } from '@eligibilitycheck/shared';
+import type { Problem } from '@zugute/shared';
 
 /**
  * Eigener API-Client statt TanStack Query (docs/konventionen.md 11): Es gibt

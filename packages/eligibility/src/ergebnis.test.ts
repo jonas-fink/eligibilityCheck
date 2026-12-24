@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModuleCalculation } from '@eligibilitycheck/shared';
+import type { ModuleCalculation } from '@zugute/shared';
 import { statusAusBerechnung, toResult } from './ergebnis.js';
 import type { Modulausgabe, Regelmodul } from './modul.js';
 

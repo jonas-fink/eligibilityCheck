@@ -1,5 +1,5 @@
 {
-  "name": "eligibilitycheck",
+  "name": "zugute",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -19,8 +19,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "pruefe:links": "node --import tsx scripts/pruefe-links.js",
-    "dev:api": "npm run dev --workspace @eligibilitycheck/api",
-    "dev:web": "npm run dev --workspace @eligibilitycheck/web"
+    "dev:api": "npm run dev --workspace @zugute/api",
+    "dev:web": "npm run dev --workspace @zugute/web"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",

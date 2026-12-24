@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { OertlichesSystem } from '@eligibilitycheck/shared';
+import type { OertlichesSystem } from '@zugute/shared';
 
 /**
  * Zugriff auf den Suchdienst des Portalverbunds (PVOG), docs/architektur.md 8.4.

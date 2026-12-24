@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AntragswegLink, OertlichesSystem } from '@eligibilitycheck/shared';
+import type { AntragswegLink, OertlichesSystem } from '@zugute/shared';
 import { findeAntragswege } from '../antragswege.js';
 import { useAntragsweg } from '../hooks/use-antragsweg.js';
 import type { Wohngemeinde } from '../hooks/use-wohngemeinde.js';

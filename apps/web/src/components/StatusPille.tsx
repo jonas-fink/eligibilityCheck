@@ -3,7 +3,7 @@ import {
   statusRolle,
   type EligibilityStatus,
   type NachrangigGrund,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { StatusIcon } from './StatusIcon.js';
 
 /**

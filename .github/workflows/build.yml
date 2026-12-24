@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE: ghcr.io/jonas-fink/eligibilitycheck
+  IMAGE: ghcr.io/jonas-fink/zugute
 
 jobs:
   build:

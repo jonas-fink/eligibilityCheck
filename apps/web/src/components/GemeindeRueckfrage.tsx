@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { Gemeinde } from '@eligibilitycheck/shared';
+import type { Gemeinde } from '@zugute/shared';
 import { Auswahl } from './Auswahl.js';
 
 /**

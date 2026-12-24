@@ -5,7 +5,7 @@ import type {
   FolgeleistungHinweis,
   RundfunkbeitragHinweis,
   StudienstarthilfeHinweis,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { PersonEingaben } from '../context/wizard-context.js';
 import { formatiereDatum, formatiereMonat } from '../utils/datum.js';
 import { formatiereEuro, formatiereEuroRund } from '../utils/geld.js';

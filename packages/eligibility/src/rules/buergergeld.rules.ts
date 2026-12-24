@@ -3,7 +3,7 @@ import {
   type Erwerbsfaehigkeit,
   type Haushalt,
   type Haushaltsmitglied,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type {
   BuergergeldKonstanten,
   Konstanten,

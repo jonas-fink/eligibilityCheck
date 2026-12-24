@@ -4,7 +4,7 @@ import {
   type ElterngeldAntworten,
   type ElterngeldVariante,
   type Haushaltsmitglied,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { ElterngeldKonstanten } from '../constants/typen.js';
 import { aufSpannenRaster } from '../ergebnis.js';
 import type { Berechnungseingabe, ElterngeldWirkung, Modulausgabe, Regelmodul } from '../modul.js';

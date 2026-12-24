@@ -8,7 +8,7 @@ import {
   JA_NEIN_UNSICHER,
   alterAmStichtag,
   type BabAntwortenWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { BabFeld, PersonEingaben, WizardEingaben } from '../context/wizard-context.js';
 import { bafoegFragen, bafoegPerson } from './bafoeg-fragen.js';
 

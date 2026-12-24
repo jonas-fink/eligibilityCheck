@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AntragswegResponse, OertlichesSystem } from '@eligibilitycheck/shared';
+import type { AntragswegResponse, OertlichesSystem } from '@zugute/shared';
 import { ladeAntragsweg } from '../api/referenz.js';
 
 export type AntragswegZustand =

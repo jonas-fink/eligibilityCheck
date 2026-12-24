@@ -1,4 +1,4 @@
-# EligibilityCheck — Spec Sheet
+# Zugute — Spec Sheet
 
 Status: Draft v0.19
 Zuletzt aktualisiert: 2026-12-17

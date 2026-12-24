@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GemeindenResponse } from '@eligibilitycheck/shared';
+import type { GemeindenResponse } from '@zugute/shared';
 import { ladeGemeinden } from '../api/referenz.js';
 
 /**

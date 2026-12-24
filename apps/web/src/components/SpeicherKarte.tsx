@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { HaushaltInhalt, HaushaltUebersicht } from '@eligibilitycheck/shared';
+import type { HaushaltInhalt, HaushaltUebersicht } from '@zugute/shared';
 import { ApiFehler } from '../api/api-client.js';
 import {
   ersetzeHaushalt,

@@ -8,7 +8,7 @@ import {
   juengsteKinder,
   lebensmonatAm,
   type ElterngeldAntwortenWire,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { ElterngeldFeld, PersonEingaben, WizardEingaben } from '../context/wizard-context.js';
 
 /**

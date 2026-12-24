@@ -1,4 +1,4 @@
-import { centZuEuro } from '@eligibilitycheck/shared';
+import { centZuEuro } from '@zugute/shared';
 
 /**
  * Die einzige Stelle, an der aus Cent Euro wird (docs/konventionen.md 4).

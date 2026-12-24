@@ -92,6 +92,7 @@ function ladeKonten(quelle: NodeJS.ProcessEnv): { env: KontenEnv | undefined; fe
     fehler.push('LOESCHLAUF_SECRET');
   }
 
+  // Alter Name bewusst behalten: ein neuer Vorgabename liefe gegen eine leere Datenbank.
   const datenbankName = quelle['MONGODB_DB']?.trim() || 'eligibilitycheck';
   return {
     env: { datenbankUri, datenbankName, jwtSecret, loeschlaufSecret, schluessel, aktuelleVersion },

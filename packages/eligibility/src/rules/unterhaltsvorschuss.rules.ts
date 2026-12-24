@@ -1,4 +1,4 @@
-import { alterAmStichtag, type Haushalt, type Haushaltsmitglied } from '@eligibilitycheck/shared';
+import { alterAmStichtag, type Haushalt, type Haushaltsmitglied } from '@zugute/shared';
 import type { Konstanten, UnterhaltsvorschussKonstanten } from '../constants/typen.js';
 import type { Berechnungseingabe, Modulausgabe, Regelmodul } from '../modul.js';
 import { erwerbstaetigenfreibetragCent, regelbedarfCent } from './buergergeld.rules.js';

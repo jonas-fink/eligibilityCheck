@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { EINWILLIGUNG_VERSION } from '@eligibilitycheck/shared';
+import { EINWILLIGUNG_VERSION } from '@zugute/shared';
 import { decodeJwt, jwtVerify, SignJWT } from 'jose';
 import mongoose from 'mongoose';
 import request from 'supertest';

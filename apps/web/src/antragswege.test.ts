@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUNDESLAENDER, SYSTEM_KEYS } from '@eligibilitycheck/shared';
+import { BUNDESLAENDER, SYSTEM_KEYS } from '@zugute/shared';
 import { ANTRAGSWEGE, findeAntragswege } from './antragswege.js';
 import de from './shared/locales/de.json';
 

@@ -4,7 +4,7 @@ import {
   type Ausbildungsart,
   type BafoegAntworten,
   type Haushaltsmitglied,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { BafoegKonstanten, Konstanten } from '../constants/typen.js';
 import type {
   BafoegAusschluss,

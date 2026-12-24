@@ -1,5 +1,5 @@
-import { PROBLEM_TYPEN, type Problem } from '@eligibilitycheck/shared';
-import { UnbekannterRechtsstand } from '@eligibilitycheck/eligibility';
+import { PROBLEM_TYPEN, type Problem } from '@zugute/shared';
+import { UnbekannterRechtsstand } from '@zugute/eligibility';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { KontoFehler } from '../services/konto.service.js';

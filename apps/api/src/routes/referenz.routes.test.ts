@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { Writable } from 'node:stream';
-import { AntragswegResponseSchema } from '@eligibilitycheck/shared';
+import { AntragswegResponseSchema } from '@zugute/shared';
 import { erstelleApp } from '../app.js';
 import { ladeEnv } from '../config/env.js';
 import { erstelleFakeAbruf, ladeFixture } from '../services/testdaten/pvog-fake.js';

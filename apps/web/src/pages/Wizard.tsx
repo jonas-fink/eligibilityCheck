@@ -7,7 +7,7 @@ import {
   GRUNDRENTENZEITEN_ANTWORTEN,
   RENTENARTEN,
   UNTERHALTSEMPFAENGER,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import { BabSchritt } from './BabSchritt.js';
 import { BafoegSchritt } from './BafoegSchritt.js';
 import { ElterngeldSchritt } from './ElterngeldSchritt.js';

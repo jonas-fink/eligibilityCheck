@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { HaushaltEingabeSchema, type PruefungResponse } from '@eligibilitycheck/shared';
+import { HaushaltEingabeSchema, type PruefungResponse } from '@zugute/shared';
 import { WizardProvider } from '../context/wizard-context.js';
 import { Layout } from '../layout/Layout.js';
 import { Report } from './Report.js';
@@ -245,7 +245,7 @@ describe('Wizard bis zum Report', () => {
     await nutzer.type(screen.getByLabelText('Geburtsdatum'), '1990-05-14');
 
     // Der Wizard schreibt in den sessionStorage ...
-    await waitFor(() => expect(sessionStorage.getItem('eligibilitycheck.wizard')).not.toBeNull());
+    await waitFor(() => expect(sessionStorage.getItem('zugute.wizard')).not.toBeNull());
     // ... und niemals in den localStorage. Der wird hier eigens untergeschoben,
     // weil jsdom ihn nicht bereitstellt — ohne ihn liefe die Zusicherung ins Leere.
     expect(localStorageSpion.setItem).not.toHaveBeenCalled();

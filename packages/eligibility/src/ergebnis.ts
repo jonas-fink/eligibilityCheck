@@ -2,7 +2,7 @@ import type {
   EligibilityResult,
   EligibilityStatus,
   ModuleCalculation,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { Unschaerfe } from './constants/index.js';
 import type { Modulausgabe, Regelmodul } from './modul.js';
 

@@ -1,4 +1,4 @@
-import type { EligibilityStatus } from '@eligibilitycheck/shared';
+import type { EligibilityStatus } from '@zugute/shared';
 
 /**
  * docs/design-system.md 2.5 — Farbe traegt nie allein. Jeder Status fuehrt Icon

@@ -28,10 +28,10 @@ describe('DesignSchalter', () => {
     await userEvent.click(schalter);
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(schalter).toHaveAttribute('aria-pressed', 'true');
-    expect(speicher.setItem).toHaveBeenCalledWith('eligibilitycheck.design', 'hell');
+    expect(speicher.setItem).toHaveBeenCalledWith('zugute.design', 'hell');
 
     await userEvent.click(schalter);
     expect(document.documentElement.dataset.theme).toBeUndefined();
-    expect(speicher.removeItem).toHaveBeenCalledWith('eligibilitycheck.design');
+    expect(speicher.removeItem).toHaveBeenCalledWith('zugute.design');
   });
 });

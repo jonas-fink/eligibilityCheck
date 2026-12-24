@@ -4,8 +4,8 @@ import {
   istRechtsstandAktuell,
   pruefe,
   type ReferenzdatenPort,
-} from '@eligibilitycheck/eligibility';
-import type { PruefungRequest, PruefungResponse } from '@eligibilitycheck/shared';
+} from '@zugute/eligibility';
+import type { PruefungRequest, PruefungResponse } from '@zugute/shared';
 
 /**
  * Der Kern-Anwendungsfall: Haushalt rein, Ergebnisse raus.

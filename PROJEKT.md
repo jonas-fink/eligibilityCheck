@@ -1,4 +1,4 @@
-# EligibilityCheck — Projektübersicht
+# Zugute — Projektübersicht
 
 **Diese Datei ist der Einstiegspunkt.** Wer neu ins Projekt kommt — Mensch oder Assistent — liest sie zuerst und findet von hier aus alles Weitere.
 
@@ -40,7 +40,7 @@ Fachliche und architektonische Wahrheit steht **ausschließlich** in `SPEC.md` u
 ## 3. Repo-Karte
 
 ```
-EligibilityCheck/
+Zugute/
 ├── PROJEKT.md            ← du bist hier
 ├── SESSIONS.md           Kurzlog
 ├── SPEC.md               Produktwahrheit

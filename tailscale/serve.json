@@ -2,7 +2,7 @@
   "TCP": { "443": { "HTTPS": true } },
   "Web": {
     "${TS_CERT_DOMAIN}:443": {
-      "Handlers": { "/": { "Proxy": "http://eligibilitycheck-app:8000" } }
+      "Handlers": { "/": { "Proxy": "http://zugute-app:8000" } }
     }
   }
 }

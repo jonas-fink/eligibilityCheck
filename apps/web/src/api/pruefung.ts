@@ -1,4 +1,4 @@
-import type { PruefungRequestWire, PruefungResponse } from '@eligibilitycheck/shared';
+import type { PruefungRequestWire, PruefungResponse } from '@zugute/shared';
 import { postJson } from './api-client.js';
 
 /**

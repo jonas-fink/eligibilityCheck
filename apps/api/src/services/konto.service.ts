@@ -4,7 +4,7 @@ import type {
   EmailBestaetigen,
   PasswortZuruecksetzen,
   Registrierung,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import argon2 from 'argon2';
 import { SignJWT } from 'jose';
 import type { Types } from 'mongoose';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import type { Ags, Mietstufe, ReferenzdatenPort } from '@eligibilitycheck/eligibility';
+import type { Ags, Mietstufe, ReferenzdatenPort } from '@zugute/eligibility';
 
 /**
  * Versorgung des ReferenzdatenPort (docs/architektur.md 8.3).

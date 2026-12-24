@@ -5,7 +5,7 @@ import {
   PasswortVergessenSchema,
   PasswortZuruecksetzenSchema,
   RegistrierungSchema,
-} from '@eligibilitycheck/shared';
+} from '@zugute/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import {
   ERNEUERUNG_MS,

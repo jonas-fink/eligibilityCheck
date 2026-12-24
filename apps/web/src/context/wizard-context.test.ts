@@ -1,4 +1,4 @@
-import { GespeicherteEingabenSchema } from '@eligibilitycheck/shared';
+import { GespeicherteEingabenSchema } from '@zugute/shared';
 import { describe, expect, it } from 'vitest';
 import { LEERE_EINGABEN, neuePerson, reduziere, type WizardState } from './wizard-context.js';
 

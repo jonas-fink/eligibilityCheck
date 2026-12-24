@@ -3,14 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="theme-color" content="#16112a" />
-    <!-- Gewaehltes Design vor dem ersten Bild setzen, sonst blitzt das dunkle auf.
+    <!-- Gewaehltes Design vor dem ersten Bild setzen (public/design.js).
          Gespeichert wird nur diese Einstellung, keine Angaben (architektur.md 6.1). -->
-    <script>
-      try {
-        if (localStorage.getItem('eligibilitycheck.design') === 'hell')
-          document.documentElement.dataset.theme = 'light';
-      } catch {}
-    </script>
+    <script src="/design.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EligibilityCheck — Lohnt sich ein Antrag?</title>
     <link

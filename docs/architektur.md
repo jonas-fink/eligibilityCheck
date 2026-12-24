@@ -605,6 +605,8 @@ Der offene Punkt aus SPEC 11, entschieden nach der Regel aus 10.5:
 
 **Zum Atlas-Tarif**: Der kostenlose M0-Tarif hat keine automatischen Backups und keine Netzwerkisolation. Für ein Produkt mit echten personenbezogenen Daten ist das nicht ausreichend — es braucht mindestens einen Tarif mit Backups und IP-Zugriffsliste. Das ist eine laufende Kostenposition, die vor dem Start bekannt sein sollte.
 
+**Vorlaeufiger Betrieb auf dem Heimserver (ab 2026-12-24)**: bis zum Livegang laeuft die App nur im eigenen Tailnet, nicht oeffentlich. Ein Image (`Dockerfile`), gebaut von `.github/workflows/build.yml` nach gruener CI auf `main`, gepullt per `compose.yaml`. Die API liefert das gebaute Frontend selbst aus (`CLIENT_DIR`), damit ist alles eine Origin. Der Port haengt nur an `127.0.0.1:8020`; `tailscale serve` (kein Funnel) reicht ihn mit HTTPS ins Tailnet. Konten bleiben aus, solange kein E-Mail-Anbieter feststeht (15) — es laeuft die anonyme Pruefung. `trust proxy` ist nicht gesetzt: Alle Anfragen kommen ueber denselben Proxy, die Rate-Limits zaehlen die eigenen Geraete also zusammen. Vor einem oeffentlichen Betrieb passend setzen (15).
+
 ### 13.3 Eine Instanz, bewusst
 
 Das Rate-Limiting (5.4) und die Cronjob-Ausführung (10.4) gehen von einer Backend-Instanz aus. Das ist für den erwarteten Umfang angemessen und spart einen gemeinsamen Zustandsspeicher. Wird auf mehrere Instanzen skaliert, sind **beide** Stellen anzupassen — der Kommentar im Code sagt das an Ort und Stelle.

@@ -1,0 +1,13 @@
+services:
+  eligibilitycheck:
+    # Gebaut von .github/workflows/build.yml, auf dem Server nur gepullt.
+    # Lokal ohne Registry: docker build -t ghcr.io/jonas-fink/eligibilitycheck:latest .
+    image: ghcr.io/jonas-fink/eligibilitycheck:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+    # Nur localhost — ins Tailnet geht es ausschliesslich ueber `tailscale serve`.
+    ports:
+      - '127.0.0.1:8020:8000'

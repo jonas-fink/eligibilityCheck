@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/dist-types*
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+test-results
+.playwright-mcp
+Claude outputs
+data/*.pdf

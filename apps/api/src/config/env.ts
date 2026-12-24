@@ -18,6 +18,8 @@ const EnvSchema = z.object({
     .string()
     .default('http://localhost:5174')
     .transform((wert) => wert.split(',').map((eintrag) => eintrag.trim())),
+  /** Gebautes Frontend (apps/web/dist). Gesetzt im Container: eine Origin fuer beides. */
+  CLIENT_DIR: z.string().optional(),
 });
 
 /** Was Konten brauchen: Datenbank und Schluessel (architektur.md 10). */

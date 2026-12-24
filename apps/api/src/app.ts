@@ -77,6 +77,16 @@ export function erstelleApp(
     ),
   );
 
+  if (env.CLIENT_DIR) {
+    const root = env.CLIENT_DIR;
+    app.use(express.static(root));
+    // SPA: jede andere Seite bekommt index.html, den Rest erledigt der Router
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+      res.sendFile('index.html', { root });
+    });
+  }
+
   app.use(nichtGefunden);
   // Express 5 reicht Fehler aus async-Handlern selbst weiter; ein Wrapper je
   // Handler entfaellt (docs/konventionen.md 11).
